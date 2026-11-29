@@ -75,7 +75,7 @@
 .admin-pill.warning{background:#fff5e5;color:#9b6a16}
 .admin-pill.danger{background:#fff0ef;color:#b94c43}
 .admin-row-buttons{display:flex;gap:6px;flex-wrap:wrap}
-.admin-table th:last-child,.admin-table td:last-child{position:sticky;left:0;z-index:2;min-width:190px;background:#fff;box-shadow:-7px 0 12px -12px rgba(16,36,51,.5)}.admin-table th:last-child{z-index:3;background:#f6f9fa}.admin-table td:last-child .admin-row-buttons{min-width:170px}
+.admin-table th:first-child,.admin-table td:first-child{min-width:190px;width:190px;background:#fff}.admin-table th:first-child{background:#f6f9fa}.admin-table td:first-child .admin-row-buttons{min-width:170px}.admin-row-buttons{align-items:center}.admin-row-buttons button{white-space:nowrap}
 .admin-row-buttons button{padding:7px 10px;font-size:11px}
 .admin-empty{padding:36px 14px;text-align:center;color:#8a989e;font-size:13px}
 .admin-flash{border:1px solid #ccebe4;background:#effaf7;color:#207a68;padding:12px 15px;border-radius:12px;font-size:13px}
