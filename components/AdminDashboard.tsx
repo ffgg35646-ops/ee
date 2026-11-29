@@ -622,7 +622,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                           <td>{product.storageOptions?.join('، ') || '—'}</td>
                           <td>{product.sourceProductUrl ? <span className={styles['admin-pill']}>مستورد</span> : <span className={styles['admin-pill']}>يدوي</span>}</td>
                           <td><div className={styles['admin-row-buttons']}>
-                            <Button kind="secondary" onClick={() => setProductEditor(product)}>تعديل</Button>
+                            <Button kind="primary" onClick={() => setProductEditor(product)}>✎ تعديل المنتج</Button>
                             {/جراب|كفر|phone\s*case|case\s*cover|\bcase\b/i.test(product.name + ' ' + product.category + ' ' + product.details) ? <Button kind="quiet" onClick={() => void createCaseMaskLink(product)} disabled={busy}>تحديد الكفر</Button> : null}
                             {caseMaskLinks[product.id] ? <a className={styles['admin-secondary-button']} href={caseMaskLinks[product.id]} target="_blank" rel="noreferrer">فتح أداة التحديد ↗</a> : null}
                             <Button kind="danger" onClick={() => { if (window.confirm('حذف المنتج «' + product.name + '»؟')) void runAction({ action: 'delete-product', id: product.id }, 'products'); }}>حذف</Button>
