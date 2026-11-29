@@ -39,13 +39,25 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     if (imageValue.startsWith('admin-media:')) {
       const mediaId = imageValue.slice('admin-media:'.length);
       if (!ObjectId.isValid(mediaId)) return new NextResponse('Invalid image reference', { status: 404 });
-      const media = await db.collection<{ _id: ObjectId; dataBase64: string; contentType?: string }>('admin_media')
-        .findOne({ _id: new ObjectId(mediaId) });
-      if (!media?.dataBase64) return new NextResponse('Image not available', { status: 404 });
-      return new NextResponse(Buffer.from(media.dataBase64, 'base64'), {
+      const media = await db.collection<{
+        _id: ObjectId;
+        dataBase64?: string;
+        dataBase64Chunks?: string[];
+        contentType?: string;
+        size?: number;
+      }>('admin_media').findOne({ _id: new ObjectId(mediaId) });
+      const encoded = media?.dataBase64
+        || (Array.isArray(media?.dataBase64Chunks) ? media.dataBase64Chunks.join('') : '');
+      if (!media || !encoded) return new NextResponse('Image not available', { status: 404 });
+      const imageBytes = Buffer.from(encoded, 'base64');
+      if (!imageBytes.length || (media.size && imageBytes.length !== media.size)) {
+        return new NextResponse('Stored image is incomplete', { status: 500 });
+      }
+      return new NextResponse(imageBytes, {
         status: 200,
         headers: {
           'content-type': media.contentType || 'image/jpeg',
+          'content-length': String(imageBytes.length),
           'cache-control': 'public, max-age=3600, stale-while-revalidate=86400',
           'x-content-type-options': 'nosniff'
         }
