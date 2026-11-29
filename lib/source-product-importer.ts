@@ -761,7 +761,7 @@ export async function discoverAlBragCategoryProductUrls(
 
   const urls = [...productUrls].sort((a, b) => {
     const left = Number(a.match(/\/product2\/(\d+)/i)?.[1] || 0);
-    const right = Number(b.match(/\\/product2\\/(\\d+)/i)?.[1] || 0);
+    const right = Number(b.match(/\/product2\/(\d+)/i)?.[1] || 0);
     return left - right;
   }).slice(0, 2000);
 
