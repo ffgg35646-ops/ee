@@ -609,19 +609,19 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                 </div>
                 <div className={styles['admin-table-wrap']}>
                   <table className={styles['admin-table']}>
-                    <thead><tr><th>الإجراءات</th><th>المنتج</th><th>القسم</th><th>السعر</th><th>التخزين</th><th>المصدر</th></tr></thead>
+                    <thead><tr><th>المنتج</th><th>الإجراءات</th><th>القسم</th><th>السعر</th><th>التخزين</th><th>المصدر</th></tr></thead>
                     <tbody>
                       {filteredProducts.map((product) => (
                         <tr key={product.id}>
+                          <td><div className={styles['admin-product-cell']}>
+                            <img className={styles['admin-product-thumb']} src={product.images?.[0] ? (/^https?:\/\//.test(product.images[0]) ? product.images[0] : '/api/products/' + product.id + '/image?index=0') : '/product-image-placeholder.svg'} alt="" onError={(event) => { event.currentTarget.src = '/product-image-placeholder.svg'; }} />
+                            <span><strong>{product.name}</strong><br/><small className={styles['admin-muted']}>{product.sourceSku || product.id.slice(-7)}</small></span>
+                          </div></td>
                           <td><div className={styles['admin-row-buttons']}>
                             <Button kind="primary" onClick={() => setProductEditor(product)}>✎ تعديل المنتج</Button>
                             {/جراب|كفر|phone\s*case|case\s*cover|\bcase\b/i.test(product.name + ' ' + product.category + ' ' + product.details) ? <Button kind="quiet" onClick={() => void createCaseMaskLink(product)} disabled={busy}>تحديد الكفر</Button> : null}
                             {caseMaskLinks[product.id] ? <a className={styles['admin-secondary-button']} href={caseMaskLinks[product.id]} target="_blank" rel="noreferrer">فتح أداة التحديد ↗</a> : null}
                             <Button kind="danger" onClick={() => { if (window.confirm('حذف المنتج «' + product.name + '»؟')) void runAction({ action: 'delete-product', id: product.id }, 'products'); }}>حذف</Button>
-                          </div></td>
-                          <td><div className={styles['admin-product-cell']}>
-                            <img className={styles['admin-product-thumb']} src={product.images?.[0] ? (/^https?:\/\//.test(product.images[0]) ? product.images[0] : '/api/products/' + product.id + '/image?index=0') : '/product-image-placeholder.svg'} alt="" onError={(event) => { event.currentTarget.src = '/product-image-placeholder.svg'; }} />
-                            <span><strong>{product.name}</strong><br/><small className={styles['admin-muted']}>{product.sourceSku || product.id.slice(-7)}</small></span>
                           </div></td>
                           <td>{product.category}</td>
                           <td><strong>{money(product.price)}</strong>{product.oldPrice ? <><br/><small className={styles['admin-muted']}>قبل {money(product.oldPrice)}</small></> : null}</td>
