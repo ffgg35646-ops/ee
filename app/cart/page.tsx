@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import StoreCheckoutPage from '@/components/StoreCheckoutPage';
 
 export default function CartPage() {
-  redirect('/checkout');
+  return <StoreCheckoutPage />;
 }
