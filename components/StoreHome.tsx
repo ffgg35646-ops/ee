@@ -244,15 +244,6 @@ export default function StoreHome({
           }
         }}
       >
-        <button
-          type="button"
-          className={'store-home-category-chip store-home-category-chip-all' + (!selectedCategory ? ' is-active' : '')}
-          onClick={() => setSelectedCategory('')}
-          aria-pressed={!selectedCategory}
-        >
-          <span className="store-home-category-chip-icon">⌂</span>
-          <span>كل الأقسام</span>
-        </button>
         {allCategories.map((category) => {
           const categoryImage = products.find((product) =>
             normalizeSearchValue(product.category) === normalizeSearchValue(category.name) && Boolean(product.image)
