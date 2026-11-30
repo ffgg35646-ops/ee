@@ -7266,8 +7266,14 @@ body:has(.store-home) .mobile-app-shell,
   font-weight: 900;
   box-shadow: 0 5px 14px rgba(7,84,154,.2);
   cursor: pointer;
+  transition: background-color .2s ease, box-shadow .2s ease, transform .2s ease;
 }
-.product-detail-add:hover { background: #06447c !important; }
+.product-detail-add:hover {
+  background: #04345f !important;
+  box-shadow: 0 8px 19px rgba(7,84,154,.3);
+}
+.product-detail-add:active { transform: translateY(1px); }
+.product-detail-add:focus-visible { outline: 3px solid rgba(7,84,154,.28); outline-offset: 3px; }
 .product-detail-benefits {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
