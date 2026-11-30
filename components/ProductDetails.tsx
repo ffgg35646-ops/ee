@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import CaseColorImage from '@/components/CaseColorImage';
 import type { Product } from '@/lib/products';
@@ -50,6 +51,7 @@ function getColorHex(color: string) {
 }
 
 export default function ProductDetails({ product }: { product: Product }) {
+  const router = useRouter();
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -96,7 +98,8 @@ export default function ProductDetails({ product }: { product: Product }) {
   }, [gallery.length, activeImageIndex, product.colorMask, selectedColorImage]);
 
   function handleAdd() {
-    addToCart(product.id, quantity, selectedColor || undefined, selectedStorage || undefined);
+    const added = addToCart(product.id, quantity, selectedColor || undefined, selectedStorage || undefined);
+    if (added) router.push('/checkout');
   }
 
   return (
