@@ -434,7 +434,7 @@ async function listSectionsForProduct(db: Db, chatId: number) {
   });
 }
 
-async function listProductSectionsForEdit(db: Db, chatId: number) {
+async function listProductSectionsForEdit(db: Db, chatId: number, messageId?: number) {
   await ensureDefaultProducts(db);
   const sections = sortStoreCategoriesBySourceOrder(await db.collection<StoreCategory>('categories')
     .find({ deleted: { $ne: true } })
@@ -457,17 +457,34 @@ async function listProductSectionsForEdit(db: Db, chatId: number) {
     return { section, index, productsCount };
   }));
 
-  await sendTelegramMessage(chatId, '📂 إدارة المنتجات حسب الأقسام\n\nاختر القسم لفتح منتجاته فقط، ثم اختر المنتج لتعديله:', {
-    reply_markup: {
-      inline_keyboard: [
-        ...sectionsWithCounts.map(({ section, index, productsCount }) => [{
-          text: '📁 ' + (index + 1) + '. ' + section.name.slice(0, 34) + ' (' + productsCount.toLocaleString('en-US') + ')',
-          callback_data: 'edit-products-section:' + section._id.toHexString()
-        }]),
-        [{ text: '↩ رجوع إلى القائمة الرئيسية', callback_data: 'main-menu' }]
-      ]
+  const menuText = '📂 إدارة المنتجات حسب الأقسام\n\nاختر القسم لفتح منتجاته فقط، ثم اختر المنتج لتعديله:';
+  const replyMarkup = {
+    inline_keyboard: [
+      ...sectionsWithCounts.map(({ section, index, productsCount }) => [{
+        text: '📁 ' + (index + 1) + '. ' + section.name.slice(0, 34) + ' (' + productsCount.toLocaleString('en-US') + ')',
+        callback_data: 'edit-products-section:' + section._id.toHexString()
+      }]),
+      [{ text: '↩ رجوع إلى القائمة الرئيسية', callback_data: 'main-menu' }]
+    ]
+  };
+
+  if (messageId) {
+    try {
+      await telegramApi('editMessageText', {
+        chat_id: chatId,
+        message_id: messageId,
+        text: menuText,
+        reply_markup: replyMarkup
+      });
+      return;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      if (message.toLowerCase().includes('message is not modified')) return;
+      console.warn('Could not reopen admin product categories:', message);
     }
-  });
+  }
+
+  await sendTelegramMessage(chatId, menuText, { reply_markup: replyMarkup });
 }
 
 function normalizeProductSearch(value: string) {
@@ -1983,7 +2000,7 @@ async function handleCallback(db: Db, callback: TelegramCallback) {
   }
   if (action === 'edit-products-back') {
     await db.collection('telegram_sessions').deleteOne({ telegramUserId: callback.from.id });
-    await listProductSectionsForEdit(db, chatId);
+    await listProductSectionsForEdit(db, chatId, callback.message?.message_id);
     return;
   }
   if (action === 'product-page') {
