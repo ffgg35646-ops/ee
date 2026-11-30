@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import CaseColorImage from '@/components/CaseColorImage';
 import type { Product } from '@/lib/products';
@@ -51,7 +50,6 @@ function getColorHex(color: string) {
 }
 
 export default function ProductDetails({ product }: { product: Product }) {
-  const router = useRouter();
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -99,7 +97,6 @@ export default function ProductDetails({ product }: { product: Product }) {
 
   function handleAdd() {
     addToCart(product.id, quantity, selectedColor || undefined, selectedStorage || undefined);
-    router.push('/checkout');
   }
 
   return (
@@ -157,6 +154,18 @@ export default function ProductDetails({ product }: { product: Product }) {
                 ))}
               </div>
             ) : null}
+            {product.description?.trim() || product.specifications.length ? (
+              <section className="product-detail-description product-detail-description-desktop">
+                <h2>وصف المنتج</h2>
+                {product.description?.trim() ? <p>{product.description}</p> : null}
+                {product.specifications.length ? (
+                  <div className="product-detail-description-specifications">
+                    <h3>تفاصيل ومميزات</h3>
+                    <ul>{product.specifications.map((specification) => <li key={specification}>{specification}</li>)}</ul>
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
           </section>
 
           <div className="product-detail-content">
@@ -210,14 +219,21 @@ export default function ProductDetails({ product }: { product: Product }) {
               </div>
             </section>
 
+            <section className="product-detail-benefits product-detail-benefits-desktop" aria-label="مميزات التسوق">
+              <div className="product-detail-benefit"><span className="product-detail-benefit-icon" aria-hidden="true">♧</span><span><strong>ضمان موثوق</strong><small>سنتين</small></span></div>
+              <div className="product-detail-benefit"><span className="product-detail-benefit-icon" aria-hidden="true">⌁</span><span><strong>توصيل مجاني</strong><small>خلال 24 ساعة</small></span></div>
+              <div className="product-detail-benefit"><span className="product-detail-benefit-icon" aria-hidden="true">✓</span><span><strong>متوفر بالمخزون</strong><small>اطلبه الآن</small></span></div>
+              <div className="product-detail-benefit"><span className="product-detail-benefit-icon" aria-hidden="true">➜</span><span><strong>شحن سريع</strong><small>خلال 24–48 ساعة</small></span></div>
+            </section>
+
             <div className="product-detail-order-note"><span aria-hidden="true">✓</span> يمكنك مراجعة طلبك قبل تأكيده</div>
             <div className="product-detail-actions-row">
-              <button type="button" className="product-detail-add" onClick={handleAdd}>تابع الطلب</button>
+              <button type="button" className="product-detail-add" onClick={handleAdd}>إضافة للسلة</button>
             </div>
           </div>
         </div>
 
-        <section className="product-detail-benefits" aria-label="مميزات التسوق">
+        <section className="product-detail-benefits product-detail-benefits-mobile" aria-label="مميزات التسوق">
           <div className="product-detail-benefit"><span className="product-detail-benefit-icon" aria-hidden="true">♧</span><span><strong>ضمان موثوق</strong><small>سنتين</small></span></div>
           <div className="product-detail-benefit"><span className="product-detail-benefit-icon" aria-hidden="true">⌁</span><span><strong>توصيل مجاني</strong><small>خلال 24 ساعة</small></span></div>
           <div className="product-detail-benefit"><span className="product-detail-benefit-icon" aria-hidden="true">✓</span><span><strong>متوفر بالمخزون</strong><small>اطلبه الآن</small></span></div>
@@ -225,7 +241,7 @@ export default function ProductDetails({ product }: { product: Product }) {
         </section>
 
         {product.description?.trim() || product.specifications.length ? (
-          <section className="product-detail-description">
+          <section className="product-detail-description product-detail-description-mobile">
             <h2>وصف المنتج</h2>
             {product.description?.trim() ? <p>{product.description}</p> : null}
             {product.specifications.length ? (
