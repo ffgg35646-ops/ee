@@ -166,14 +166,7 @@ export default function ProductDetails({ product }: { product: Product }) {
         ) : null}
 
         <div className="product-detail-content">
-          <div className="product-detail-badges">
-            <span className="product-detail-category">{product.category}</span>
-            <span className="product-detail-note">تفاصيل المنتج وخياراته</span>
-          </div>
           <h1>{product.name}</h1>
-          {product.shortDescription && product.shortDescription !== product.description && product.shortDescription.trim() !== 'اختيار عملي للاستخدام اليومي.' ? (
-            <p className="product-detail-lead">{product.shortDescription}</p>
-          ) : null}
 
           {availableColors.length ? (
             <section className="product-detail-option">
@@ -188,7 +181,6 @@ export default function ProductDetails({ product }: { product: Product }) {
                   </button>
                 ))}
               </div>
-              <div className="product-detail-selected">الألوان المختارة: <b>{selectedColor || '—'}</b></div>
             </section>
           ) : null}
 
@@ -204,7 +196,6 @@ export default function ProductDetails({ product }: { product: Product }) {
                   </button>
                 ))}
               </div>
-              <div className="product-detail-selected">مساحة التخزين المختارة: <b>{selectedStorage || '—'}</b></div>
             </section>
           ) : null}
 
@@ -227,15 +218,16 @@ export default function ProductDetails({ product }: { product: Product }) {
             </button>
           </div>
 
-          <section className="product-detail-description">
-            <h2>الوصف</h2>
-            <p>{product.description}</p>
-          </section>
-
-          {product.specifications.length ? (
-            <section className="product-detail-specifications">
-              <h2>تفاصيل ومميزات</h2>
-              <ul>{product.specifications.map((specification) => <li key={specification}>{specification}</li>)}</ul>
+          {product.description?.trim() || product.specifications.length ? (
+            <section className="product-detail-description">
+              <h2>الوصف</h2>
+              {product.description?.trim() ? <p>{product.description}</p> : null}
+              {product.specifications.length ? (
+                <div className="product-detail-description-specifications">
+                  <h3>تفاصيل ومميزات</h3>
+                  <ul>{product.specifications.map((specification) => <li key={specification}>{specification}</li>)}</ul>
+                </div>
+              ) : null}
             </section>
           ) : null}
         </div>
