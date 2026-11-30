@@ -103,7 +103,7 @@ export default function ProductDetails({ product }: { product: Product }) {
     const added = addToCart(product.id, quantity, selectedColor || undefined, selectedStorage || undefined);
     if (added) {
       setIsAddAnimating(true);
-      window.setTimeout(() => router.push('/checkout'), 850);
+      window.setTimeout(() => router.push('/cart'), 850);
     }
   }
 
@@ -243,7 +243,12 @@ export default function ProductDetails({ product }: { product: Product }) {
                 disabled={isAddAnimating}
                 aria-busy={isAddAnimating}
               >
-                <span className="product-detail-add-label">إضافة للسلة</span>
+                {isAddAnimating ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L21 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
+                )}
+                <span className="product-detail-add-label">{isAddAnimating ? 'تمت الإضافة' : 'إضافة للسلة'}</span>
               </button>
             </div>
           </div>
