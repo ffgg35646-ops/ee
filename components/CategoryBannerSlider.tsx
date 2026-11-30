@@ -22,7 +22,7 @@ export default function CategoryBannerSlider({ banners }: { banners: CategoryBan
 
   return (
     <section className="category-interstitial-slider container" aria-label="عروض القسم">
-      <div className="category-interstitial-frame">
+      <div className={`category-interstitial-frame size-${active.size || "medium"}`}>
         {banners.map((banner, index) => (
           <img
             key={banner.id}
