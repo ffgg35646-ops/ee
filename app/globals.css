@@ -7482,3 +7482,63 @@ body:has(.store-home) .mobile-app-shell,
     display: none !important;
   }
 }
+
+
+/* Desktop product page: remove the legacy 480px cap and use the available monitor width. */
+@media (min-width: 761px) {
+  .product-detail-page {
+    width: min(1500px, calc(100% - 64px)) !important;
+    max-width: none !important;
+  }
+  .product-detail-card {
+    width: 100%;
+  }
+}
+
+/* Animated light sweep around the add-to-cart button. */
+.product-detail-add {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+}
+.product-detail-add::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 245deg,
+    rgba(255,255,255,.18) 270deg,
+    #d8efff 292deg,
+    #ffffff 305deg,
+    #56b8ff 320deg,
+    transparent 342deg 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+}
+.product-detail-add:hover::before,
+.product-detail-add:active::before,
+.product-detail-add:focus-visible::before {
+  opacity: 1;
+  animation: product-add-border-spin 1.15s linear infinite;
+}
+.product-detail-add:active::before {
+  animation-duration: .7s;
+}
+@keyframes product-add-border-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-detail-add:hover::before,
+  .product-detail-add:active::before,
+  .product-detail-add:focus-visible::before {
+    animation: none;
+  }
+}
