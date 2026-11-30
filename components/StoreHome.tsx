@@ -233,31 +233,28 @@ export default function StoreHome({
   return (
     <main className="store-home" id="home">
       <StoreBannerSlider initialBanners={initialBanners ?? []} />
-      <nav
-        ref={categoryRailRef}
-        className="store-home-category-rail"
-        aria-label="أقسام المتجر"
-        onWheel={(event) => {
-          if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
-            event.preventDefault();
-            event.currentTarget.scrollBy({ left: event.deltaY, behavior: 'auto' });
-          }
-        }}
-      >
+      <div className="store-home-category-controls">
         <button
           type="button"
-          className={'store-home-category-chip store-home-category-chip-all' + (!selectedCategory ? ' is-active' : '')}
+          className={'store-home-all-categories-button' + (!selectedCategory ? ' is-active' : '')}
           onClick={() => setSelectedCategory('')}
           aria-pressed={!selectedCategory}
         >
-          <span className="store-home-category-chip-icon">⌂</span>
+          <span aria-hidden="true">⌂</span>
           <span>كل الأقسام</span>
         </button>
-        {allCategories.map((category) => {
-          const categoryImage = products.find((product) =>
-            normalizeSearchValue(product.category) === normalizeSearchValue(category.name) && Boolean(product.image)
-          )?.image;
-          return (
+        <nav
+          ref={categoryRailRef}
+          className="store-home-category-rail"
+          aria-label="أقسام المتجر"
+          onWheel={(event) => {
+            if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+              event.preventDefault();
+              event.currentTarget.scrollBy({ left: event.deltaY, behavior: 'auto' });
+            }
+          }}
+        >
+          {allCategories.map((category) => (
             <button
               type="button"
               key={category.id || category.name}
@@ -266,22 +263,11 @@ export default function StoreHome({
               aria-pressed={selectedCategory === category.name}
               title={category.name}
             >
-              {categoryImage ? (
-                <img
-                  className="store-home-category-chip-image"
-                  src={categoryImage}
-                  alt=""
-                  loading="lazy"
-                  onError={(event) => { event.currentTarget.style.visibility = 'hidden'; }}
-                />
-              ) : (
-                <span className="store-home-category-chip-icon">{categorySymbols[category.name] || '✦'}</span>
-              )}
               <span className="store-home-category-chip-name">{category.name}</span>
             </button>
-          );
-        })}
-      </nav>
+          ))}
+        </nav>
+      </div>
       <div className="category-stream" id="categories">
         {isCatalogLoading ? (
           <div className="catalog-loading-skeleton" aria-hidden="true">
