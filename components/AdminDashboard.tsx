@@ -26,7 +26,7 @@ type ImportJob = {
 };
 type ReviewRow = AnyRow & { id: string; name?: string; comment?: string; rating?: number; visible?: boolean; createdAt?: string; orderNumber?: string };
 type BannerRow = { id: string; imageUrl: string; alt: string };
-type CategoryBannerRow = { id: string; categoryId: string; categoryName: string; imageUrl: string; alt: string };
+type CategoryBannerRow = { id: string; categoryId: string; categoryName: string; imageUrl: string; alt: string; size: 'medium' | 'large' | 'largest' };
 type StorePage = { key: string; title: string; group: string; content: string };
 type StoreData = {
   settings: Record<string, AnyRow>;
@@ -548,6 +548,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           action: 'add-category-banner-media',
           categoryId,
           mediaId: uploaded[0]?.id,
+          size: form.get('size'),
           alt: form.get('alt')
         });
         setNotice(result.message || 'تمت إضافة صورة القسم.');
@@ -558,6 +559,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           action: 'add-category-banner',
           categoryId,
           imageUrl,
+          size: form.get('size'),
           alt: form.get('alt')
         });
         setNotice(result.message || 'تمت إضافة صورة القسم.');
@@ -999,6 +1001,13 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                       {store.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                     </select>
                   </Field>
+                  <Field label="حجم السلايدر">
+                    <select className={styles['admin-select']} name="size" defaultValue="medium">
+                      <option value="medium">متوسط — الحجم الحالي</option>
+                      <option value="large">كبير — أكبر بنسبة 30%</option>
+                      <option value="largest">الأكبر — أكبر بنسبة 70%</option>
+                    </select>
+                  </Field>
                   <Field label="رابط الصورة HTTPS (اختياري عند رفع ملف)"><Input name="imageUrl" type="url" placeholder="https://..."/></Field>
                   <Field label="أو ارفع صورة من جهازك"><Input name="categoryBannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
                   <Field label="وصف الصورة"><Input name="alt" maxLength={160} placeholder="وصف الصورة"/></Field>
@@ -1008,7 +1017,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   {store.categoryBanners.map((banner) => <div className={styles['admin-banner-card']} key={banner.id}>
                     <img src={banner.imageUrl} alt={banner.alt} onError={(event) => { event.currentTarget.style.opacity = '0.25'; }}/>
                     <div>
-                      <span>{banner.categoryName || store.categories.find((category) => category.id === banner.categoryId)?.name || 'قسم'}</span>
+                      <span>{banner.categoryName || store.categories.find((category) => category.id === banner.categoryId)?.name || 'قسم'} · {banner.size === 'largest' ? 'الأكبر +70%' : banner.size === 'large' ? 'كبير +30%' : 'متوسط'}</span>
                       <Button kind="danger" onClick={() => { if (window.confirm('حذف صورة السلايدر من هذا القسم؟')) void runAction({ action: 'delete-category-banner', id: banner.id }, 'store'); }}>حذف</Button>
                     </div>
                   </div>)}
