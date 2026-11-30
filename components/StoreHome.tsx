@@ -187,7 +187,7 @@ export default function StoreHome({
           behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
           block: 'nearest', inline: 'start'
         });
-      }, 3000);
+      }, 5000);
     };
     const pause = () => { paused = true; stop(); if (resumeTimer !== undefined) window.clearTimeout(resumeTimer); };
     const resume = () => {
@@ -549,7 +549,7 @@ function AutoProductSlider({ categoryName, products }: { categoryName: string; p
           block: 'nearest',
           inline: 'start'
         });
-      }, 3000);
+      }, 5000);
     };
 
     const pauseAutoplay = () => {
