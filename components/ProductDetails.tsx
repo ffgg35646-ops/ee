@@ -212,7 +212,7 @@ export default function ProductDetails({ product }: { product: Product }) {
 
             <div className="product-detail-order-note"><span aria-hidden="true">✓</span> يمكنك مراجعة طلبك قبل تأكيده</div>
             <div className="product-detail-actions-row">
-              <button type="button" className="product-detail-add" onClick={handleAdd}>أضف للسلة وتابع الطلب</button>
+              <button type="button" className="product-detail-add" onClick={handleAdd}>تابع الطلب</button>
             </div>
           </div>
         </div>
