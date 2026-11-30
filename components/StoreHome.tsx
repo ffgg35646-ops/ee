@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCart, type StoreCategory } from '@/components/CartProvider';
 import { formatPrice, type Product } from '@/lib/products';
 import StoreBannerSlider from '@/components/StoreBannerSlider';
+import CategoryBannerSlider from '@/components/CategoryBannerSlider';
+import type { CategoryBanner } from '@/lib/category-banners';
 import type { StoreBanner } from '@/lib/store-banners';
 import CustomerReviews from '@/components/CustomerReviews';
 
@@ -97,10 +99,12 @@ export type InitialStoreCatalog = {
 
 export default function StoreHome({
   initialCatalog = null,
-  initialBanners = null
+  initialBanners = null,
+  initialCategoryBanners = null
 }: {
   initialCatalog?: InitialStoreCatalog | null;
   initialBanners?: StoreBanner[] | null;
+  initialCategoryBanners?: CategoryBanner[] | null;
 }) {
   const { catalogProducts, catalogCategories, catalogStatus } = useCart();
   // Prefer the fresh server-rendered MongoDB snapshot on the first paint.
@@ -387,7 +391,7 @@ export default function StoreHome({
             <strong>تعذر تحميل المنتجات حاليًا</strong>
             <p>تحقق من اتصال قاعدة البيانات وحاول تحديث الصفحة.</p>
           </div>
-        ) : sections.length ? sections.map((category) => {
+        ) : sections.length ? sections.map((category, categoryIndex) => {
           const isExpanded = expandedCategory === category.name;
           const symbol = categorySymbols[category.name] || '✦';
 
@@ -434,6 +438,11 @@ export default function StoreHome({
                 <div className="category-no-products">سيتم عرض المنتجات هنا عند إضافتها من لوحة الإدارة.</div>
               )}
             </section>
+            {categoryIndex < sections.length - 1 ? (
+              <CategoryBannerSlider
+                banners={(initialCategoryBanners || []).filter((banner) => banner.categoryId === category.id)}
+              />
+            ) : null}
           );
         }) : (
           <div className="store-no-results">
