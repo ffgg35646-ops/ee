@@ -26,11 +26,14 @@ type ImportJob = {
 };
 type ReviewRow = AnyRow & { id: string; name?: string; comment?: string; rating?: number; visible?: boolean; createdAt?: string; orderNumber?: string };
 type BannerRow = { id: string; imageUrl: string; alt: string };
+type CategoryBannerRow = { id: string; categoryId: string; categoryName: string; imageUrl: string; alt: string };
 type StorePage = { key: string; title: string; group: string; content: string };
 type StoreData = {
   settings: Record<string, AnyRow>;
   pages: StorePage[];
   banners: BannerRow[];
+  categories: Array<{ id: string; name: string }>;
+  categoryBanners: CategoryBannerRow[];
 };
 type ViewKey = 'dashboard' | 'products' | 'categories' | 'orders' | 'import' | 'store' | 'reviews' | 'admins' | 'security';
 
@@ -180,7 +183,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [job, setJob] = useState<ImportJob | null>(null);
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [admins, setAdmins] = useState<AdminUser[]>([]);
-  const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [] });
+  const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [], categories: [], categoryBanners: [] });
   const [query, setQuery] = useState('');
   const [productEditor, setProductEditor] = useState<ProductRow | null | false>(false);
   const [categoryEditor, setCategoryEditor] = useState<CategoryRow | null | false>(false);
@@ -230,7 +233,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         setJob(data.job || null);
       } else if (target === 'store') {
         const data = await apiGet<StoreData>('store');
-        setStore({ settings: data.settings || {}, pages: data.pages || [], banners: data.banners || [] });
+        setStore({ settings: data.settings || {}, pages: data.pages || [], banners: data.banners || [], categories: data.categories || [], categoryBanners: data.categoryBanners || [] });
       } else if (target === 'reviews') {
         const data = await apiGet<{ reviews: ReviewRow[] }>('reviews');
         setReviews(data.reviews || []);
@@ -527,6 +530,42 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       await loadView('store');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذرت إضافة صورة السلايدر.');
+    } finally { setBusy(false); }
+  }
+
+  async function addCategoryBanner(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const categoryId = String(form.get('categoryId') || '');
+      if (!categoryId) throw new Error('اختر القسم الذي ستظهر الصورة بعده.');
+      const selected = form.get('categoryBannerFile');
+      if (selected instanceof File && selected.size > 0) {
+        const uploaded = await uploadAdminMedia([selected]);
+        const result = await apiPost<{ message?: string }>({
+          action: 'add-category-banner-media',
+          categoryId,
+          mediaId: uploaded[0]?.id,
+          alt: form.get('alt')
+        });
+        setNotice(result.message || 'تمت إضافة صورة القسم.');
+      } else {
+        const imageUrl = String(form.get('imageUrl') || '').trim();
+        if (!imageUrl) throw new Error('ارفع صورة أو أدخل رابط HTTPS.');
+        const result = await apiPost<{ message?: string }>({
+          action: 'add-category-banner',
+          categoryId,
+          imageUrl,
+          alt: form.get('alt')
+        });
+        setNotice(result.message || 'تمت إضافة صورة القسم.');
+      }
+      formElement.reset();
+      await loadView('store');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'تعذرت إضافة صورة القسم.');
     } finally { setBusy(false); }
   }
 
@@ -951,6 +990,30 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   </div>)}
                 </div>
                 {!store.banners.length ? <div className={styles['admin-empty']}>لا توجد صور سلايدر مسجلة بعد.</div> : null}
+              </Panel>
+              <Panel title="سلايدر بين أقسام المنتجات" subtitle="اختر القسم الذي تظهر الصورة بعده. إذا لم تضف صورة لقسم، لن يظهر أي سلايدر أو مساحة إضافية تحته. يمكنك إضافة حتى 12 صورة لكل قسم.">
+                <form onSubmit={addCategoryBanner} className={styles['admin-editor-grid']}>
+                  <Field label="إظهار السلايدر بعد قسم">
+                    <select className={styles['admin-select']} name="categoryId" required defaultValue="">
+                      <option value="" disabled>اختر القسم</option>
+                      {store.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="رابط الصورة HTTPS (اختياري عند رفع ملف)"><Input name="imageUrl" type="url" placeholder="https://..."/></Field>
+                  <Field label="أو ارفع صورة من جهازك"><Input name="categoryBannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
+                  <Field label="وصف الصورة"><Input name="alt" maxLength={160} placeholder="وصف الصورة"/></Field>
+                  <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>إضافة للسلايدر</Button></div>
+                </form>
+                <div className={styles['admin-banner-grid']} style={{ marginTop: 18 }}>
+                  {store.categoryBanners.map((banner) => <div className={styles['admin-banner-card']} key={banner.id}>
+                    <img src={banner.imageUrl} alt={banner.alt} onError={(event) => { event.currentTarget.style.opacity = '0.25'; }}/>
+                    <div>
+                      <span>{banner.categoryName || store.categories.find((category) => category.id === banner.categoryId)?.name || 'قسم'}</span>
+                      <Button kind="danger" onClick={() => { if (window.confirm('حذف صورة السلايدر من هذا القسم؟')) void runAction({ action: 'delete-category-banner', id: banner.id }, 'store'); }}>حذف</Button>
+                    </div>
+                  </div>)}
+                </div>
+                {!store.categoryBanners.length ? <div className={styles['admin-empty']}>لم تتم إضافة صور بين الأقسام بعد.</div> : null}
               </Panel>
             </>
           ) : null}

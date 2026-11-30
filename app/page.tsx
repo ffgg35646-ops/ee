@@ -3,6 +3,7 @@ import { getDb } from '@/lib/mongodb';
 import { ensureDefaultProducts, listCatalogProducts, listCategories, sortStoreCategoriesBySourceOrder, type StoreCategory as DatabaseStoreCategory } from '@/lib/catalog';
 import type { StoreCategory } from '@/components/CartProvider';
 import { listStoreBanners, type StoreBanner } from '@/lib/store-banners';
+import { listCategoryBanners, type CategoryBanner } from '@/lib/category-banners';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -75,6 +76,17 @@ async function loadInitialCatalog(): Promise<InitialStoreCatalog | null> {
   }
 }
 
+async function loadInitialCategoryBanners(): Promise<CategoryBanner[] | null> {
+  if (!process.env.MONGODB_URI) return null;
+  try {
+    const db = await getDb();
+    return await listCategoryBanners(db);
+  } catch (error) {
+    console.error('Homepage category slider load failed:', error instanceof Error ? error.message : 'Unknown error');
+    return null;
+  }
+}
+
 async function loadInitialBanners(): Promise<StoreBanner[] | null> {
   if (!process.env.MONGODB_URI) return null;
 
@@ -91,10 +103,11 @@ async function loadInitialBanners(): Promise<StoreBanner[] | null> {
 }
 
 export default async function HomePage() {
-  const [initialCatalog, initialBanners] = await Promise.all([
+  const [initialCatalog, initialBanners, initialCategoryBanners] = await Promise.all([
     loadInitialCatalog(),
-    loadInitialBanners()
+    loadInitialBanners(),
+    loadInitialCategoryBanners()
   ]);
-  return <StoreHome initialCatalog={initialCatalog} initialBanners={initialBanners} />;
+  return <StoreHome initialCatalog={initialCatalog} initialBanners={initialBanners} initialCategoryBanners={initialCategoryBanners} />;
 }
 

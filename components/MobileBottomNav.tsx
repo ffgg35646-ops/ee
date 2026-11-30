@@ -70,16 +70,16 @@ export default function MobileBottomNav() {
         <span>الرئيسية</span>
       </Link>
       <Link
-        href="/cart"
-        className={'mobile-bottom-nav-item' + (pathname === '/cart' ? ' is-active' : '')}
-        aria-current={pathname === '/cart' ? 'page' : undefined}
-        aria-label={'السلة، ' + itemCount + ' قطعة'}
+        href="/checkout"
+        className={'mobile-bottom-nav-item' + (pathname === '/checkout' ? ' is-active' : '')}
+        aria-current={pathname === '/checkout' ? 'page' : undefined}
+        aria-label={'إتمام الطلب، ' + itemCount + ' قطعة'}
       >
         <span className="mobile-bottom-nav-cart-icon">
           <NavIcon name="cart" />
           <b className="mobile-bottom-nav-badge">{itemCount > 99 ? '99+' : itemCount}</b>
         </span>
-        <span>السلة</span>
+        <span>إتمام الطلب</span>
       </Link>
       <Link
         href="/account"

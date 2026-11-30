@@ -140,11 +140,13 @@ async function readView(db: Awaited<ReturnType<typeof getDb>>, view: string, req
   }
 
   if (view === 'store') {
-    const [settings, pages, banners] = await Promise.all([
+    const [settings, pages, banners, categories, categoryBanners] = await Promise.all([
       db.collection<{ _id: string; [key: string]: any }>('store_settings').find({ _id: { $in: ['brand', 'contact', 'footer', 'branding'] } })
         .project({ iconOneImageDataBase64: 0, iconTwoImageDataBase64: 0, iconOneImageSize: 0, iconTwoImageSize: 0 }).toArray(),
       db.collection<{ _id: string; [key: string]: any }>('store_pages').find({}).sort({ _id: 1 }).toArray(),
-      db.collection('store_banners').find({ createdBySystem: { $ne: true } }).sort({ createdAt: 1, _id: 1 }).limit(12).toArray()
+      db.collection('store_banners').find({ createdBySystem: { $ne: true } }).sort({ createdAt: 1, _id: 1 }).limit(12).toArray(),
+      db.collection('categories').find({ deleted: { $ne: true } }).sort({ displayOrder: 1, createdAt: 1, _id: 1 }).toArray(),
+      db.collection('category_banners').find({}).sort({ categoryId: 1, createdAt: 1, _id: 1 }).limit(240).toArray()
     ]);
     const settingsByKey = Object.fromEntries(settings.map((item) => [String(item._id), item]));
     return {
@@ -154,6 +156,14 @@ async function readView(db: Awaited<ReturnType<typeof getDb>>, view: string, req
         id: String(banner._id),
         imageUrl: banner.imageUrl || (banner._id ? '/api/store-banners/' + String(banner._id) + '/image' : ''),
         alt: banner.alt || 'صورة عرض'
+      })),
+      categories: categories.map((category) => ({ id: String(category._id), name: String(category.name || '') })),
+      categoryBanners: categoryBanners.map((banner) => ({
+        id: String(banner._id),
+        categoryId: String(banner.categoryId || ''),
+        categoryName: String(banner.categoryName || ''),
+        imageUrl: banner.imageUrl || '/api/category-banners/' + String(banner._id) + '/image',
+        alt: banner.alt || 'صورة القسم'
       }))
     };
   }
@@ -600,6 +610,41 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     if (!ObjectId.isValid(id)) throw new Error('معرّف صورة السلايدر غير صالح.');
     await db.collection('store_banners').deleteOne({ _id: new ObjectId(id) });
     return { message: 'تم حذف صورة السلايدر.' };
+  }
+
+  if (action === 'add-category-banner' || action === 'add-category-banner-media') {
+    const categoryId = textValue(body.categoryId, 40);
+    const imageUrl = textValue(body.imageUrl, 1500);
+    const mediaId = textValue(body.mediaId, 40);
+    const alt = textValue(body.alt, 160) || 'عرض القسم';
+    if (!ObjectId.isValid(categoryId)) throw new Error('اختر قسمًا صالحًا.');
+    const category = await db.collection('categories').findOne({ _id: new ObjectId(categoryId), deleted: { $ne: true } });
+    if (!category) throw new Error('القسم المحدد غير موجود.');
+    if (action === 'add-category-banner-media') {
+      if (!ObjectId.isValid(mediaId) || !(await db.collection('admin_media').findOne({ _id: new ObjectId(mediaId) }, { projection: { _id: 1 } }))) {
+        throw new Error('ملف صورة السلايدر غير موجود.');
+      }
+    } else {
+      const url = new URL(imageUrl);
+      if (url.protocol !== 'https:' || url.username || url.password) throw new Error('رابط الصورة يجب أن يبدأ بـ https://.');
+    }
+    if (await db.collection('category_banners').countDocuments({ categoryId }) >= 12) throw new Error('الحد الأقصى 12 صورة لكل قسم.');
+    await db.collection('category_banners').insertOne({
+      _id: new ObjectId(),
+      categoryId,
+      categoryName: String(category.name || ''),
+      ...(action === 'add-category-banner-media' ? { adminMediaId: mediaId } : { imageUrl: new URL(imageUrl).toString() }),
+      alt,
+      createdAt: now,
+      createdByAdminEmail: admin.email
+    });
+    return { message: 'تمت إضافة صورة السلايدر للقسم.' };
+  }
+  if (action === 'delete-category-banner') {
+    const id = textValue(body.id, 40);
+    if (!ObjectId.isValid(id)) throw new Error('معرّف صورة القسم غير صالح.');
+    await db.collection('category_banners').deleteOne({ _id: new ObjectId(id) });
+    return { message: 'تم حذف صورة القسم.' };
   }
 
   if (action === 'set-review-visibility') {
