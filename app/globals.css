@@ -6486,3 +6486,43 @@ body:has(.store-home) .mobile-app-shell,
     flex-basis: 80px !important;
   }
 }
+
+
+/* Desktop homepage category chips: subtle raised glass buttons. */
+@media (min-width: 769px) {
+  .store-home-category-chip {
+    background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(242,247,252,.78)) !important;
+    border: 1px solid rgba(255,255,255,.95) !important;
+    box-shadow:
+      0 3px 9px rgba(28, 55, 82, .09),
+      0 1px 2px rgba(28, 55, 82, .05),
+      inset 0 1px 0 rgba(255,255,255,.98),
+      inset 0 -1px 0 rgba(180,195,210,.18) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #172b40 !important;
+    font-weight: 800 !important;
+    letter-spacing: .1px;
+    transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+  }
+
+  .store-home-category-chip:hover,
+  .store-home-category-chip.is-active {
+    transform: translateY(-1px);
+    background: linear-gradient(145deg, rgba(255,255,255,.99), rgba(231,241,250,.9)) !important;
+    border-color: rgba(7,84,154,.28) !important;
+    box-shadow:
+      0 5px 13px rgba(28, 55, 82, .12),
+      0 1px 3px rgba(28, 55, 82, .06),
+      inset 0 1px 0 rgba(255,255,255,1) !important;
+  }
+
+  .store-home-category-chip-name {
+    font-weight: 800;
+    text-shadow: 0 .25px 0 currentColor;
+  }
+
+  .store-home-category-chip-icon {
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.85), 0 1px 3px rgba(25,55,85,.08);
+  }
+}
