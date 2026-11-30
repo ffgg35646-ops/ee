@@ -163,7 +163,8 @@ async function readView(db: Awaited<ReturnType<typeof getDb>>, view: string, req
         categoryId: String(banner.categoryId || ''),
         categoryName: String(banner.categoryName || ''),
         imageUrl: banner.imageUrl || '/api/category-banners/' + String(banner._id) + '/image',
-        alt: banner.alt || 'صورة القسم'
+        alt: banner.alt || 'صورة القسم',
+        size: banner.size === 'large' || banner.size === 'largest' ? banner.size : 'medium'
       }))
     };
   }
@@ -617,6 +618,8 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     const imageUrl = textValue(body.imageUrl, 1500);
     const mediaId = textValue(body.mediaId, 40);
     const alt = textValue(body.alt, 160) || 'عرض القسم';
+    const requestedSize = textValue(body.size, 20);
+    const size = requestedSize === 'large' || requestedSize === 'largest' ? requestedSize : 'medium';
     if (!ObjectId.isValid(categoryId)) throw new Error('اختر قسمًا صالحًا.');
     const category = await db.collection('categories').findOne({ _id: new ObjectId(categoryId), deleted: { $ne: true } });
     if (!category) throw new Error('القسم المحدد غير موجود.');
@@ -635,6 +638,7 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
       categoryName: String(category.name || ''),
       ...(action === 'add-category-banner-media' ? { adminMediaId: mediaId } : { imageUrl: new URL(imageUrl).toString() }),
       alt,
+      size,
       createdAt: now,
       createdByAdminEmail: admin.email
     });
