@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useCart, type StoreCategory } from '@/components/CartProvider';
 import { formatPrice, type Product } from '@/lib/products';
 import StoreBannerSlider from '@/components/StoreBannerSlider';
@@ -396,8 +396,8 @@ export default function StoreHome({
           const symbol = categorySymbols[category.name] || '✦';
 
           return (
-            <>
-            <section className="category-stream-section" id={'category-' + category.name} key={category.id || category.name} aria-label={'قسم ' + category.name}>
+            <Fragment key={category.id || category.name}>
+            <section className="category-stream-section" id={'category-' + category.name} aria-label={'قسم ' + category.name}>
               <div className="category-stream-heading">
                 <button
                   type="button"
@@ -444,7 +444,7 @@ export default function StoreHome({
                 banners={(initialCategoryBanners || []).filter((banner) => banner.categoryId === category.id)}
               />
             ) : null}
-            </>
+            </Fragment>
           );
         }) : (
           <div className="store-no-results">
