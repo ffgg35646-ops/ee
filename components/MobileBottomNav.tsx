@@ -72,7 +72,7 @@ export default function MobileBottomNav() {
       <Link
         href="/checkout"
         className={'mobile-bottom-nav-item' + (pathname === '/checkout' ? ' is-active' : '')}
-        aria-current={pathname === '/cart' ? 'page' : undefined}
+        aria-current={pathname === '/checkout' ? 'page' : undefined}
         aria-label={'إتمام الطلب، ' + itemCount + ' قطعة'}
       >
         <span className="mobile-bottom-nav-cart-icon">
