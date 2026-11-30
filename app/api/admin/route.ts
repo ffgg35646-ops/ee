@@ -108,7 +108,7 @@ async function readView(db: Awaited<ReturnType<typeof getDb>>, view: string, req
       filter.$or = [{ name: { $regex: pattern, $options: 'i' } }, { category: { $regex: pattern, $options: 'i' } }, { sourceSku: { $regex: pattern, $options: 'i' } }];
     }
     const products = await db.collection<StoredProduct>('products').find(filter)
-      .project({ colorMask: 0 }).sort({ updatedAt: -1 }).limit(150).toArray();
+      .project({ colorMask: 0 }).sort({ categoryId: 1, name: 1, _id: 1 }).toArray();
     return { products: products.map((product) => serializeDocument(product as StoredProduct)) };
   }
 
