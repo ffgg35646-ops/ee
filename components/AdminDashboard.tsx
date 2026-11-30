@@ -174,6 +174,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [stats, setStats] = useState<Record<string, number>>({});
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [categories, setCategories] = useState<CategoryRow[]>([]);
+  const [expandedProductCategories, setExpandedProductCategories] = useState<string[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [job, setJob] = useState<ImportJob | null>(null);
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
@@ -518,6 +519,35 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   }
 
   const filteredProducts = products;
+  const productGroups = useMemo(() => {
+    const assignedProductIds = new Set<string>();
+    const activeCategoryIds = new Set(categories.map((category) => category.id));
+    const normalizeCategoryName = (value: string) => value.trim().normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase('ar');
+    const groups = categories.map((category) => {
+      const categoryProducts = filteredProducts.filter((product) => {
+        if (assignedProductIds.has(product.id)) return false;
+        const productCategoryId = String(product.categoryId || '');
+        const belongsById = productCategoryId === category.id;
+        const belongsByName = (!productCategoryId || !activeCategoryIds.has(productCategoryId))
+          && normalizeCategoryName(String(product.category || '')) === normalizeCategoryName(category.name);
+        if (belongsById || belongsByName) {
+          assignedProductIds.add(product.id);
+          return true;
+        }
+        return false;
+      });
+      return { category, products: categoryProducts };
+    }).filter((group) => group.products.length > 0 || !query.trim());
+
+    const uncategorized = filteredProducts.filter((product) => !assignedProductIds.has(product.id));
+    if (uncategorized.length) {
+      groups.push({
+        category: { id: '__uncategorized__', name: 'منتجات بدون قسم مطابق', productCount: uncategorized.length },
+        products: uncategorized
+      });
+    }
+    return groups;
+  }, [categories, filteredProducts, query]);
   const activeJob = Boolean(job && ['ready', 'running'].includes(job.status));
   const importProgress = job?.urls?.length ? Math.min(100, Math.round((job.cursor / job.urls.length) * 100)) : 0;
 
@@ -607,31 +637,61 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   <Input placeholder="ابحث باسم المنتج أو القسم أو SKU..." value={query} onChange={(event) => setQuery(event.target.value)} />
                   <Button kind="secondary" onClick={() => void loadView('products')}>بحث وتحديث</Button>
                 </div>
-                <div className={styles['admin-table-wrap']}>
-                  <table className={styles['admin-table']}>
-                    <thead><tr><th>المنتج</th><th>الإجراءات</th><th>القسم</th><th>السعر</th><th>التخزين</th><th>المصدر</th></tr></thead>
-                    <tbody>
-                      {filteredProducts.map((product) => (
-                        <tr key={product.id}>
-                          <td><div className={styles['admin-product-cell']}>
-                            <img className={styles['admin-product-thumb']} src={product.images?.[0] ? (/^https?:\/\//.test(product.images[0]) ? product.images[0] : '/api/products/' + product.id + '/image?index=0') : '/product-image-placeholder.svg'} alt="" onError={(event) => { event.currentTarget.src = '/product-image-placeholder.svg'; }} />
-                            <span><strong>{product.name}</strong><br/><small className={styles['admin-muted']}>{product.sourceSku || product.id.slice(-7)}</small></span>
-                          </div></td>
-                          <td><div className={styles['admin-row-buttons']}>
-                            <Button kind="primary" onClick={() => setProductEditor(product)}>✎ تعديل المنتج</Button>
-                            {/جراب|كفر|phone\s*case|case\s*cover|\bcase\b/i.test(product.name + ' ' + product.category + ' ' + product.details) ? <Button kind="quiet" onClick={() => void createCaseMaskLink(product)} disabled={busy}>تحديد الكفر</Button> : null}
-                            {caseMaskLinks[product.id] ? <a className={styles['admin-secondary-button']} href={caseMaskLinks[product.id]} target="_blank" rel="noreferrer">فتح أداة التحديد ↗</a> : null}
-                            <Button kind="danger" onClick={() => { if (window.confirm('حذف المنتج «' + product.name + '»؟')) void runAction({ action: 'delete-product', id: product.id }, 'products'); }}>حذف</Button>
-                          </div></td>
-                          <td>{product.category}</td>
-                          <td><strong>{money(product.price)}</strong>{product.oldPrice ? <><br/><small className={styles['admin-muted']}>قبل {money(product.oldPrice)}</small></> : null}</td>
-                          <td>{product.storageOptions?.join('، ') || '—'}</td>
-                          <td>{product.sourceProductUrl ? <span className={styles['admin-pill']}>مستورد</span> : <span className={styles['admin-pill']}>يدوي</span>}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {!products.length ? <div className={styles['admin-empty']}>لا توجد منتجات مسجلة في قاعدة البيانات حتى الآن.</div> : null}
+                <div className={styles['admin-product-groups']}>
+                  {productGroups.map(({ category, products: categoryProducts }, index) => {
+                    const expanded = expandedProductCategories.includes(category.id);
+                    return (
+                      <section className={styles['admin-product-group']} key={category.id}>
+                        <button
+                          type="button"
+                          className={styles['admin-product-group-toggle']}
+                          aria-expanded={expanded}
+                          onClick={() => setExpandedProductCategories((current) => (
+                            current.includes(category.id)
+                              ? current.filter((id) => id !== category.id)
+                              : [...current, category.id]
+                          ))}
+                        >
+                          <span className={styles['admin-product-group-chevron']} aria-hidden="true">{expanded ? '−' : '+'}</span>
+                          <span className={styles['admin-product-group-title']}>
+                            <strong>{index + 1}. {category.name}</strong>
+                            <small>{categoryProducts.length.toLocaleString('ar-SA')} منتج</small>
+                          </span>
+                          <span className={styles['admin-pill']}>{expanded ? 'إخفاء المنتجات' : 'عرض المنتجات'}</span>
+                        </button>
+                        {expanded ? (
+                          categoryProducts.length ? (
+                            <div className={styles['admin-table-wrap']}>
+                              <table className={styles['admin-table']}>
+                                <thead><tr><th>المنتج</th><th>الإجراءات</th><th>القسم</th><th>السعر</th><th>التخزين</th><th>المصدر</th></tr></thead>
+                                <tbody>
+                                  {categoryProducts.map((product) => (
+                                    <tr key={product.id}>
+                                      <td><div className={styles['admin-product-cell']}>
+                                        <img className={styles['admin-product-thumb']} src={product.images?.[0] ? (/^https?:\/\//.test(product.images[0]) ? product.images[0] : '/api/products/' + product.id + '/image?index=0') : '/product-image-placeholder.svg'} alt="" onError={(event) => { event.currentTarget.src = '/product-image-placeholder.svg'; }} />
+                                        <span><strong>{product.name}</strong><br/><small className={styles['admin-muted']}>{product.sourceSku || product.id.slice(-7)}</small></span>
+                                      </div></td>
+                                      <td><div className={styles['admin-row-buttons']}>
+                                        <Button kind="primary" onClick={() => setProductEditor(product)}>✎ تعديل المنتج</Button>
+                                        {/جراب|كفر|phone\s*case|case\s*cover|\bcase\b/i.test(product.name + ' ' + product.category + ' ' + product.details) ? <Button kind="quiet" onClick={() => void createCaseMaskLink(product)} disabled={busy}>تحديد الكفر</Button> : null}
+                                        {caseMaskLinks[product.id] ? <a className={styles['admin-secondary-button']} href={caseMaskLinks[product.id]} target="_blank" rel="noreferrer">فتح أداة التحديد ↗</a> : null}
+                                        <Button kind="danger" onClick={() => { if (window.confirm('حذف المنتج «' + product.name + '»؟')) void runAction({ action: 'delete-product', id: product.id }, 'products'); }}>حذف</Button>
+                                      </div></td>
+                                      <td>{product.category}</td>
+                                      <td><strong>{money(product.price)}</strong>{product.oldPrice ? <><br/><small className={styles['admin-muted']}>قبل {money(product.oldPrice)}</small></> : null}</td>
+                                      <td>{product.storageOptions?.join('، ') || '—'}</td>
+                                      <td>{product.sourceProductUrl ? <span className={styles['admin-pill']}>مستورد</span> : <span className={styles['admin-pill']}>يدوي</span>}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          ) : <div className={styles['admin-empty']}>لا توجد منتجات في هذا القسم حاليًا.</div>
+                        ) : null}
+                      </section>
+                    );
+                  })}
+                  {!productGroups.length ? <div className={styles['admin-empty']}>{query.trim() ? 'لا توجد نتائج مطابقة للبحث.' : 'لا توجد منتجات مسجلة في قاعدة البيانات حتى الآن.'}</div> : null}
                 </div>
               </Panel>
               {productEditor !== false ? (
@@ -670,6 +730,10 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   <div className={styles['admin-section-row']} key={category.id}>
                     <div><strong>{index + 1}. {category.name}</strong><br/><small className={styles['admin-muted']}>{category.productCount || 0} منتج · {category.description || 'بدون وصف'}</small></div>
                     <div className={styles['admin-row-buttons']}>
+                      <Button kind="quiet" disabled={index === 0 || busy} onClick={() => {
+                        const ids = [category.id, ...categories.filter((item) => item.id !== category.id).map((item) => item.id)];
+                        void runAction({ action: 'reorder-categories', ids }, 'categories');
+                      }}>للأول</Button>
                       <Button kind="quiet" disabled={index === 0 || busy} onClick={() => {
                         const ids = categories.map((item) => item.id); [ids[index - 1], ids[index]] = [ids[index], ids[index - 1]];
                         void runAction({ action: 'reorder-categories', ids }, 'categories');
