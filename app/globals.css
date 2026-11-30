@@ -6295,3 +6295,98 @@ body.erd-verify-waiting-screen .erd-wait-main {
   .strip-price-group strong { font-size: 16px !important; }
   .strip-go-cart-button { height: 36px !important; font-size: 11px !important; }
 }
+
+
+/* Compact image cards for the horizontally scrollable category rail. */
+.store-home-category-rail {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  gap: 9px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  width: min(1100px, calc(100% - 32px)) !important;
+  padding: 5px 2px 12px !important;
+  margin: 0 auto 24px !important;
+  direction: rtl !important;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin !important;
+  cursor: grab;
+  touch-action: pan-x;
+}
+.store-home-category-rail:active { cursor: grabbing; }
+.store-home-category-chip {
+  display: flex !important;
+  flex: 0 0 124px !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  width: 124px !important;
+  min-width: 124px !important;
+  min-height: 104px !important;
+  padding: 7px !important;
+  border: 1px solid #dedede !important;
+  border-radius: 11px !important;
+  background: #fff !important;
+  color: #171717 !important;
+  scroll-snap-align: start;
+  box-shadow: 0 1px 4px rgba(0,0,0,.055);
+}
+.store-home-category-chip:hover,
+.store-home-category-chip.is-active {
+  border-color: #07549a !important;
+  background: #f4f8fc !important;
+  box-shadow: 0 2px 7px rgba(0,0,0,.08) !important;
+}
+.store-home-category-chip-image {
+  display: block !important;
+  width: 100% !important;
+  height: 68px !important;
+  flex: 0 0 68px !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  border-radius: 6px;
+  background: #fff;
+}
+.store-home-category-chip-name {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: #171717;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 800;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.store-home-category-chip-icon {
+  width: 48px !important;
+  height: 48px !important;
+  flex: 0 0 48px !important;
+  font-size: 23px !important;
+  border-radius: 9px !important;
+}
+.store-home-category-chip-all { justify-content: center !important; }
+@media (max-width: 760px) {
+  .store-home-category-rail {
+    width: calc(100% - 24px) !important;
+    gap: 8px !important;
+    margin-bottom: 18px !important;
+  }
+  .store-home-category-chip {
+    flex-basis: 108px !important;
+    width: 108px !important;
+    min-width: 108px !important;
+    min-height: 94px !important;
+    padding: 6px !important;
+  }
+  .store-home-category-chip-image {
+    height: 60px !important;
+    flex-basis: 60px !important;
+  }
+  .store-home-category-chip-name { font-size: 10px; }
+}
