@@ -56,9 +56,7 @@ export default function ProductDetails({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const availableColors = Array.from(new Set((product.colors || []).filter(Boolean).map(normalizeProductColorName)));
-  // A capacity is selectable when it has a valid saved price, even if an older
-  // catalogue record omitted it from storageOptions. Keep explicit option order
-  // and append any additional priced capacities without inventing new choices.
+  // Keep the saved catalogue order and include every additional capacity that has a saved price.
   const pricedStorageOptions = Object.entries(product.storagePrices || {})
     .filter(([, price]) => typeof price === 'number' && Number.isFinite(price) && price > 0)
     .map(([storage]) => storage);
@@ -74,15 +72,16 @@ export default function ProductDetails({ product }: { product: Product }) {
   const selectedColorImage = selectedColor
     ? product.colorImages?.[selectedColor] || Object.entries(product.colorImages || {}).find(([color]) => normalizeProductColorName(color) === normalizeProductColorName(selectedColor))?.[1] || ''
     : '';
-  const gallery = selectedColorImage
-    ? [selectedColorImage, ...baseGallery.slice(1)]
-    : baseGallery;
+  const gallery = selectedColorImage ? [selectedColorImage, ...baseGallery.slice(1)] : baseGallery;
   const safeImageIndex = Math.min(activeImageIndex, gallery.length - 1);
   const activeImage = gallery[safeImageIndex] || product.image;
   const colorsSignature = availableColors.join('|');
   const storageSignature = availableStorage.join('|');
   const selectedPrice = getProductPrice(product, selectedStorage);
   const hasStoragePrice = Boolean(selectedStorage && product.storagePrices?.[selectedStorage]);
+  const comparableOldPrice = hasStoragePrice ? undefined : product.oldPrice;
+  const savings = comparableOldPrice && comparableOldPrice > selectedPrice ? comparableOldPrice - selectedPrice : 0;
+  const discount = savings && comparableOldPrice ? Math.round((savings / comparableOldPrice) * 100) : 0;
 
   useEffect(() => {
     setSelectedColor(initialColor);
@@ -91,8 +90,6 @@ export default function ProductDetails({ product }: { product: Product }) {
   }, [product.id, colorsSignature, storageSignature, imageSourceColor]);
 
   useEffect(() => {
-    // A generated case mask belongs to the main photo only; do not rotate
-    // automatically to an unmasked gallery image after the customer picks a color.
     if (selectedColorImage || product.colorMask || gallery.length < 2) return;
     const timer = window.setTimeout(() => {
       setActiveImageIndex((current) => (current + 1) % gallery.length);
@@ -110,127 +107,135 @@ export default function ProductDetails({ product }: { product: Product }) {
       <div className="breadcrumbs"><Link href="/">الرئيسية</Link><span>/</span><Link href="/#categories">المنتجات</Link><span>/</span><span>{product.name}</span></div>
 
       <article className="product-detail-card">
-        <div className="product-detail-hero">
-          {product.badge ? <span className="product-detail-badge">{product.badge}</span> : null}
-          {activeImage ? (
-            safeImageIndex === 0 && product.colorMask && !selectedColorImage ? (
-              <CaseColorImage
-                key={activeImage}
-                src={activeImage}
-                alt={product.name + ' - الصورة ' + (safeImageIndex + 1)}
-                className="product-detail-image"
-                mask={product.colorMask}
-                selectedColor={selectedColor || product.colorMask.sourceColor}
-              />
-            ) : (
-              <img
-                key={safeImageIndex}
-                src={activeImage}
-                alt={product.name + ' - الصورة ' + (safeImageIndex + 1)}
-                className="product-detail-image"
-                fetchPriority="high"
-                onError={(event) => {
-                  event.currentTarget.onerror = null;
-                  event.currentTarget.src = '/product-image-placeholder.svg';
-                }}
-              />
-            )
-          ) : <div className="detail-no-image">صورة المنتج غير متاحة</div>}
-          {gallery.length > 1 ? (
-            <>
-              <button type="button" className="product-detail-image-nav is-previous" onClick={() => setActiveImageIndex((current) => (current - 1 + gallery.length) % gallery.length)} aria-label="الصورة السابقة">›</button>
-              <button type="button" className="product-detail-image-nav is-next" onClick={() => setActiveImageIndex((current) => (current + 1) % gallery.length)} aria-label="الصورة التالية">‹</button>
-              <span className="product-detail-image-count">{safeImageIndex + 1} / {gallery.length}</span>
-            </>
-          ) : null}
-        </div>
-
-        {gallery.length > 1 ? (
-          <div className="product-detail-thumbnails" aria-label="صور المنتج">
-            {gallery.map((image, index) => (
-              <button type="button" className={index === safeImageIndex ? 'is-active' : ''} key={image + index} onClick={() => setActiveImageIndex(index)} aria-label={'عرض الصورة ' + (index + 1)} aria-pressed={index === safeImageIndex}>
-                {index === 0 && product.colorMask && !selectedColorImage ? (
+        <div className="product-detail-layout">
+          <section className="product-detail-gallery" aria-label="صور المنتج">
+            <div className="product-detail-hero">
+              {product.badge ? <span className="product-detail-badge">{product.badge}</span> : null}
+              {activeImage ? (
+                safeImageIndex === 0 && product.colorMask && !selectedColorImage ? (
                   <CaseColorImage
-                    key={image}
-                    src={image}
-                    alt=""
+                    key={activeImage}
+                    src={activeImage}
+                    alt={product.name + ' - الصورة ' + (safeImageIndex + 1)}
+                    className="product-detail-image"
                     mask={product.colorMask}
                     selectedColor={selectedColor || product.colorMask.sourceColor}
                   />
                 ) : (
-                  <img src={image} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = '/product-image-placeholder.svg'; }} />
-                )}
-              </button>
-            ))}
-          </div>
-        ) : null}
+                  <img
+                    key={safeImageIndex}
+                    src={activeImage}
+                    alt={product.name + ' - الصورة ' + (safeImageIndex + 1)}
+                    className="product-detail-image"
+                    fetchPriority="high"
+                    onError={(event) => {
+                      event.currentTarget.onerror = null;
+                      event.currentTarget.src = '/product-image-placeholder.svg';
+                    }}
+                  />
+                )
+              ) : <div className="detail-no-image">صورة المنتج غير متاحة</div>}
+              {gallery.length > 1 ? (
+                <>
+                  <button type="button" className="product-detail-image-nav is-previous" onClick={() => setActiveImageIndex((current) => (current - 1 + gallery.length) % gallery.length)} aria-label="الصورة السابقة">›</button>
+                  <button type="button" className="product-detail-image-nav is-next" onClick={() => setActiveImageIndex((current) => (current + 1) % gallery.length)} aria-label="الصورة التالية">‹</button>
+                  <span className="product-detail-image-count">{safeImageIndex + 1} / {gallery.length}</span>
+                </>
+              ) : null}
+            </div>
 
-        <div className="product-detail-content">
-          <h1>{product.name}</h1>
-
-          {availableColors.length ? (
-            <section className="product-detail-option">
-              <div className="product-detail-option-heading">
-                <h2>الألوان:</h2>
-              </div>
-              <div className="product-detail-colors">
-                {availableColors.map((color) => (
-                  <button type="button" key={color} className={'product-detail-color' + (selectedColor === color ? ' is-selected' : '')} onClick={() => { setSelectedColor(color); setActiveImageIndex(0); }} aria-label={'اختيار اللون ' + color} aria-pressed={selectedColor === color} title={color}>
-                    <span className="product-detail-color-dot" style={{ backgroundColor: getColorHex(color) }} />
-                    <span>{color}</span>
+            {gallery.length > 1 ? (
+              <div className="product-detail-thumbnails" aria-label="صور المنتج المصغرة">
+                {gallery.map((image, index) => (
+                  <button type="button" className={index === safeImageIndex ? 'is-active' : ''} key={image + index} onClick={() => setActiveImageIndex(index)} aria-label={'عرض الصورة ' + (index + 1)} aria-pressed={index === safeImageIndex}>
+                    {index === 0 && product.colorMask && !selectedColorImage ? (
+                      <CaseColorImage key={image} src={image} alt="" mask={product.colorMask} selectedColor={selectedColor || product.colorMask.sourceColor} />
+                    ) : (
+                      <img src={image} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = '/product-image-placeholder.svg'; }} />
+                    )}
                   </button>
                 ))}
               </div>
-            </section>
-          ) : null}
-
-          {availableStorage.length ? (
-            <section className="product-detail-option">
-              <div className="product-detail-option-heading">
-                <h2>مساحة التخزين:</h2>
-              </div>
-              <div className="product-detail-storage-options">
-                {availableStorage.map((storage) => (
-                  <button type="button" key={storage} className={selectedStorage === storage ? 'is-selected' : ''} onClick={() => setSelectedStorage(storage)} aria-pressed={selectedStorage === storage}>
-                    <span>{storage}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          ) : null}
-
-          <section className="product-detail-purchase">
-            <div className="product-detail-price">
-              <span>السعر</span>
-              <strong>{formatPrice(selectedPrice)}</strong>
-              {!hasStoragePrice && product.oldPrice ? <del>{formatPrice(product.oldPrice)}</del> : null}
-            </div>
-            <div className="product-detail-quantity" aria-label="الكمية">
-              <button type="button" onClick={() => setQuantity((current) => Math.max(1, current - 1))} aria-label="تقليل الكمية">−</button>
-              <span aria-live="polite">{quantity}</span>
-              <button type="button" onClick={() => setQuantity((current) => Math.min(2, current + 1))} disabled={quantity >= 2} aria-label="زيادة الكمية">+</button>
-            </div>
+            ) : null}
           </section>
 
-          <div className="product-detail-actions-row">
-            <button type="button" className="product-detail-add" onClick={handleAdd}>
-              متابعة الطلب
-            </button>
-          </div>
+          <div className="product-detail-content">
+            <div className="product-detail-heading">
+              {product.badge ? <span className="product-detail-heading-badge">{product.badge}</span> : null}
+              <h1>{product.name}</h1>
+              <p>اختَر اللون والسعة المناسبة لك قبل إتمام الطلب.</p>
+            </div>
 
-          {product.description?.trim() || product.specifications.length ? (
-            <section className="product-detail-description">
-              <h2>الوصف</h2>
-              {product.description?.trim() ? <p>{product.description}</p> : null}
-              {product.specifications.length ? (
-                <div className="product-detail-description-specifications">
-                  <h3>تفاصيل ومميزات</h3>
-                  <ul>{product.specifications.map((specification) => <li key={specification}>{specification}</li>)}</ul>
+            {availableColors.length ? (
+              <section className="product-detail-option">
+                <div className="product-detail-option-heading"><h2>اللون</h2><span>{selectedColor}</span></div>
+                <div className="product-detail-colors">
+                  {availableColors.map((color) => (
+                    <button type="button" key={color} className={'product-detail-color' + (selectedColor === color ? ' is-selected' : '')} onClick={() => { setSelectedColor(color); setActiveImageIndex(0); }} aria-label={'اختيار اللون ' + color} aria-pressed={selectedColor === color} title={color}>
+                      <span className="product-detail-color-dot" style={{ backgroundColor: getColorHex(color) }} />
+                      <span>{color}</span>
+                    </button>
+                  ))}
                 </div>
-              ) : null}
+              </section>
+            ) : null}
+
+            {availableStorage.length ? (
+              <section className="product-detail-option">
+                <div className="product-detail-option-heading"><h2>مساحة التخزين</h2><span>{selectedStorage}</span></div>
+                <div className="product-detail-storage-options">
+                  {availableStorage.map((storage) => (
+                    <button type="button" key={storage} className={selectedStorage === storage ? 'is-selected' : ''} onClick={() => setSelectedStorage(storage)} aria-pressed={selectedStorage === storage}>
+                      <span>{storage}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            <section className="product-detail-purchase">
+              <div className="product-detail-price">
+                <span className="product-detail-price-label">السعر الحالي</span>
+                <div className="product-detail-price-line">
+                  <strong>{formatPrice(selectedPrice)}</strong>
+                  {comparableOldPrice && comparableOldPrice > selectedPrice ? <del>{formatPrice(comparableOldPrice)}</del> : null}
+                  {discount > 0 ? <span className="product-detail-discount">خصم {discount}%</span> : null}
+                </div>
+                {savings > 0 ? <small>وفّر {formatPrice(savings)} عند الشراء الآن</small> : null}
+              </div>
+              <div className="product-detail-quantity" aria-label="الكمية">
+                <button type="button" onClick={() => setQuantity((current) => Math.max(1, current - 1))} aria-label="تقليل الكمية">−</button>
+                <span aria-live="polite">{quantity}</span>
+                <button type="button" onClick={() => setQuantity((current) => Math.min(2, current + 1))} disabled={quantity >= 2} aria-label="زيادة الكمية">+</button>
+              </div>
             </section>
-          ) : null}
+
+            <div className="product-detail-order-note"><span aria-hidden="true">✓</span> يمكنك مراجعة طلبك قبل تأكيده</div>
+            <div className="product-detail-actions-row">
+              <button type="button" className="product-detail-add" onClick={handleAdd}>أضف للسلة وتابع الطلب</button>
+            </div>
+          </div>
         </div>
+
+        <section className="product-detail-benefits" aria-label="مميزات التسوق">
+          <div className="product-detail-benefit"><span className="product-detail-benefit-icon" aria-hidden="true">♧</span><span><strong>ضمان موثوق</strong><small>سنتين</small></span></div>
+          <div className="product-detail-benefit"><span className="product-detail-benefit-icon" aria-hidden="true">⌁</span><span><strong>توصيل مجاني</strong><small>خلال 24 ساعة</small></span></div>
+          <div className="product-detail-benefit"><span className="product-detail-benefit-icon" aria-hidden="true">✓</span><span><strong>متوفر بالمخزون</strong><small>اطلبه الآن</small></span></div>
+          <div className="product-detail-benefit"><span className="product-detail-benefit-icon" aria-hidden="true">➜</span><span><strong>شحن سريع</strong><small>خلال 24–48 ساعة</small></span></div>
+        </section>
+
+        {product.description?.trim() || product.specifications.length ? (
+          <section className="product-detail-description">
+            <h2>وصف المنتج</h2>
+            {product.description?.trim() ? <p>{product.description}</p> : null}
+            {product.specifications.length ? (
+              <div className="product-detail-description-specifications">
+                <h3>تفاصيل ومميزات</h3>
+                <ul>{product.specifications.map((specification) => <li key={specification}>{specification}</li>)}</ul>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
       </article>
     </main>
   );
