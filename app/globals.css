@@ -6526,3 +6526,156 @@ body:has(.store-home) .mobile-app-shell,
     box-shadow: inset 0 1px 2px rgba(255,255,255,.85), 0 1px 3px rgba(25,55,85,.08);
   }
 }
+
+/* Polished storefront finishing: blue follow-order action, glass category buttons, and clearer descriptions. */
+.product-detail-add {
+  background: #07549a !important;
+  color: #fff !important;
+  box-shadow: 0 5px 14px rgba(7, 84, 154, .2);
+}
+.product-detail-add:hover {
+  background: #06447c !important;
+  box-shadow: 0 7px 17px rgba(7, 68, 124, .24);
+}
+.product-detail-add:focus-visible {
+  outline: 3px solid rgba(7, 84, 154, .28);
+  outline-offset: 3px;
+}
+
+.product-detail-description {
+  margin-top: 22px;
+  padding: 17px 18px 18px;
+  border: 1px solid #e5ebf1;
+  border-radius: 14px;
+  background: linear-gradient(150deg, #fff 0%, #f8fafc 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.96), 0 4px 15px rgba(22, 42, 63, .045);
+}
+.product-detail-description h2 {
+  color: #05080c !important;
+  font-size: 17px !important;
+  font-weight: 900 !important;
+  letter-spacing: -.2px;
+}
+.product-detail-description p {
+  margin: 11px 0 0;
+  color: #080b10 !important;
+  font-size: 15px !important;
+  font-weight: 650 !important;
+  line-height: 2.05 !important;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Glass-like raised category buttons on desktop and mobile without changing their layout. */
+.store-home-category-chip {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.98) !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.99), rgba(238,246,253,.9)) !important;
+  color: #101820 !important;
+  box-shadow:
+    0 6px 15px rgba(24, 55, 86, .11),
+    0 2px 4px rgba(24, 55, 86, .06),
+    inset 0 1px 0 rgba(255,255,255,1),
+    inset 0 -2px 0 rgba(145,166,187,.14) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: transform .2s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.store-home-category-chip::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 43%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,0));
+  pointer-events: none;
+}
+.store-home-category-chip > * {
+  position: relative;
+  z-index: 1;
+}
+.store-home-category-chip:hover,
+.store-home-category-chip.is-active {
+  transform: translateY(-2px);
+  border-color: rgba(7,84,154,.34) !important;
+  background: linear-gradient(145deg, #fff 0%, #eaf4fc 100%) !important;
+  box-shadow:
+    0 10px 21px rgba(7, 60, 108, .15),
+    0 2px 5px rgba(7, 60, 108, .07),
+    inset 0 1px 0 rgba(255,255,255,1) !important;
+}
+.store-home-category-chip-name {
+  color: #101820 !important;
+  font-weight: 850 !important;
+  text-shadow: 0 .35px 0 currentColor;
+}
+.store-home-category-chip-icon {
+  border: 1px solid rgba(7,84,154,.1);
+  background: linear-gradient(145deg, #f4f9fd, #e6f0f8) !important;
+  color: #07549a !important;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.95), 0 2px 5px rgba(20,55,88,.09);
+}
+.store-home-category-chip:focus-visible {
+  outline: 3px solid rgba(7,84,154,.28);
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  /* A cleaner glass footer with the same blue active state as the store actions. */
+  .mobile-bottom-nav {
+    border-color: rgba(7,84,154,.16) !important;
+    background: linear-gradient(145deg, rgba(255,255,255,.99), rgba(244,249,253,.96)) !important;
+    box-shadow:
+      0 10px 30px rgba(21, 47, 72, .16),
+      inset 0 1px 0 rgba(255,255,255,.98) !important;
+  }
+  .mobile-bottom-nav-item {
+    transition: background .18s ease, color .18s ease, transform .18s ease;
+  }
+  .mobile-bottom-nav-item.is-active {
+    background: linear-gradient(145deg, #07549a, #06447c) !important;
+    color: #fff !important;
+    box-shadow: 0 3px 10px rgba(7,84,154,.22);
+  }
+  .mobile-bottom-nav-account {
+    color: #07549a !important;
+  }
+  .mobile-bottom-nav-account:active {
+    background: #edf5fc !important;
+  }
+  .mobile-bottom-nav-item:focus-visible {
+    outline: 2px solid rgba(7,84,154,.35);
+    outline-offset: 2px;
+  }
+}
+
+/* Keep the full storefront footer crisp and consistent with the blue action color. */
+.store-site-footer {
+  border-top-color: #e3eaf1;
+  background: linear-gradient(180deg, #fff 0%, #f5f8fb 100%);
+  color: #303b47;
+}
+.store-footer-brand strong,
+.store-footer-column h2 {
+  color: #101820 !important;
+}
+.store-footer-brand p,
+.store-footer-column button,
+.store-footer-column a,
+.store-footer-contact p,
+.store-footer-muted {
+  color: #4e5b68;
+}
+.store-footer-column button:hover,
+.store-footer-column a:hover {
+  color: #07549a !important;
+}
+.store-footer-contact a {
+  color: #07549a !important;
+}
+
