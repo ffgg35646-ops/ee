@@ -54,6 +54,7 @@ export default function ProductDetails({ product }: { product: Product }) {
   const router = useRouter();
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
+  const [isAddAnimating, setIsAddAnimating] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const availableColors = Array.from(new Set((product.colors || []).filter(Boolean).map(normalizeProductColorName)));
   // Keep the saved catalogue order and include every additional capacity that has a saved price.
@@ -98,8 +99,12 @@ export default function ProductDetails({ product }: { product: Product }) {
   }, [gallery.length, activeImageIndex, product.colorMask, selectedColorImage]);
 
   function handleAdd() {
+    if (isAddAnimating) return;
     const added = addToCart(product.id, quantity, selectedColor || undefined, selectedStorage || undefined);
-    if (added) router.push('/checkout');
+    if (added) {
+      setIsAddAnimating(true);
+      window.setTimeout(() => router.push('/checkout'), 850);
+    }
   }
 
   return (
@@ -231,7 +236,15 @@ export default function ProductDetails({ product }: { product: Product }) {
 
             <div className="product-detail-order-note"><span aria-hidden="true">✓</span> يمكنك مراجعة طلبك قبل تأكيده</div>
             <div className="product-detail-actions-row">
-              <button type="button" className="product-detail-add" onClick={handleAdd}>إضافة للسلة</button>
+              <button
+                type="button"
+                className={'product-detail-add' + (isAddAnimating ? ' is-animating' : '')}
+                onClick={handleAdd}
+                disabled={isAddAnimating}
+                aria-busy={isAddAnimating}
+              >
+                <span className="product-detail-add-label">إضافة للسلة</span>
+              </button>
             </div>
           </div>
         </div>
