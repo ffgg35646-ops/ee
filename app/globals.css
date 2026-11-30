@@ -7412,3 +7412,73 @@ body:has(.store-home) .mobile-app-shell,
   .category-interstitial-frame.size-largest { aspect-ratio: 2.1 / 1.7; min-height: 190px; }
   .category-interstitial-arrow { width: 32px; height: 32px; font-size: 21px; }
 }
+
+
+/* Desktop product details: two independent cards; mobile layout remains unchanged. */
+@media (min-width: 761px) {
+  .product-detail-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 22px;
+  }
+  .product-detail-gallery,
+  .product-detail-content {
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid #e5ebf1;
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: 0 5px 20px rgba(19, 42, 63, .045);
+  }
+  .product-detail-gallery {
+    display: flex;
+    flex-direction: column;
+  }
+  .product-detail-gallery .product-detail-hero {
+    min-height: 390px;
+  }
+  .product-detail-gallery .product-detail-image {
+    height: 360px;
+  }
+  .product-detail-description-desktop {
+    margin-top: 22px !important;
+  }
+  .product-detail-benefits-desktop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 18px;
+  }
+  .product-detail-benefits-desktop .product-detail-benefit {
+    min-height: 68px;
+    justify-content: flex-start;
+  }
+  .product-detail-benefits-mobile,
+  .product-detail-description-mobile {
+    display: none !important;
+  }
+  .product-detail-color,
+  .product-detail-storage-options button {
+    transition: color .18s ease, background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  .product-detail-color:hover,
+  .product-detail-storage-options button:hover {
+    border-color: #07549a;
+    background: #eaf4fc;
+    color: #06447c;
+    box-shadow: 0 0 0 3px rgba(7,84,154,.11);
+    transform: translateY(-1px);
+  }
+  .product-detail-color.is-selected,
+  .product-detail-storage-options button.is-selected {
+    border-color: #07549a;
+    background: #e5f1fb;
+    color: #06447c;
+    box-shadow: 0 0 0 2px rgba(7,84,154,.13);
+  }
+}
+@media (max-width: 760px) {
+  .product-detail-benefits-desktop,
+  .product-detail-description-desktop {
+    display: none !important;
+  }
+}
