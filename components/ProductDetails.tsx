@@ -180,7 +180,7 @@ export default function ProductDetails({ product }: { product: Product }) {
             <div className="product-detail-heading">
               {product.badge ? <span className="product-detail-heading-badge">{product.badge}</span> : null}
               <h1>{product.name}</h1>
-              <p>اختَر اللون والسعة المناسبة لك قبل إتمام الطلب.</p>
+              <p></p>
             </div>
 
             {availableColors.length ? (
