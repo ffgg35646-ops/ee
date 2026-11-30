@@ -155,9 +155,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       total + (parseCartItemKey(key).productId === productId ? count : 0), 0);
     const remaining = Math.max(0, 2 - productQuantity);
     const acceptedQuantity = Math.min(requestedQuantity, remaining);
-    if (acceptedQuantity < requestedQuantity) showCartLimitNotice();
-    if (acceptedQuantity > 0) {
+    if (acceptedQuantity < requestedQuantity) {
+      showCartLimitNotice();
+    } else if (acceptedQuantity > 0) {
       setCart({ ...cart, [itemKey]: (cart[itemKey] || 0) + acceptedQuantity });
+      setCartNotice('تمت إضافة المنتج للسلة');
     }
   }, [cart, showCartLimitNotice]);
 
@@ -212,8 +214,54 @@ export function CartProvider({ children }: { children: ReactNode }) {
     <CartContext.Provider value={value}>
       {children}
       {cartNotice ? (
-        <div role="alert" aria-live="polite" style={{ position: 'fixed', zIndex: 10000, bottom: '24px', left: '50%', transform: 'translateX(-50%)', maxWidth: 'calc(100vw - 32px)', padding: '12px 18px', borderRadius: '12px', background: '#252525', color: '#fff', fontSize: '14px', fontWeight: 600, textAlign: 'center', boxShadow: '0 8px 28px rgba(0,0,0,.2)' }}>
-          {cartNotice}
+        <div
+          role="alert"
+          aria-live="polite"
+          style={{
+            position: 'fixed',
+            zIndex: 10000,
+            bottom: '24px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+            width: 'max-content',
+            maxWidth: 'calc(100vw - 32px)',
+            padding: '13px 18px',
+            borderRadius: '13px',
+            background: '#182b3c',
+            color: '#fff',
+            fontSize: '14px',
+            fontWeight: 700,
+            textAlign: 'center',
+            boxShadow: '0 10px 30px rgba(0,0,0,.24)'
+          }}
+        >
+          <span>{cartNotice === 'تمت إضافة المنتج للسلة' ? '✓' : '!'}</span>
+          <span>{cartNotice}</span>
+          {cartNotice === 'تمت إضافة المنتج للسلة' ? (
+            <a
+              href="/checkout"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: '34px',
+                padding: '6px 12px',
+                borderRadius: '9px',
+                background: '#fff',
+                color: '#182b3c',
+                textDecoration: 'none',
+                fontSize: '12px',
+                fontWeight: 800
+              }}
+            >
+              متابعة الطلب
+            </a>
+          ) : null}
         </div>
       ) : null}
     </CartContext.Provider>
