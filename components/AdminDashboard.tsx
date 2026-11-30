@@ -174,6 +174,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [stats, setStats] = useState<Record<string, number>>({});
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [categories, setCategories] = useState<CategoryRow[]>([]);
+  const [categoryPositionDrafts, setCategoryPositionDrafts] = useState<Record<string, string>>({});
   const [expandedProductCategories, setExpandedProductCategories] = useState<string[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [job, setJob] = useState<ImportJob | null>(null);
@@ -216,9 +217,11 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         ]);
         setProducts(data.products || []);
         setCategories(categoryData.categories || []);
+        setCategoryPositionDrafts({});
       } else if (target === 'categories') {
         const data = await apiGet<{ categories: CategoryRow[] }>('categories');
         setCategories(data.categories || []);
+        setCategoryPositionDrafts({});
       } else if (target === 'orders') {
         const data = await apiGet<{ orders: OrderRow[] }>('orders');
         setOrders(data.orders || []);
@@ -272,6 +275,38 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     } finally {
       setBusy(false);
     }
+  }
+
+  async function saveCategoryPosition(categoryId: string, currentIndex: number) {
+    const rawPosition = categoryPositionDrafts[categoryId] ?? String(currentIndex + 1);
+    const normalizedPosition = rawPosition.trim()
+      .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+      .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
+    const targetPosition = Number(normalizedPosition);
+
+    if (!Number.isInteger(targetPosition) || targetPosition < 1 || targetPosition > categories.length) {
+      setError('رقم الترتيب يجب أن يكون من 1 إلى ' + categories.length + '.');
+      return;
+    }
+
+    const ids = categories.map((item) => item.id);
+    const currentPosition = ids.indexOf(categoryId);
+    if (currentPosition < 0) {
+      setError('القسم غير موجود في القائمة الحالية. حدّث الصفحة وحاول مرة أخرى.');
+      return;
+    }
+
+    const [movedCategoryId] = ids.splice(currentPosition, 1);
+    ids.splice(targetPosition - 1, 0, movedCategoryId);
+
+    if (ids.every((id, index) => id === categories[index].id)) {
+      setNotice('القسم بالفعل في الترتيب رقم ' + targetPosition + '.');
+      setCategoryPositionDrafts((current) => ({ ...current, [categoryId]: String(targetPosition) }));
+      return;
+    }
+
+    const saved = await runAction({ action: 'reorder-categories', ids }, 'categories');
+    if (saved) setCategoryPositionDrafts({});
   }
 
   async function logout() {
@@ -730,18 +765,26 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   <div className={styles['admin-section-row']} key={category.id}>
                     <div><strong>{index + 1}. {category.name}</strong><br/><small className={styles['admin-muted']}>{category.productCount || 0} منتج · {category.description || 'بدون وصف'}</small></div>
                     <div className={styles['admin-row-buttons']}>
-                      <Button kind="quiet" disabled={index === 0 || busy} onClick={() => {
-                        const ids = [category.id, ...categories.filter((item) => item.id !== category.id).map((item) => item.id)];
-                        void runAction({ action: 'reorder-categories', ids }, 'categories');
-                      }}>للأول</Button>
-                      <Button kind="quiet" disabled={index === 0 || busy} onClick={() => {
-                        const ids = categories.map((item) => item.id); [ids[index - 1], ids[index]] = [ids[index], ids[index - 1]];
-                        void runAction({ action: 'reorder-categories', ids }, 'categories');
-                      }}>↑</Button>
-                      <Button kind="quiet" disabled={index === categories.length - 1 || busy} onClick={() => {
-                        const ids = categories.map((item) => item.id); [ids[index + 1], ids[index]] = [ids[index], ids[index + 1]];
-                        void runAction({ action: 'reorder-categories', ids }, 'categories');
-                      }}>↓</Button>
+                      <label className={styles['admin-position-control']}>
+                        <span>الترتيب</span>
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={categories.length}
+                          aria-label={'الترتيب الجديد للقسم ' + category.name}
+                          value={categoryPositionDrafts[category.id] ?? String(index + 1)}
+                          onChange={(event) => setCategoryPositionDrafts((current) => ({ ...current, [category.id]: event.target.value }))}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                              event.preventDefault();
+                              void saveCategoryPosition(category.id, index);
+                            }
+                          }}
+                          disabled={busy}
+                        />
+                      </label>
+                      <Button kind="secondary" disabled={busy} onClick={() => void saveCategoryPosition(category.id, index)}>حفظ الرقم</Button>
                       <Button kind="secondary" onClick={() => setCategoryEditor(category)}>تعديل</Button>
                       <Button kind="danger" onClick={() => { if (window.confirm('حذف القسم وإخفاء المنتجات التابعة له من المتجر؟')) void runAction({ action: 'delete-category', id: category.id }, 'categories'); }}>حذف</Button>
                     </div>

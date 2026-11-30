@@ -395,11 +395,11 @@ function categoryButtons(sections: StoreCategory[], prefix: string) {
 function sectionManagementKeyboard(sections: StoreCategory[]) {
   return {
     inline_keyboard: [
-      ...sections.map((section) => {
+      ...sections.map((section, index) => {
         const id = section._id.toHexString();
         return [
-          { text: '✏️ ' + section.name.slice(0, 35), callback_data: 'rename-section:' + id },
-          { text: '↕️ تحريك', callback_data: 'move-section:' + id },
+          { text: (index + 1) + '. ✏️ ' + section.name.slice(0, 29), callback_data: 'rename-section:' + id },
+          { text: '↕️ ترتيب', callback_data: 'move-section:' + id },
           { text: '🗑 حذف', callback_data: 'delete-section:' + id }
         ];
       }),
@@ -416,7 +416,7 @@ async function listSectionsForEdit(db: Db, chatId: number) {
     await sendMainMenu(db, chatId, 'لا توجد أقسام لتعديلها أو حذفها.');
     return;
   }
-  await sendTelegramMessage(chatId, 'اختر القسم لتعديل اسمه أو تحريكه أو حذفه:', {
+  await sendTelegramMessage(chatId, 'إدارة الأقسام: الأرقام توضح ترتيب ظهورها. اختر القسم لتعديل اسمه أو تغيير رقمه أو حذفه:', {
     reply_markup: sectionManagementKeyboard(sections)
   });
 }
@@ -2289,7 +2289,7 @@ async function handleCallback(db: Db, callback: TelegramCallback) {
     const sections = sortStoreCategoriesBySourceOrder(await db.collection<StoreCategory>('categories').find({ deleted: { $ne: true } }).toArray());
     await startFlow(db, callback.from.id, chatId, 'move_section', 'move_section_position', {
       categoryId: section._id.toHexString(), categoryName: section.name
-    }, 'تحريك القسم: ' + section.name + '\n\nالترتيب الحالي: ' + (sections.findIndex((item) => item._id.equals(section._id)) + 1) + '\nعدد الأقسام: ' + sections.length + '\n\nاكتب رقم الترتيب الجديد من 1 إلى ' + sections.length + '.');
+    }, 'تغيير ترتيب القسم: ' + section.name + '\n\nالرقم الحالي: ' + (sections.findIndex((item) => item._id.equals(section._id)) + 1) + '\nعدد الأقسام: ' + sections.length + '\n\nاكتب الرقم الجديد من 1 إلى ' + sections.length + '. مثال: إذا كان القسم رقم 19 واكتب 4، سينتقل إلى المركز الرابع وتتحرك الأقسام الأخرى تلقائيًا.');
     return;
   }
   if (action === 'delete-section') {
