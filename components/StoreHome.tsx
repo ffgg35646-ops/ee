@@ -396,6 +396,7 @@ export default function StoreHome({
           const symbol = categorySymbols[category.name] || '✦';
 
           return (
+            <>
             <section className="category-stream-section" id={'category-' + category.name} key={category.id || category.name} aria-label={'قسم ' + category.name}>
               <div className="category-stream-heading">
                 <button
@@ -443,6 +444,7 @@ export default function StoreHome({
                 banners={(initialCategoryBanners || []).filter((banner) => banner.categoryId === category.id)}
               />
             ) : null}
+            </>
           );
         }) : (
           <div className="store-no-results">
