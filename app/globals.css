@@ -6408,3 +6408,65 @@ body.erd-verify-waiting-screen .erd-wait-main {
   }
   .store-home-category-chip-name { font-size: 10px; }
 }
+
+
+/* Laptop storefront: four wider product cards, pure white surfaces, and a periodic cart-button sheen. */
+html:has(.store-home),
+body:has(.store-home),
+body:has(.store-home) .mobile-app-shell,
+.store-home,
+.store-home .category-stream,
+.store-home .category-stream-section,
+.store-home .category-product-slider,
+.store-home .store-home-category-rail {
+  background: #fff !important;
+}
+.store-home-category-chip,
+.store-home-category-chip:hover,
+.store-home-category-chip.is-active,
+.store-home-category-chip-icon {
+  background: #fff !important;
+}
+@media (min-width: 761px) {
+  .category-product-slider {
+    gap: 14px !important;
+  }
+  .category-product-slider > .strip-product-card {
+    flex: 0 0 calc((100% - 42px) / 4) !important;
+    width: calc((100% - 42px) / 4) !important;
+    max-width: none !important;
+  }
+}
+.strip-go-cart-button {
+  position: relative !important;
+  isolation: isolate;
+  overflow: hidden !important;
+}
+.strip-go-cart-button::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -35%;
+  bottom: -35%;
+  left: -65%;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 0%, rgba(255,255,255,.08) 28%, rgba(255,255,255,.72) 50%, rgba(255,255,255,.12) 72%, transparent 100%);
+  transform: translateX(-180%) skewX(-18deg);
+  animation: strip-cart-button-sheen 5s ease-in-out infinite;
+}
+.strip-go-cart-button svg {
+  position: relative;
+  z-index: 2;
+}
+.strip-go-cart-button::after {
+  position: relative;
+  z-index: 2;
+}
+@keyframes strip-cart-button-sheen {
+  0%, 78% { transform: translateX(-180%) skewX(-18deg); }
+  94%, 100% { transform: translateX(520%) skewX(-18deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip-go-cart-button::before { animation: none !important; }
+}
