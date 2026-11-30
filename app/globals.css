@@ -6470,3 +6470,19 @@ body:has(.store-home) .mobile-app-shell,
 @media (prefers-reduced-motion: reduce) {
   .strip-go-cart-button::before { animation: none !important; }
 }
+
+
+/* Desktop category rail: show four larger category cards across the available width. */
+@media (min-width: 761px) {
+  .store-home-category-chip {
+    flex: 0 0 calc((100% - 27px) / 4) !important;
+    width: calc((100% - 27px) / 4) !important;
+    min-width: 0 !important;
+    min-height: 120px !important;
+    padding: 9px !important;
+  }
+  .store-home-category-chip-image {
+    height: 80px !important;
+    flex-basis: 80px !important;
+  }
+}
