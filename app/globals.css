@@ -6181,13 +6181,22 @@ body.erd-verify-waiting-screen .erd-wait-main {
 .category-stream-section { margin-bottom: 30px !important; }
 .category-stream-heading { margin-bottom: 12px !important; }
 .category-heading-copy strong { font-size: 20px !important; }
-.category-product-slider,
 .category-expanded-grid {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   align-items: stretch !important;
   gap: 14px !important;
   overflow: visible !important;
+}
+/* Keep homepage product rows horizontally scrollable for autoplay. */
+.category-product-slider {
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  grid-template-columns: none !important;
+  align-items: stretch !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scroll-snap-type: x mandatory !important;
 }
 .strip-product-card,
 .category-expanded-grid .strip-product-card {
@@ -6283,10 +6292,17 @@ body.erd-verify-waiting-screen .erd-wait-main {
   .store-home-category-chip-icon { flex-basis: 31px; width: 31px; height: 31px; font-size: 17px; }
   .category-stream { width: 100% !important; padding-inline: 12px !important; }
   .category-stream-section { padding-top: 18px !important; margin-bottom: 18px !important; }
-  .category-product-slider,
   .category-expanded-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 12px !important;
+  }
+  .category-product-slider {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    grid-template-columns: none !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    gap: 10px !important;
   }
   .strip-product-card,
   .category-expanded-grid .strip-product-card { padding: 6px !important; border-radius: 11px !important; }
@@ -6312,11 +6328,13 @@ body.erd-verify-waiting-screen .erd-wait-main {
   scroll-behavior: smooth;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none;
   cursor: grab;
   touch-action: pan-x;
 }
 .store-home-category-rail:active { cursor: grabbing; }
+.store-home-category-rail::-webkit-scrollbar { display: none !important; }
 .store-home-category-chip {
   display: flex !important;
   flex: 0 0 132px !important;
