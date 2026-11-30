@@ -7554,3 +7554,35 @@ body:has(.store-home) .mobile-app-shell,
     animation: none;
   }
 }
+
+
+/* Product page: dark benefit strips and a coordinated bronze-gold cart action. */
+.product-detail-benefit {
+  border-color: #292929;
+  background: #171717;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .09);
+}
+.product-detail-benefit-icon {
+  background: #b28b37;
+  color: #fff;
+}
+.product-detail-benefit strong {
+  color: #fff;
+}
+.product-detail-benefit small {
+  color: #ded6c5;
+}
+.product-detail-add {
+  background: linear-gradient(135deg, #bd9849 0%, #98722e 100%) !important;
+  color: #fff !important;
+  box-shadow: 0 6px 16px rgba(152, 114, 46, .25);
+}
+.product-detail-add:hover {
+  background: linear-gradient(135deg, #a98236 0%, #80601f 100%) !important;
+  box-shadow: 0 8px 20px rgba(128, 96, 31, .32);
+}
+.product-detail-add svg {
+  position: relative;
+  z-index: 1;
+}
