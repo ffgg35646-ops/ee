@@ -6679,3 +6679,222 @@ body:has(.store-home) .mobile-app-shell,
   color: #07549a !important;
 }
 
+/* Match the entire footer to the homepage add-to-cart blue, not just its links. */
+.store-site-footer,
+.store-site-footer .store-footer-trust {
+  background: #07549a !important;
+  color: #fff !important;
+}
+.store-site-footer {
+  border-top: 1px solid rgba(255,255,255,.3) !important;
+}
+.store-site-footer .store-footer-brand strong,
+.store-site-footer .store-footer-brand p,
+.store-site-footer .store-footer-brand small,
+.store-site-footer .store-footer-vat,
+.store-site-footer .store-footer-vat span,
+.store-site-footer .store-footer-contact p,
+.store-site-footer .store-footer-column h2,
+.store-site-footer .store-footer-column a,
+.store-site-footer .store-footer-column button,
+.store-site-footer .store-footer-trust-item,
+.store-site-footer .store-footer-muted {
+  color: #fff !important;
+}
+.store-site-footer .store-footer-column button,
+.store-site-footer .store-footer-column a {
+  border-color: rgba(255,255,255,.22) !important;
+  background: rgba(255,255,255,.1) !important;
+}
+.store-site-footer .store-footer-column button:hover,
+.store-site-footer .store-footer-column a:hover {
+  border-color: rgba(255,255,255,.62) !important;
+  background: rgba(255,255,255,.2) !important;
+  color: #fff !important;
+}
+.store-site-footer .store-footer-column h2 {
+  border-bottom-color: rgba(255,255,255,.65) !important;
+}
+.store-site-footer .store-footer-link-icon,
+.store-site-footer .store-footer-trust-item > span {
+  color: #dceeff !important;
+}
+.store-site-footer .store-footer-logo {
+  border: 1px solid rgba(255,255,255,.85) !important;
+  background: linear-gradient(145deg, #fff, #e7f1fb) !important;
+  color: #07549a !important;
+  box-shadow: 0 5px 14px rgba(0,25,65,.18) !important;
+}
+.store-site-footer .store-footer-trust {
+  border-top-color: rgba(255,255,255,.28) !important;
+}
+
+/* Make the actual homepage "جميع الأقسام" menu control visibly glass-like and raised. */
+.site-header .store-menu-toggle {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 44px;
+  padding: 9px 15px;
+  border: 1px solid rgba(255,255,255,.96) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, #fff 0%, #f0f7fd 48%, #dceaf7 100%) !important;
+  color: #07549a !important;
+  box-shadow:
+    0 7px 0 rgba(91,125,157,.2),
+    0 10px 18px rgba(18,62,105,.16),
+    inset 0 1px 0 rgba(255,255,255,1),
+    inset 0 -2px 0 rgba(106,143,179,.2) !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.site-header .store-menu-toggle::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 2px;
+  right: 3px;
+  left: 3px;
+  height: 48%;
+  border-radius: 11px 11px 50% 50%;
+  background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,255,255,0));
+  pointer-events: none;
+}
+.site-header .store-menu-toggle > * {
+  position: relative;
+  z-index: 1;
+}
+.site-header .store-menu-toggle svg {
+  stroke: currentColor !important;
+  fill: none !important;
+}
+.site-header .store-menu-toggle:hover {
+  transform: translateY(-2px);
+  border-color: #fff !important;
+  background: linear-gradient(145deg, #fff 0%, #eaf5ff 48%, #d2e5f7 100%) !important;
+  color: #06447c !important;
+  box-shadow:
+    0 8px 0 rgba(91,125,157,.18),
+    0 14px 22px rgba(18,62,105,.2),
+    inset 0 1px 0 #fff !important;
+}
+.site-header .store-menu-toggle:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 2px 0 rgba(91,125,157,.2),
+    0 4px 9px rgba(18,62,105,.14),
+    inset 0 1px 0 #fff !important;
+}
+.site-header .store-menu-toggle:focus-visible {
+  outline: 3px solid rgba(7,84,154,.3);
+  outline-offset: 3px;
+}
+
+/* The category tiles below the slider use the same clearly visible raised-glass treatment. */
+.store-home-category-chip {
+  border: 1px solid rgba(132,164,194,.62) !important;
+  border-radius: 16px !important;
+  background: linear-gradient(150deg, #fff 0%, #eff6fd 52%, #dce9f6 100%) !important;
+  box-shadow:
+    0 5px 0 rgba(108,139,168,.19),
+    0 9px 18px rgba(20,55,88,.12),
+    inset 0 1px 0 rgba(255,255,255,1),
+    inset 0 -2px 0 rgba(120,151,181,.16) !important;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease !important;
+}
+.store-home-category-chip::before {
+  top: 2px !important;
+  right: 3px !important;
+  left: 3px !important;
+  height: 42% !important;
+  border-radius: 13px 13px 50% 50% !important;
+  background: linear-gradient(180deg, rgba(255,255,255,.97), rgba(255,255,255,0)) !important;
+}
+.store-home-category-chip:hover,
+.store-home-category-chip.is-active {
+  transform: translateY(-2px);
+  border-color: rgba(7,84,154,.55) !important;
+  background: linear-gradient(145deg, #fff 0%, #eaf5ff 50%, #d4e7f8 100%) !important;
+  box-shadow:
+    0 7px 0 rgba(90,130,168,.17),
+    0 13px 22px rgba(7,60,108,.17),
+    inset 0 1px 0 #fff !important;
+}
+.store-home-category-chip:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 2px 0 rgba(90,130,168,.17),
+    0 4px 8px rgba(7,60,108,.1),
+    inset 0 1px 0 #fff !important;
+}
+.store-home-category-chip-name {
+  color: #112f4a !important;
+  font-weight: 900 !important;
+}
+.store-home-category-chip-icon {
+  color: #07549a !important;
+  background: linear-gradient(145deg, #fff, #e4f0fb) !important;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.98), 0 3px 8px rgba(7,60,108,.12) !important;
+}
+
+@media (max-width: 760px) {
+  .store-site-footer {
+    background: #07549a !important;
+    color: #fff !important;
+  }
+  .store-site-footer .store-footer-trust {
+    background: transparent !important;
+  }
+  .site-header .header-inner {
+    grid-template-columns: minmax(94px, auto) minmax(0, 1fr) auto !important;
+  }
+  .site-header .store-menu-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto !important;
+    min-width: 94px;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 6px 8px !important;
+    border-radius: 13px !important;
+    background: linear-gradient(145deg, #fff 0%, #eef6fd 50%, #dbe9f6 100%) !important;
+    color: #07549a !important;
+    box-shadow:
+      0 4px 0 rgba(91,125,157,.18),
+      0 7px 13px rgba(18,62,105,.13),
+      inset 0 1px 0 #fff !important;
+  }
+  .site-header .store-menu-toggle svg {
+    width: 19px !important;
+    height: 19px !important;
+    flex: 0 0 19px;
+  }
+  .site-header .store-menu-toggle span {
+    display: inline !important;
+    font-size: 10px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .site-header .header-inner {
+    grid-template-columns: minmax(78px, auto) minmax(0, 1fr) auto !important;
+    gap: 0 6px !important;
+    padding-inline: 10px !important;
+  }
+  .site-header .store-menu-toggle {
+    min-width: 78px;
+    gap: 4px;
+    padding-inline: 5px !important;
+  }
+  .site-header .store-menu-toggle span {
+    font-size: 9px;
+  }
+}
+
