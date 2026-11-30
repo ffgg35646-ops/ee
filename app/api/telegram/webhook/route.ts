@@ -438,7 +438,6 @@ async function listProductSectionsForEdit(db: Db, chatId: number, messageId?: nu
   await ensureDefaultProducts(db);
   const sections = sortStoreCategoriesBySourceOrder(await db.collection<StoreCategory>('categories')
     .find({ deleted: { $ne: true } })
-    .project({ _id: 1, name: 1, displayOrder: 1, createdAt: 1 })
     .limit(80)
     .toArray());
 
@@ -532,7 +531,7 @@ async function showCategoryProductsForEdit(
 
   if (normalizedQuery) {
     const products = await productsCollection.find(productFilter)
-      .project({ _id: 1, name: 1, price: 1 })
+      .project<Pick<StoredProduct, '_id' | 'name' | 'price'>>({ _id: 1, name: 1, price: 1 })
       .sort({ name: 1, _id: 1 })
       .toArray();
     const matches = products.filter((product) => normalizeProductSearch(product.name).includes(normalizedQuery));
@@ -545,7 +544,7 @@ async function showCategoryProductsForEdit(
     const resultPages = Math.max(1, Math.ceil(totalProducts / pageSize));
     currentPage = Math.min(currentPage, resultPages - 1);
     shown = await productsCollection.find(productFilter)
-      .project({ _id: 1, name: 1, price: 1 })
+      .project<Pick<StoredProduct, '_id' | 'name' | 'price'>>({ _id: 1, name: 1, price: 1 })
       .sort({ name: 1, _id: 1 })
       .skip(currentPage * pageSize)
       .limit(pageSize)
