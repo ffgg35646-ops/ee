@@ -5741,6 +5741,10 @@ button.strip-go-cart-button:focus-visible { outline: 2px solid #92702f; outline-
 }
 .product-detail-quantity span { min-width: 15px; text-align: center; font-size: 13px; }
 .product-detail-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   width: 100%;
   min-height: 49px;
   border: 0;
@@ -5752,6 +5756,17 @@ button.strip-go-cart-button:focus-visible { outline: 2px solid #92702f; outline-
   font-weight: 800;
   cursor: pointer;
   transition: background .18s, transform .18s;
+}
+.product-detail-add svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .product-detail-add:hover { background: #303030; }
 .product-detail-add:active { transform: scale(.99); }
