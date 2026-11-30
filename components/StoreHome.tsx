@@ -171,6 +171,29 @@ export default function StoreHome({
   return (
     <main className="store-home" id="home">
       <StoreBannerSlider initialBanners={initialBanners ?? []} />
+      <nav className="store-home-category-rail" aria-label="أقسام المتجر">
+        <button
+          type="button"
+          className={'store-home-category-chip' + (!selectedCategory ? ' is-active' : '')}
+          onClick={() => setSelectedCategory('')}
+          aria-pressed={!selectedCategory}
+        >
+          <span className="store-home-category-chip-icon">⌂</span>
+          <span>كل الأقسام</span>
+        </button>
+        {allCategories.map((category) => (
+          <button
+            type="button"
+            key={category.id || category.name}
+            className={'store-home-category-chip' + (selectedCategory === category.name ? ' is-active' : '')}
+            onClick={() => setSelectedCategory((current) => current === category.name ? '' : category.name)}
+            aria-pressed={selectedCategory === category.name}
+          >
+            <span className="store-home-category-chip-icon">{categorySymbols[category.name] || '✦'}</span>
+            <span>{category.name}</span>
+          </button>
+        ))}
+      </nav>
       <div className="category-stream" id="categories">
         {isCatalogLoading ? (
           <div className="catalog-loading-skeleton" aria-hidden="true">
@@ -523,7 +546,8 @@ function StripProductCard({ product }: { product: Product }) {
             event.currentTarget.src = '/product-image-placeholder.svg';
           }}
         />
-        {product.badge ? <span className="strip-product-badge">{product.badge}</span> : null}
+        {product.oldPrice ? <span className="strip-product-discount">خصم</span> : null}
+        <span className="strip-product-badge">{product.badge || 'متوفر ✓'}</span>
       </Link>
       <div className="strip-product-info">
         <span className="strip-product-category">{product.category}</span>
