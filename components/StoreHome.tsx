@@ -171,28 +171,53 @@ export default function StoreHome({
   return (
     <main className="store-home" id="home">
       <StoreBannerSlider initialBanners={initialBanners ?? []} />
-      <nav className="store-home-category-rail" aria-label="أقسام المتجر">
+      <nav
+        className="store-home-category-rail"
+        aria-label="أقسام المتجر"
+        onWheel={(event) => {
+          if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+            event.preventDefault();
+            event.currentTarget.scrollBy({ left: event.deltaY, behavior: 'auto' });
+          }
+        }}
+      >
         <button
           type="button"
-          className={'store-home-category-chip' + (!selectedCategory ? ' is-active' : '')}
+          className={'store-home-category-chip store-home-category-chip-all' + (!selectedCategory ? ' is-active' : '')}
           onClick={() => setSelectedCategory('')}
           aria-pressed={!selectedCategory}
         >
           <span className="store-home-category-chip-icon">⌂</span>
           <span>كل الأقسام</span>
         </button>
-        {allCategories.map((category) => (
-          <button
-            type="button"
-            key={category.id || category.name}
-            className={'store-home-category-chip' + (selectedCategory === category.name ? ' is-active' : '')}
-            onClick={() => setSelectedCategory((current) => current === category.name ? '' : category.name)}
-            aria-pressed={selectedCategory === category.name}
-          >
-            <span className="store-home-category-chip-icon">{categorySymbols[category.name] || '✦'}</span>
-            <span>{category.name}</span>
-          </button>
-        ))}
+        {allCategories.map((category) => {
+          const categoryImage = products.find((product) =>
+            normalizeSearchValue(product.category) === normalizeSearchValue(category.name) && Boolean(product.image)
+          )?.image;
+          return (
+            <button
+              type="button"
+              key={category.id || category.name}
+              className={'store-home-category-chip' + (selectedCategory === category.name ? ' is-active' : '')}
+              onClick={() => setSelectedCategory((current) => current === category.name ? '' : category.name)}
+              aria-pressed={selectedCategory === category.name}
+              title={category.name}
+            >
+              {categoryImage ? (
+                <img
+                  className="store-home-category-chip-image"
+                  src={categoryImage}
+                  alt=""
+                  loading="lazy"
+                  onError={(event) => { event.currentTarget.style.visibility = 'hidden'; }}
+                />
+              ) : (
+                <span className="store-home-category-chip-icon">{categorySymbols[category.name] || '✦'}</span>
+              )}
+              <span className="store-home-category-chip-name">{category.name}</span>
+            </button>
+          );
+        })}
       </nav>
       <div className="category-stream" id="categories">
         {isCatalogLoading ? (
