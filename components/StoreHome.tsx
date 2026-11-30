@@ -132,6 +132,7 @@ export default function StoreHome({
     return () => window.removeEventListener('store-search', handleSearch);
   }, []);
   const [selectedCategory, setSelectedCategory] = useState('');
+  const categoryRailRef = useRef<HTMLElement>(null);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const term = normalizeSearchValue(search);
 
@@ -154,6 +155,67 @@ export default function StoreHome({
     if (selectedCategory && !allCategories.some((category) => category.name === selectedCategory)) setSelectedCategory('');
   }, [allCategories, selectedCategory]);
 
+  useEffect(() => {
+    const rail = categoryRailRef.current;
+    if (!rail) return;
+    let timer: number | undefined;
+    let resumeTimer: number | undefined;
+    let paused = false;
+    let activeIndex = 0;
+    const cards = () => Array.from(rail.querySelectorAll<HTMLElement>('.store-home-category-chip'));
+    const sync = () => {
+      const edge = rail.getBoundingClientRect().right;
+      const items = cards();
+      let best = 0, distance = Infinity;
+      items.forEach((item, index) => {
+        const d = Math.abs(item.getBoundingClientRect().right - edge);
+        if (d < distance) { distance = d; best = index; }
+      });
+      activeIndex = best;
+    };
+    const stop = () => { if (timer !== undefined) window.clearInterval(timer); timer = undefined; };
+    const start = () => {
+      stop();
+      if (paused) return;
+      timer = window.setInterval(() => {
+        const rect = rail.getBoundingClientRect();
+        if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
+        const items = cards();
+        if (items.length < 2 || rail.scrollWidth <= rail.clientWidth + 2) return;
+        activeIndex = activeIndex >= items.length - 1 ? 0 : activeIndex + 1;
+        items[activeIndex]?.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          block: 'nearest', inline: 'start'
+        });
+      }, 3000);
+    };
+    const pause = () => { paused = true; stop(); if (resumeTimer !== undefined) window.clearTimeout(resumeTimer); };
+    const resume = () => {
+      if (resumeTimer !== undefined) window.clearTimeout(resumeTimer);
+      resumeTimer = window.setTimeout(() => { paused = false; start(); }, 3000);
+    };
+    rail.addEventListener('scroll', sync, {passive:true});
+    rail.addEventListener('pointerdown', pause, {passive:true});
+    rail.addEventListener('wheel', pause, {passive:true});
+    rail.addEventListener('focusin', pause);
+    rail.addEventListener('focusout', resume);
+    window.addEventListener('pointerup', resume, {passive:true});
+    window.addEventListener('pointercancel', resume, {passive:true});
+    start();
+    return () => {
+      stop();
+      if (resumeTimer !== undefined) window.clearTimeout(resumeTimer);
+      rail.removeEventListener('scroll', sync);
+      rail.removeEventListener('pointerdown', pause);
+      rail.removeEventListener('wheel', pause);
+      rail.removeEventListener('focusin', pause);
+      rail.removeEventListener('focusout', resume);
+      window.removeEventListener('pointerup', resume);
+      window.removeEventListener('pointercancel', resume);
+    };
+  }, [allCategories]);
+
+
   const sections = useMemo(
     () => allCategories
       .map((category) => ({
@@ -172,6 +234,7 @@ export default function StoreHome({
     <main className="store-home" id="home">
       <StoreBannerSlider initialBanners={initialBanners ?? []} />
       <nav
+        ref={categoryRailRef}
         className="store-home-category-rail"
         aria-label="أقسام المتجر"
         onWheel={(event) => {
@@ -463,7 +526,7 @@ function AutoProductSlider({ categoryName, products }: { categoryName: string; p
         // Do not call scrollIntoView for rails outside the viewport: it can move
         // the whole document vertically back to a product section while the user is elsewhere.
         const sliderRect = slider.getBoundingClientRect();
-        if (sliderRect.top < 0 || sliderRect.bottom > window.innerHeight) return;
+        if (sliderRect.bottom <= 0 || sliderRect.top >= window.innerHeight) return;
 
         const currentCards = getCards();
         const currentVisibleCount = getVisibleCount(currentCards);
@@ -486,7 +549,7 @@ function AutoProductSlider({ categoryName, products }: { categoryName: string; p
           block: 'nearest',
           inline: 'start'
         });
-      }, 5000);
+      }, 3000);
     };
 
     const pauseAutoplay = () => {
@@ -501,7 +564,7 @@ function AutoProductSlider({ categoryName, products }: { categoryName: string; p
         isPaused = false;
         startAutoplay();
         resumeTimeoutId = undefined;
-      }, 5000);
+      }, 3000);
     };
     const handleWheel = () => {
       pauseAutoplay();
