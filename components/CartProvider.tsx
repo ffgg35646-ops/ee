@@ -15,7 +15,7 @@ type CartContextValue = {
   catalogStatus: 'loading' | 'ready' | 'error';
   /** null means the red category bar currently shows all active categories. */
   redCategoryBarIds: string[] | null;
-  addToCart: (productId: string, quantity?: number, color?: string, storage?: string) => void;
+  addToCart: (productId: string, quantity?: number, color?: string, storage?: string) => boolean;
   setQuantity: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
@@ -155,12 +155,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       total + (parseCartItemKey(key).productId === productId ? count : 0), 0);
     const remaining = Math.max(0, 2 - productQuantity);
     const acceptedQuantity = Math.min(requestedQuantity, remaining);
-    if (acceptedQuantity < requestedQuantity) {
-      showCartLimitNotice();
-    } else if (acceptedQuantity > 0) {
-      setCart({ ...cart, [itemKey]: (cart[itemKey] || 0) + acceptedQuantity });
+    if (acceptedQuantity < requestedQuantity) showCartLimitNotice();
+    if (acceptedQuantity <= 0) return false;
+
+    setCart({ ...cart, [itemKey]: (cart[itemKey] || 0) + acceptedQuantity });
+    if (acceptedQuantity === requestedQuantity) {
       setCartNotice('تمت إضافة المنتج للسلة');
     }
+    return true;
   }, [cart, showCartLimitNotice]);
 
   const setQuantity = useCallback((cartItemKey: string, quantity: number) => {
