@@ -99,7 +99,7 @@ export default function ProductDetails({ product }: { product: Product }) {
 
   function handleAdd() {
     addToCart(product.id, quantity, selectedColor || undefined, selectedStorage || undefined);
-    router.push('/cart');
+    router.push('/checkout');
   }
 
   return (
