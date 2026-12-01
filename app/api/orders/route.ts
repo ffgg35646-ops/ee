@@ -192,6 +192,8 @@ export async function POST(request: NextRequest) {
         total: Number(previous.total || 0),
         subtotal: Number(previous.subtotal ?? previous.total ?? 0),
         discountAmount: Number(previous.discountAmount || 0),
+        discountCode: previous.discountCode || '',
+        discountPercent: Number(previous.discountPercent || 0),
         currency: previous.currency || 'SAR',
         notificationSent,
         duplicate: true
@@ -245,7 +247,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const subtotal = orderItems.reduce((sum, item) => sum + Number(item.unitPrice || 0) * item.quantity, 0);
+    const rawSubtotal = orderItems.reduce((sum, item) => sum + Number(item.unitPrice || 0) * item.quantity, 0);
+    const subtotal = Math.round((rawSubtotal + Number.EPSILON) * 100) / 100;
     if (!Number.isFinite(subtotal) || subtotal <= 0) {
       return NextResponse.json({ ok: false, error: 'تعذر حساب إجمالي الطلب.' }, { status: 400 });
     }
