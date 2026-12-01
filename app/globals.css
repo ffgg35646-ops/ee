@@ -7530,11 +7530,15 @@ body:has(.store-home) .mobile-app-shell,
   border-radius: inherit;
   background: conic-gradient(
     from 0deg,
-    #0b638e 0deg,
-    #168fbd 75deg,
-    #d6f5ff 130deg,
-    #0b638e 190deg,
-    #168fbd 270deg,
+    #0b638e 0deg 95deg,
+    #8a5a1b 112deg,
+    #c18a36 132deg,
+    #e8c36d 155deg,
+    #f5dfa0 178deg,
+    #d5a84f 205deg,
+    #8a5a1b 224deg,
+    #168fbd 250deg,
+    #d6f5ff 300deg,
     #0b638e 360deg
   );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
