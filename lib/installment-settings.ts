@@ -21,7 +21,24 @@ function normalizeOptions(value: unknown, fallback: number[], maximum: number) {
 }
 
 export async function getInstallmentSettings(db: Db): Promise<InstallmentSettings> {
-  const saved = await db.collection('store_settings').findOne({ _id: 'installment' });
+  const collection = db.collection('store_settings');
+
+  // Migrate the previous code defaults into MongoDB once, so the database becomes
+  // the source of truth before admins start managing installment options.
+  await collection.updateOne(
+    { _id: 'installment' },
+    {
+      $setOnInsert: {
+        ...DEFAULT_INSTALLMENT_SETTINGS,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        source: 'initial-installment-settings-migration'
+      }
+    },
+    { upsert: true }
+  );
+
+  const saved = await collection.findOne({ _id: 'installment' });
   return {
     enabled: typeof saved?.enabled === 'boolean' ? saved.enabled : DEFAULT_INSTALLMENT_SETTINGS.enabled,
     months: normalizeOptions(saved?.months, [...DEFAULT_INSTALLMENT_SETTINGS.months], 120),
