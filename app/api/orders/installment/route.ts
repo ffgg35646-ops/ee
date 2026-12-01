@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
+import { getInstallmentSettings } from '@/lib/installment-settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -35,15 +36,14 @@ export async function POST(request: NextRequest) {
   if (!/^[a-f0-9]{24}$/i.test(orderId) || !UUID_PATTERN.test(submissionId) || !UUID_PATTERN.test(reviewToken)) {
     return NextResponse.json({ ok: false, error: 'تعذر التحقق من الطلب.' }, { status: 400 });
   }
-  if (installment === 'yes' && (
-    ![500, 750, 1000, 1500, 2000].includes(downPayment) ||
-    ![3, 6, 10, 12, 24].includes(months)
-  )) {
-    return NextResponse.json({ ok: false, error: 'اختر الدفعة المقدمة ومدة التقسيط.' }, { status: 400 });
-  }
-
   try {
     const db = await getDb();
+    if (installment === 'yes') {
+      const settings = await getInstallmentSettings(db);
+      if (!settings.enabled || !settings.months.includes(months) || !settings.downPayments.includes(downPayment)) {
+        return NextResponse.json({ ok: false, error: 'خيار التقسيط المحدد لم يعد متاحًا. حدّث الصفحة واختر من الخيارات الحالية.' }, { status: 400 });
+      }
+    }
     const orders = db.collection('orders');
     const filter = {
       _id: new ObjectId(orderId),
@@ -51,12 +51,15 @@ export async function POST(request: NextRequest) {
       checkoutRequestId: submissionId,
       reviewToken
     };
-    const order = await orders.findOne(filter, { projection: { installmentInvoiceToken: 1, installmentContractToken: 1, paymentStatus: 1 } });
+    const order = await orders.findOne(filter, { projection: { installmentInvoiceToken: 1, installmentContractToken: 1, paymentStatus: 1, total: 1 } });
     if (!order) {
       return NextResponse.json({ ok: false, error: 'لم يتم العثور على الطلب أو تعذر التحقق من ملكيته.' }, { status: 404 });
     }
     if (order.paymentStatus && order.paymentStatus !== 'pending') {
       return NextResponse.json({ ok: false, error: 'لا يمكن تغيير التقسيط بعد بدء معالجة الدفع.' }, { status: 409 });
+    }
+    if (installment === 'yes' && (!Number.isFinite(Number(order.total)) || downPayment >= Number(order.total))) {
+      return NextResponse.json({ ok: false, error: 'يجب أن تكون الدفعة المقدمة أقل من إجمالي الطلب.' }, { status: 400 });
     }
 
     const installmentInvoiceToken = installment === 'yes'
