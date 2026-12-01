@@ -242,21 +242,18 @@ export default function Cart2CheckoutPage() {
         discountPercent: Number(result.discountPercent || availableDiscount.discountPercent)
       };
       setTotals(nextTotals);
-      setDraft((current) => {
-        if (!current) return current;
-        const updated: CheckoutDraft = {
-          ...current,
-          subtotal: nextTotals.subtotal,
-          total: nextTotals.total,
-          discountAmount: nextTotals.discountAmount,
-          discountCode: nextTotals.discountCode,
-          discountPercent: nextTotals.discountPercent
-        };
-        try {
-          window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(updated));
-        } catch {}
-        return updated;
-      });
+      const updatedDraft: CheckoutDraft = {
+        ...draft,
+        subtotal: nextTotals.subtotal,
+        total: nextTotals.total,
+        discountAmount: nextTotals.discountAmount,
+        discountCode: nextTotals.discountCode,
+        discountPercent: nextTotals.discountPercent
+      };
+      setDraft(updatedDraft);
+      try {
+        window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(updatedDraft));
+      } catch {}
       setDiscountMessage('تم تطبيق كود الخصم الموجود في لوحة الإدارة بنجاح.');
     } catch (error) {
       setDiscountError(error instanceof Error ? error.message : 'تعذر تطبيق كود الخصم.');
