@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
+import { getInstallmentSettings } from '@/lib/installment-settings';
 import { ensureDefaultProducts, findStoredProduct, getStoredProductStorage } from '@/lib/catalog';
 import { makeOrderNumber, type StoreOrder } from '@/lib/orders';
 import { ensureTelegramIndexes } from '@/lib/telegram';
@@ -151,10 +152,6 @@ export async function POST(request: NextRequest) {
   if (!validEmail(email)) return NextResponse.json({ ok: false, error: 'إذا أدخلت بريدًا إلكترونيًا، يجب أن يكون صحيحًا.' }, { status: 400 });
   if (!/^[12][0-9]{9}$/.test(idNumber)) return NextResponse.json({ ok: false, error: 'من فضلك عدّل رقم الهوية فقط.' }, { status: 400 });
   if (!city || !addressDetails) return NextResponse.json({ ok: false, error: 'أكمل تفاصيل عنوان التوصيل.' }, { status: 400 });
-  if (installment && (
-    ![500, 750, 1000, 1500, 2000].includes(installmentDownPayment) ||
-    ![3, 6, 10, 12, 24].includes(installmentMonths)
-  )) return NextResponse.json({ ok: false, error: 'اختر الدفعة المقدمة ومدة التقسيط.' }, { status: 400 });
   if (!acceptedPolicies) return NextResponse.json({ ok: false, error: 'الموافقة على سياسة المتجر مطلوبة.' }, { status: 400 });
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 50) {
     return NextResponse.json({ ok: false, error: 'قائمة المنتجات غير صالحة.' }, { status: 400 });
@@ -162,6 +159,12 @@ export async function POST(request: NextRequest) {
 
   try {
     const db = await getDb();
+    if (installment) {
+      const settings = await getInstallmentSettings(db);
+      if (!settings.enabled || !settings.downPayments.includes(installmentDownPayment) || !settings.months.includes(installmentMonths)) {
+        return NextResponse.json({ ok: false, error: 'اختر الدفعة المقدمة ومدة التقسيط من الخيارات المتاحة حاليًا.' }, { status: 400 });
+      }
+    }
     await ensureTelegramIndexes(db);
     await ensureDefaultProducts(db);
     const orders = db.collection<StoreOrder>('orders');
