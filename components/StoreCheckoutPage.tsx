@@ -415,7 +415,7 @@ export default function StoreCheckoutPage() {
                       try {
                         const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=ar`);
                         const data = await response.json();
-                        if (!response.ok || !data.display_name) throw new Error();
+                        if (!response.ok || !data.display_name || data.address?.country_code !== 'sa') throw new Error();
                         const parts = data.address || {};
                         setField('addressDetails', data.display_name);
                         setField('city', parts.city || parts.town || parts.village || parts.state_district || parts.state || '');
