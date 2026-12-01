@@ -15,6 +15,7 @@ type ProductRow = AnyRow & {
 type CategoryRow = AnyRow & { id: string; name: string; description?: string; productCount?: number; displayOrder?: number };
 type OrderRow = AnyRow & {
   id: string; orderNumber?: string; status: string; total: number;
+  subtotal?: number; discountAmount?: number; discountCode?: string; discountPercent?: number;
   customer?: { name?: string; phone?: string; email?: string; address?: string };
   items?: Array<{ name?: string; quantity?: number; color?: string; storage?: string }>;
   customerNotificationKey?: string; cancellationReason?: string;
@@ -27,6 +28,7 @@ type ImportJob = {
 type ReviewRow = AnyRow & { id: string; name?: string; comment?: string; rating?: number; visible?: boolean; createdAt?: string; orderNumber?: string };
 type BannerRow = { id: string; imageUrl: string; alt: string };
 type CategoryBannerRow = { id: string; categoryId: string; categoryName: string; imageUrl: string; alt: string; size: 'medium' | 'large' | 'largest' };
+type DiscountRow = AnyRow & { id: string; code: string; discountPercent: number; scope: 'all' | 'products'; productIds?: string[]; active: boolean; createdAt?: string };
 type StorePage = { key: string; title: string; group: string; content: string };
 type StoreData = {
   settings: Record<string, AnyRow>;
@@ -35,13 +37,14 @@ type StoreData = {
   categories: Array<{ id: string; name: string }>;
   categoryBanners: CategoryBannerRow[];
 };
-type ViewKey = 'dashboard' | 'products' | 'categories' | 'orders' | 'import' | 'store' | 'reviews' | 'admins' | 'security';
+type ViewKey = 'dashboard' | 'products' | 'categories' | 'orders' | 'discounts' | 'import' | 'store' | 'reviews' | 'admins' | 'security';
 
 const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'dashboard', label: 'الرئيسية', icon: '⌂' },
   { id: 'products', label: 'المنتجات', icon: '▦' },
   { id: 'categories', label: 'الأقسام', icon: '▤' },
   { id: 'orders', label: 'طلبات العملاء', icon: '▣' },
+  { id: 'discounts', label: 'الخصومات', icon: '%' },
   { id: 'import', label: 'استيراد المنتجات', icon: '⇩' },
   { id: 'store', label: 'إعدادات المتجر', icon: '⚙' },
   { id: 'reviews', label: 'تقييمات العملاء', icon: '☆' },
@@ -183,6 +186,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [job, setJob] = useState<ImportJob | null>(null);
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [admins, setAdmins] = useState<AdminUser[]>([]);
+  const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
+  const [discountScope, setDiscountScope] = useState<'all' | 'products'>('all');
   const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [], categories: [], categoryBanners: [] });
   const [query, setQuery] = useState('');
   const [productEditor, setProductEditor] = useState<ProductRow | null | false>(false);
@@ -229,6 +234,13 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       } else if (target === 'orders') {
         const data = await apiGet<{ orders: OrderRow[] }>('orders');
         setOrders(data.orders || []);
+      } else if (target === 'discounts') {
+        const [discountData, productData] = await Promise.all([
+          apiGet<{ discounts: DiscountRow[] }>('discounts'),
+          apiGet<{ products: ProductRow[] }>('products')
+        ]);
+        setDiscounts(discountData.discounts || []);
+        setProducts(productData.products || []);
       } else if (target === 'import') {
         const data = await apiGet<{ job: ImportJob | null }>('import');
         setJob(data.job || null);
@@ -408,6 +420,23 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   async function changeOrder(order: OrderRow, status: string) {
     const reason = status === 'cancelled' ? window.prompt('سبب الإلغاء (اختياري):') || '' : '';
     await runAction({ action: 'update-order', id: order.id, status, reason }, 'orders');
+  }
+
+  async function submitDiscount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const productIds = form.getAll('productIds').map((value) => String(value)).filter(Boolean);
+    const created = await runAction({
+      action: 'create-discount',
+      discountPercent: Number(form.get('discountPercent')),
+      scope: discountScope,
+      productIds
+    }, 'discounts');
+    if (created) {
+      formElement.reset();
+      setDiscountScope('all');
+    }
   }
 
   async function discoverCatalog() {
@@ -887,6 +916,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                       <span>العميل: <strong>{order.customer?.name || '—'}</strong></span>
                       <span>الهاتف: {order.customer?.phone || '—'}</span>
                       <span>الإجمالي: <strong>{money(order.total)}</strong></span>
+                      {Number(order.discountAmount || 0) > 0 ? <span>قبل الخصم: {money(order.subtotal ?? order.total)} · خصم {order.discountPercent || 0}% ({order.discountCode || '—'})</span> : null}
                       <span>التاريخ: {formatDate(order.createdAt)}</span>
                       <span>طريقة الدفع: {String(order.paymentMethod || '—')}</span>
                       <span>حالة الدفع: {String(order.paymentStatus || '—')}</span>
@@ -973,6 +1003,59 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   <p>{String(singlePreview.shortDescription || '')}</p>
                   <div className={styles['admin-actions']}><Button onClick={() => void confirmSingleProduct()} disabled={singleBusy}>تأكيد الاستيراد</Button><Button kind="quiet" onClick={() => setSinglePreview(null)}>إلغاء المعاينة</Button></div>
                 </div> : null}
+              </Panel>
+            </>
+          ) : null}
+
+          {!loading && view === 'discounts' ? (
+            <>
+              <Panel title="إنشاء كود خصم" subtitle="حدد النسبة ونطاق التطبيق. ينشئ النظام الكود تلقائيًا ويكون مفعّلًا فور الحفظ.">
+                <form onSubmit={submitDiscount} className={styles['admin-editor-grid']}>
+                  <Field label="نسبة الخصم (%)">
+                    <Input name="discountPercent" type="number" min="1" max="99" step="1" defaultValue="20" required/>
+                  </Field>
+                  <Field label="نطاق تطبيق الخصم">
+                    <select name="scope" className={styles['admin-select']} value={discountScope} onChange={(event) => setDiscountScope(event.target.value === 'products' ? 'products' : 'all')}>
+                      <option value="all">كل المنتجات</option>
+                      <option value="products">منتجات محددة</option>
+                    </select>
+                  </Field>
+                  {discountScope === 'products' ? (
+                    <Field label="المنتجات التي يشملها الخصم" wide>
+                      <select name="productIds" className={styles['admin-select']} multiple required size={Math.min(8, Math.max(4, products.length))}>
+                        {products.map((product) => <option key={product.id} value={product.id}>{product.name} — {product.category}</option>)}
+                      </select>
+                    </Field>
+                  ) : null}
+                  <div className={cn(styles['admin-actions'], styles.wide)}>
+                    <Button type="submit" disabled={busy || !products.length}>إنشاء كود الخصم وتفعيله</Button>
+                  </div>
+                </form>
+              </Panel>
+              <Panel title="أكواد الخصم" subtitle="الكود يظهر للعميل تلقائيًا في بيانات التواصل عندما تحتوي السلة على منتجات يشملها خصم مفعّل.">
+                <div className={styles['admin-section-list']}>
+                  {discounts.map((discount) => {
+                    const names = (discount.productIds || []).map((id) => products.find((product) => product.id === id)?.name).filter(Boolean);
+                    return (
+                      <div className={styles['admin-section-row']} key={discount.id}>
+                        <div>
+                          <strong>{discount.code}</strong>
+                          <div className={styles['admin-muted']}>
+                            خصم {discount.discountPercent}% · {discount.scope === 'all' ? 'كل المنتجات' : names.length ? names.join('، ') : 'منتجات محددة'}
+                          </div>
+                          <small className={styles['admin-muted']}>{formatDate(discount.createdAt)}</small>
+                        </div>
+                        <div className={styles['admin-actions']}>
+                          <span className={cn(styles['admin-pill'], discount.active ? styles.success : styles.danger)}>{discount.active ? 'مفعّل' : 'متوقف'}</span>
+                          <Button kind={discount.active ? 'danger' : 'secondary'} disabled={busy} onClick={() => void runAction({ action: 'toggle-discount', id: discount.id, active: !discount.active }, 'discounts')}>
+                            {discount.active ? 'إيقاف الخصم' : 'تفعيل الخصم'}
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {!discounts.length ? <div className={styles['admin-empty']}>لا توجد أكواد خصم حتى الآن.</div> : null}
+                </div>
               </Panel>
             </>
           ) : null}

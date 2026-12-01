@@ -2730,3 +2730,78 @@
   outline: 2px solid #07549a;
   outline-offset: 2px;
 }
+
+
+/* Discount code shown only when an active discount applies to the current cart. */
+.checkoutShell.checkoutShell :global(.checkout-discount-card) {
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid #dfe8eb;
+  border-radius: 12px;
+  background: #f8fbfc;
+  direction: rtl;
+}
+.checkoutShell.checkoutShell :global(.checkout-discount-heading) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: #203846;
+  font-size: 13px;
+  font-weight: 800;
+}
+.checkoutShell.checkoutShell :global(.checkout-discount-heading span) {
+  color: #15805e;
+  font-size: 12px;
+}
+.checkoutShell.checkoutShell :global(.checkout-discount-row) {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.checkoutShell.checkoutShell :global(.checkout-discount-row code) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px dashed #b9cbd1;
+  border-radius: 8px;
+  background: #fff;
+  color: #203846;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+.checkoutShell.checkoutShell :global(.checkout-discount-apply) {
+  min-width: 125px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #178d78;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.checkoutShell.checkoutShell :global(.checkout-discount-apply:disabled) {
+  opacity: .65;
+  cursor: default;
+}
+.checkoutShell.checkoutShell :global(.checkout-discount-success),
+.checkoutShell.checkoutShell :global(.checkout-discount-error) {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.checkoutShell.checkoutShell :global(.checkout-discount-success) { color: #16805d; }
+.checkoutShell.checkoutShell :global(.checkout-discount-error) { color: #b53e38; }
+.checkoutShell.checkoutShell :global(.checkout-discount-total strong) { color: #16805d; }
+
+@media (max-width: 480px) {
+  .checkoutShell.checkoutShell :global(.checkout-discount-row) { flex-direction: column; }
+  .checkoutShell.checkoutShell :global(.checkout-discount-apply) { min-height: 44px; }
+}

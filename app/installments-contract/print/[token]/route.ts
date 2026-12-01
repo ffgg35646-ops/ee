@@ -91,6 +91,10 @@ export async function GET(
     const firstInstallmentDate = getFirstInstallmentDate(orderDateSafe);
     const orderNumber = order.orderNumber || '#' + order._id.toString().slice(-6);
     const total = Math.max(0, Number(order.total) || 0);
+    const subtotal = Math.max(0, Number(order.subtotal ?? total) || 0);
+    const discountAmount = Math.max(0, Number(order.discountAmount) || 0);
+    const discountPercent = Math.max(0, Number(order.discountPercent) || 0);
+    const discountCode = typeof order.discountCode === 'string' ? order.discountCode : '';
     const downPayment = Math.min(total, Math.max(0, Number(order.installmentDownPayment) || 0));
     const remaining = Math.max(0, total - downPayment);
     const months = Math.max(1, Math.floor(Number(order.installmentMonths) || 1));
@@ -169,6 +173,7 @@ export async function GET(
 
   <p>نعم أنا السيد:/ <b>${escapeHtml(customer.name || '—')}</b> برقم جوال:/ <b dir="ltr">${escapeHtml(customer.phone || '—')}</b> وعنوانه:/ <b>${escapeHtml(customer.address || '—')}</b></p>
 
+  ${discountAmount > 0 ? `<p>قيمة المشتريات قبل الخصم:/ <b>${money(subtotal)}</b> ريال، والخصم ${discountPercent ? '(' + discountPercent + '٪)' : ''}${discountCode ? ' بكود ' + escapeHtml(discountCode) : ''}:/ <b>${money(discountAmount)}</b> ريال.</p>` : ''}
   <p>أقر وأعترف وأنا في حالتي الشرعية وبكامل قواي العقلية بأنني في ذمتي للمؤسسة المدعوة:/ <b>${projectNameHtml}</b> مبلغ وقدره:/ <b>${money(remaining)}</b> (${money(remaining)}) ريال فقط.</p>
 
   <p>وذلك قيمة عن ما تبقى من ثمن جهاز/أجهزة:/ <b>${escapeHtml(products)}</b></p>

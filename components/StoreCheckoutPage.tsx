@@ -16,6 +16,31 @@ type WarrantyPolicy = {
   configured: boolean;
 };
 
+type DiscountQuote = {
+  id: string;
+  code: string;
+  discountPercent: number;
+  scope: 'all' | 'products';
+  subtotal: number;
+  eligibleSubtotal: number;
+  discountAmount: number;
+  total: number;
+};
+
+type DiscountItemInput = { productId: string; quantity: number; storage?: string };
+
+async function requestDiscountQuote(items: DiscountItemInput[]): Promise<DiscountQuote | null> {
+  const response = await fetch('/api/discounts/quote', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    cache: 'no-store',
+    body: JSON.stringify({ items })
+  });
+  const data = await response.json() as { available?: boolean; discount?: DiscountQuote };
+  if (!response.ok) throw new Error('تعذر التحقق من كود الخصم.');
+  return data.available && data.discount ? data.discount : null;
+}
+
 type CheckoutForm = {
   fullName: string;
   phone: string;
@@ -101,6 +126,11 @@ export default function StoreCheckoutPage() {
   const [addressMapOpen, setAddressMapOpen] = useState(false);
   const [addressLookupLoading, setAddressLookupLoading] = useState(false);
   const [addressLookupError, setAddressLookupError] = useState('');
+  const [availableDiscount, setAvailableDiscount] = useState<DiscountQuote | null>(null);
+  const [appliedDiscount, setAppliedDiscount] = useState<DiscountQuote | null>(null);
+  const [discountApplying, setDiscountApplying] = useState(false);
+  const [discountMessage, setDiscountMessage] = useState('');
+  const [discountError, setDiscountError] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -156,9 +186,70 @@ export default function StoreCheckoutPage() {
   const cartLines = useMemo(() => Object.entries(cart).map(([cartKey, quantity]) => {
     const { productId, color, storage } = parseCartItemKey(cartKey);
     return { cartKey, color, storage, product: products.find((item) => item.id === productId), quantity };
-  }).filter((line) => Boolean(line.product)), [cart]);
+  }).filter((line) => Boolean(line.product)), [cart, products]);
 
   const total = cartLines.reduce((sum, line) => sum + (line.product ? getProductPrice(line.product, line.storage) : 0) * line.quantity, 0);
+  const payableTotal = appliedDiscount?.total ?? total;
+
+  useEffect(() => {
+    let active = true;
+    const items: DiscountItemInput[] = cartLines.map(({ product, quantity, storage }) => ({
+      productId: product!.id,
+      quantity,
+      ...(storage ? { storage } : {})
+    }));
+    if (!hydrated || !items.length) {
+      setAvailableDiscount(null);
+      setAppliedDiscount(null);
+      setDiscountMessage('');
+      setDiscountError('');
+      return () => { active = false; };
+    }
+    requestDiscountQuote(items)
+      .then((quote) => {
+        if (!active) return;
+        setAvailableDiscount(quote);
+        setAppliedDiscount((current) => current && quote && current.code === quote.code ? quote : null);
+        setDiscountError('');
+        if (!quote) setDiscountMessage('');
+      })
+      .catch(() => {
+        if (active) {
+          setAvailableDiscount(null);
+          setAppliedDiscount(null);
+          setDiscountMessage('');
+        }
+      });
+    return () => { active = false; };
+  }, [hydrated, cartLines]);
+
+  async function applyAvailableDiscount() {
+    if (discountApplying || !availableDiscount) return;
+    setDiscountApplying(true);
+    setDiscountError('');
+    setDiscountMessage('');
+    try {
+      const items: DiscountItemInput[] = cartLines.map(({ product, quantity, storage }) => ({
+        productId: product!.id,
+        quantity,
+        ...(storage ? { storage } : {})
+      }));
+      const quote = await requestDiscountQuote(items);
+      if (!quote) {
+        setAvailableDiscount(null);
+        setAppliedDiscount(null);
+        throw new Error('كود الخصم لم يعد متاحًا لهذه المنتجات.');
+      }
+      setAvailableDiscount(quote);
+      setAppliedDiscount(quote);
+      setDiscountMessage('تم تفعيل الخصم بنسبة ' + quote.discountPercent + '٪.');
+    } catch (error) {
+      setDiscountError(error instanceof Error ? error.message : 'تعذر تفعيل الخصم.');
+    } finally {
+      setDiscountApplying(false);
+    }
+  }
+
   async function openWarrantyPolicy() {
     setPolicyOpen(true);
     setPolicyLoading(true);
@@ -186,6 +277,10 @@ export default function StoreCheckoutPage() {
     if (isSubmitting) return;
     setFormError('');
 
+    if (discountApplying) {
+      setFormError('انتظر تفعيل الخصم ثم أكمل الطلب.');
+      return;
+    }
     if (!cartLines.length) {
       setFormError('سلة المشتريات فارغة. أضف المنتجات أولًا ثم ارجع لإتمام البيانات.');
       return;
@@ -235,6 +330,7 @@ export default function StoreCheckoutPage() {
       installmentMonths: null,
       acceptedPolicies: form.acceptedPolicies,
       warrantyPolicyUpdatedAt: warrantyPolicy.updatedAt,
+      ...(appliedDiscount ? { discountCode: appliedDiscount.code } : {}),
       items
     };
     const fingerprint = JSON.stringify(payload);
@@ -278,7 +374,11 @@ export default function StoreCheckoutPage() {
           ...(color ? { color } : {}),
           ...(storage ? { storage } : {})
         })),
-        total,
+        subtotal: appliedDiscount?.subtotal ?? total,
+        discountAmount: appliedDiscount?.discountAmount ?? 0,
+        discountCode: appliedDiscount?.code || '',
+        discountPercent: appliedDiscount?.discountPercent ?? 0,
+        total: payableTotal,
         currency: 'SAR',
         submissionId,
         submissionFingerprint: fingerprint,
@@ -303,6 +403,9 @@ export default function StoreCheckoutPage() {
       });
       const result = await response.json() as {
         ok?: boolean;
+        total?: number;
+        subtotal?: number;
+        discountAmount?: number;
         orderId?: string;
         orderNumber?: string;
         notificationSent?: boolean;
@@ -310,12 +413,21 @@ export default function StoreCheckoutPage() {
         message?: string;
       };
       if (!response.ok || !result.ok || !result.orderId) {
+        if (response.status === 409 && appliedDiscount) {
+          setAvailableDiscount(null);
+          setAppliedDiscount(null);
+          setDiscountMessage('');
+          setDiscountError(result.error || 'كود الخصم لم يعد متاحًا.');
+        }
         throw new Error(result.error || 'تعذر إرسال الطلب للإدارة. حاول مرة أخرى.');
       }
       window.sessionStorage.setItem('erd-algwal-checkout-draft-v1', JSON.stringify({
         ...checkoutDraft,
         orderId: result.orderId,
         orderNumber: result.orderNumber || '',
+        ...(typeof result.total === 'number' ? { total: result.total } : {}),
+        ...(typeof result.subtotal === 'number' ? { subtotal: result.subtotal } : {}),
+        ...(typeof result.discountAmount === 'number' ? { discountAmount: result.discountAmount } : {}),
       }));
       router.push('/checkout/payment');
     } catch (error) {
@@ -379,6 +491,23 @@ export default function StoreCheckoutPage() {
                 </div>
               </div>
             </section>
+
+            {availableDiscount ? (
+              <section className="checkout-discount-card" aria-label="كود الخصم">
+                <div className="checkout-discount-heading">
+                  <strong>كود الخصم</strong>
+                  <span>خصم {availableDiscount.discountPercent}٪</span>
+                </div>
+                <div className="checkout-discount-row">
+                  <code dir="ltr">{availableDiscount.code}</code>
+                  <button type="button" className="checkout-discount-apply" onClick={applyAvailableDiscount} disabled={discountApplying || Boolean(appliedDiscount)}>
+                    {appliedDiscount ? 'تم تفعيل الخصم' : discountApplying ? 'جارٍ التفعيل...' : 'تطبيق الخصم'}
+                  </button>
+                </div>
+                {discountMessage ? <p className="checkout-discount-success" role="status">{discountMessage}</p> : null}
+                {discountError ? <p className="checkout-discount-error" role="alert">{discountError}</p> : null}
+              </section>
+            ) : null}
 
             <section className="checkout-form-section checkout-extra-options">
               <div className="policy-consent">
@@ -476,8 +605,13 @@ export default function StoreCheckoutPage() {
               ) : null)}
             </div>
             <div className="checkout-total-row"><span>عدد القطع</span><strong>{cartLines.reduce((sum, line) => sum + line.quantity, 0)}</strong></div>
-            
-            <div className="checkout-grand-total"><span>الإجمالي الحالي</span><strong>{formatPrice(total)}</strong></div>
+            {appliedDiscount ? (
+              <>
+                <div className="checkout-total-row"><span>المجموع قبل الخصم</span><strong>{formatPrice(appliedDiscount.subtotal)}</strong></div>
+                <div className="checkout-total-row checkout-discount-total"><span>الخصم ({appliedDiscount.discountPercent}٪)</span><strong>-{formatPrice(appliedDiscount.discountAmount)}</strong></div>
+              </>
+            ) : null}
+            <div className="checkout-grand-total"><span>{appliedDiscount ? 'الإجمالي بعد الخصم' : 'الإجمالي الحالي'}</span><strong>{formatPrice(payableTotal)}</strong></div>
           </aside>
         </div>
       )}
