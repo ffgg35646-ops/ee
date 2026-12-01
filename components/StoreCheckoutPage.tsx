@@ -370,15 +370,11 @@ export default function StoreCheckoutPage() {
             <section className="checkout-form-section checkout-contact-fields">
               <div className="checkout-fields-grid">
                 <div className="checkout-field checkout-field-full checkout-address-picker-field">
-                  <div className="checkout-address-label-row">
-                    <span>العنوان</span>
-                    <button type="button" className="checkout-location-trigger" aria-label="تحديد موقع العنوان" onClick={() => { setAddressOptionsOpen(true); setAddressLookupError(''); }}>
+                  <div className="checkout-input-with-icon checkout-address-input-wrap">
+                    <input name="addressDetails" aria-label="العنوان" value={form.addressDetails} onChange={(event) => { setField('addressDetails', event.target.value); setField('city', event.target.value); }} placeholder="العنوان" autoComplete="street-address" required />
+                    <button type="button" className="checkout-location-trigger" aria-label="تحديد العنوان على الخريطة" onClick={() => { setAddressOptionsOpen(true); setAddressLookupError(''); }}>
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
                     </button>
-                  </div>
-                  <div className="checkout-input-with-icon">
-                    <input name="addressDetails" value={form.addressDetails} onChange={(event) => { setField('addressDetails', event.target.value); setField('city', event.target.value); }} placeholder="اكتب العنوان كاملًا (الدولة، المدينة، الحي، الشارع...)" autoComplete="street-address" required />
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
                   </div>
                 </div>
               </div>
