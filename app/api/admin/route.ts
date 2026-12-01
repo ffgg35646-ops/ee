@@ -277,7 +277,7 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     }
     let code = '';
     for (let attempt = 0; attempt < 20; attempt += 1) {
-      const candidate = 'EARTH-' + randomBytes(4).toString('hex').toUpperCase();
+      const candidate = 'EARTH-' + randomBytes(8).toString('hex').toUpperCase();
       if (!(await db.collection('store_discounts').findOne({ code: candidate }, { projection: { _id: 1 } }))) {
         code = candidate;
         break;
