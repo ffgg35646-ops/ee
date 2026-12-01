@@ -119,7 +119,7 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
     }
   }
 
-  function moveMarker(lat: number, lon: number, label?: string) {
+  function moveMarker(lat: number, lon: number) {
     if (lat < SAUDI_BOUNDS[0][0] || lat > SAUDI_BOUNDS[1][0] || lon < SAUDI_BOUNDS[0][1] || lon > SAUDI_BOUNDS[1][1]) {
       setMapError('اختر موقعًا داخل المملكة العربية السعودية.');
       return;
