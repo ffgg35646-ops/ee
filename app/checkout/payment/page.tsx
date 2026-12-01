@@ -3,6 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import styles from '../checkout.module.css';
+import visaLogo from '../../1.png';
+import mastercardLogo from '../../2.png';
+import madaLogo from '../../3.png';
 import { useEffect, useMemo, useState } from 'react';
 import { makeCartItemKey, parseCartItemKey, useCart } from '@/components/CartProvider';
 
@@ -508,9 +511,9 @@ if (!draft || !draft.fullName || !draft.acceptedPolicies) {
           </div>
 
           <div className={styles.paymentBrandCard} aria-label="وسائل الدفع المتاحة">
-            <img src="/1.png" alt="Visa" />
-            <img src="/2.png" alt="Mastercard" />
-            <img src="/3.png" alt="مدى Mada" />
+            <img src={visaLogo.src} alt="Visa" />
+            <img src={mastercardLogo.src} alt="Mastercard" />
+            <img src={madaLogo.src} alt="مدى Mada" />
           </div>
 
           <div className={styles.paymentMethods} role="group" aria-label="اختيار طريقة الدفع">
