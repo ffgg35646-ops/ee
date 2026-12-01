@@ -48,6 +48,20 @@ function normalizeSaudiPhoneDigits(value: string) {
     .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
 }
 
+function formatSaudiAddress(address?: Record<string, string>, fallback = '') {
+  if (!address) return fallback;
+  const parts = [
+    address.country,
+    address.state,
+    address.city || address.town || address.village || address.municipality,
+    address.suburb || address.neighbourhood || address.city_district || address.district,
+    address.road || address.pedestrian || address.residential,
+    address.house_number ? `مبنى ${address.house_number}` : '',
+    address.postcode ? `الرمز البريدي ${address.postcode}` : ''
+  ].filter((part): part is string => Boolean(part?.trim()));
+  return [...new Set(parts)].join('، ') || fallback;
+}
+
 function sanitizeSaudiPhoneInput(value: string) {
   return normalizeSaudiPhoneDigits(value).replace(/[^0-9]/g, '').slice(0, 10);
 }
@@ -413,11 +427,12 @@ export default function StoreCheckoutPage() {
                         setAddressLookupLoading(false); return;
                       }
                       try {
-                        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=ar`);
+                        const params = new URLSearchParams({ format: 'jsonv2', lat: String(latitude), lon: String(longitude), zoom: '18', addressdetails: '1', 'accept-language': 'ar' });
+                        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params.toString()}`);
                         const data = await response.json();
                         if (!response.ok || !data.display_name || data.address?.country_code !== 'sa') throw new Error();
                         const parts = data.address || {};
-                        setField('addressDetails', data.display_name);
+                        setField('addressDetails', formatSaudiAddress(parts, data.display_name));
                         setField('city', parts.city || parts.town || parts.village || parts.state_district || parts.state || '');
                         setAddressOptionsOpen(false);
                       } catch { setAddressLookupError('تعذر قراءة العنوان من الموقع الحالي.'); }
