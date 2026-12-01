@@ -280,7 +280,7 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     if (months.length !== body.months.length || downPayments.length !== body.downPayments.length) {
       throw new Error('تأكد أن كل مدد التقسيط ومبالغ الدفعة المقدمة أرقام صحيحة وغير مكررة.');
     }
-    await db.collection('store_settings').updateOne(
+    await db.collection<{ _id: string; [key: string]: unknown }>('store_settings').updateOne(
       { _id: 'installment' },
       { $set: { enabled: body.enabled, months, downPayments, updatedAt: now, updatedByAdminEmail: admin.email } },
       { upsert: true }
