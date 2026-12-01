@@ -15,7 +15,6 @@ type GeoResult = {
   address?: Record<string, string>;
 };
 
-const SAUDI_BOUNDS = [[16, 34], [33, 56]];
 const RIYADH: [number, number] = [24.7136, 46.6753];
 
 const SAUDI_CITIES = [
@@ -109,7 +108,6 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
       const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params.toString()}`);
       const data = await response.json() as GeoResult;
       if (!response.ok || !data.display_name) throw new Error('تعذر قراءة تفاصيل العنوان لهذا الموقع.');
-      if (data.address?.country_code !== 'sa') throw new Error('النقطة المحددة خارج حدود المملكة العربية السعودية.');
       setAddress(formatSaudiAddress(data.address, data.display_name));
       setCity(cityFromAddress(data.address));
     } catch (error) {
@@ -120,10 +118,6 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
   }
 
   function moveMarker(lat: number, lon: number) {
-    if (lat < SAUDI_BOUNDS[0][0] || lat > SAUDI_BOUNDS[1][0] || lon < SAUDI_BOUNDS[0][1] || lon > SAUDI_BOUNDS[1][1]) {
-      setMapError('اختر موقعًا داخل المملكة العربية السعودية.');
-      return;
-    }
     const map = mapRef.current;
     const L = (window as Window & { L?: any }).L;
     if (!map || !L) return;
@@ -149,8 +143,6 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
         zoom: 6,
         minZoom: 5,
         maxZoom: 19,
-        maxBounds: SAUDI_BOUNDS,
-        maxBoundsViscosity: 1,
         scrollWheelZoom: true
       });
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -204,9 +196,6 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
         format: 'jsonv2',
         addressdetails: '1',
         limit: '6',
-        countrycodes: 'sa',
-        viewbox: '34,33,56,16',
-        bounded: '1',
         'accept-language': 'ar'
       });
       const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`);
@@ -225,7 +214,7 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
     <div className="checkout-location-backdrop checkout-map-backdrop" role="presentation" onClick={onClose}>
       <section className="checkout-map-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-map-title" onClick={(event) => event.stopPropagation()}>
         <header className="checkout-map-header">
-          <div><h3 id="checkout-map-title">حدد موقع التوصيل</h3><p>الخريطة محددة داخل المملكة العربية السعودية</p></div>
+          <div><h3 id="checkout-map-title">حدد موقع التوصيل</h3><p>حرّك الخريطة أو ابحث عن أي موقع لتحديد عنوانك</p></div>
           <button type="button" className="checkout-location-close" aria-label="إغلاق" onClick={onClose}>×</button>
         </header>
         <form className="checkout-map-search" onSubmit={searchPlaces}>
