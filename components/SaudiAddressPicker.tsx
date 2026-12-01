@@ -15,7 +15,6 @@ type GeoResult = {
   address?: Record<string, string>;
 };
 
-const SAUDI_BOUNDS = [[16, 34], [33, 56]];
 const RIYADH: [number, number] = [24.7136, 46.6753];
 
 const SAUDI_CITIES = [
@@ -35,6 +34,20 @@ const SAUDI_CITIES = [
   { name: 'نجران', coords: [17.5650, 44.2289], info: 'مدينة رئيسية في جنوب المملكة' },
 ];
 
+
+function formatSaudiAddress(address?: Record<string, string>, fallback = '') {
+  if (!address) return fallback;
+  const parts = [
+    address.country,
+    address.state,
+    address.city || address.town || address.village || address.municipality,
+    address.suburb || address.neighbourhood || address.city_district || address.district,
+    address.road || address.pedestrian || address.residential,
+    address.house_number ? `مبنى ${address.house_number}` : '',
+    address.postcode ? `الرمز البريدي ${address.postcode}` : ''
+  ].filter((part): part is string => Boolean(part?.trim()));
+  return [...new Set(parts)].join('، ') || fallback;
+}
 
 function cityFromAddress(address?: Record<string, string>) {
   if (!address) return '';
@@ -91,11 +104,11 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
     setSavingLocation(true);
     setMapError('');
     try {
-      const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=ar`);
+      const params = new URLSearchParams({ format: 'jsonv2', lat: String(lat), lon: String(lon), zoom: '18', addressdetails: '1', 'accept-language': 'ar' });
+      const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params.toString()}`);
       const data = await response.json() as GeoResult;
       if (!response.ok || !data.display_name) throw new Error('تعذر قراءة تفاصيل العنوان لهذا الموقع.');
-      if (data.address?.country_code !== 'sa') throw new Error('النقطة المحددة خارج حدود المملكة العربية السعودية.');
-      setAddress(data.display_name);
+      setAddress(formatSaudiAddress(data.address, data.display_name));
       setCity(cityFromAddress(data.address));
     } catch (error) {
       setMapError(error instanceof Error ? error.message : 'تعذر قراءة العنوان.');
@@ -104,11 +117,7 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
     }
   }
 
-  function moveMarker(lat: number, lon: number, label?: string) {
-    if (lat < SAUDI_BOUNDS[0][0] || lat > SAUDI_BOUNDS[1][0] || lon < SAUDI_BOUNDS[0][1] || lon > SAUDI_BOUNDS[1][1]) {
-      setMapError('اختر موقعًا داخل المملكة العربية السعودية.');
-      return;
-    }
+  function moveMarker(lat: number, lon: number) {
     const map = mapRef.current;
     const L = (window as Window & { L?: any }).L;
     if (!map || !L) return;
@@ -122,12 +131,7 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
       markerRef.current.setLatLng([lat, lon]);
     }
     map.setView([lat, lon], Math.max(map.getZoom(), 15));
-    if (label) {
-      setAddress(label);
-      setMapError('');
-    } else {
-      void reverseLookup(lat, lon);
-    }
+    void reverseLookup(lat, lon);
   }
 
   useEffect(() => {
@@ -139,8 +143,6 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
         zoom: 6,
         minZoom: 5,
         maxZoom: 19,
-        maxBounds: SAUDI_BOUNDS,
-        maxBoundsViscosity: 1,
         scrollWheelZoom: true
       });
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -194,9 +196,6 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
         format: 'jsonv2',
         addressdetails: '1',
         limit: '6',
-        countrycodes: 'sa',
-        viewbox: '34,33,56,16',
-        bounded: '1',
         'accept-language': 'ar'
       });
       const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`);
@@ -215,14 +214,14 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
     <div className="checkout-location-backdrop checkout-map-backdrop" role="presentation" onClick={onClose}>
       <section className="checkout-map-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-map-title" onClick={(event) => event.stopPropagation()}>
         <header className="checkout-map-header">
-          <div><h3 id="checkout-map-title">حدد موقع التوصيل</h3><p>الخريطة محددة داخل المملكة العربية السعودية</p></div>
+          <div><h3 id="checkout-map-title">حدد موقع التوصيل</h3><p>حرّك الخريطة أو ابحث عن أي موقع لتحديد عنوانك</p></div>
           <button type="button" className="checkout-location-close" aria-label="إغلاق" onClick={onClose}>×</button>
         </header>
         <form className="checkout-map-search" onSubmit={searchPlaces}>
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث عن مدينة أو حي أو عنوان..." aria-label="البحث عن موقع" />
           <button type="submit" disabled={searching}>{searching ? 'بحث...' : 'بحث'}</button>
         </form>
-        {results.length ? <div className="checkout-map-results">{results.map((result, index) => <button type="button" key={`${result.lat}-${result.lon}-${index}`} onClick={() => { moveMarker(Number(result.lat), Number(result.lon), result.display_name); setCity(cityFromAddress(result.address)); setResults([]); }}>{result.display_name}</button>)}</div> : null}
+        {results.length ? <div className="checkout-map-results">{results.map((result, index) => <button type="button" key={`${result.lat}-${result.lon}-${index}`} onClick={() => { moveMarker(Number(result.lat), Number(result.lon)); setResults([]); }}>{result.display_name}</button>)}</div> : null}
         <div className="checkout-map-canvas-wrap">
           <div ref={mapElement} className="checkout-map-canvas" aria-label="خريطة تفاعلية لتحديد العنوان" />
           {!mapReady && !mapError ? <div className="checkout-map-loading">جارٍ تحميل الخريطة...</div> : null}

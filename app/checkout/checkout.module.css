@@ -2647,3 +2647,67 @@
 .checkoutShell.checkoutShell :global(.saudi-city-popup strong) { display:block; margin-bottom:5px; color:#80621f; font-size:14px; }
 .checkoutShell.checkoutShell :global(.saudi-city-popup p) { margin:0 0 6px; font-size:12px; line-height:1.7; }
 .checkoutShell.checkoutShell :global(.saudi-city-popup small) { color:#777; font-size:10px; line-height:1.6; }
+
+
+/* Checkout form clarity and blue confirmation action. */
+.checkoutShell.checkoutShell :global(.checkout-section-heading h2),
+.checkoutShell.checkoutShell :global(.checkout-field),
+.checkoutShell.checkoutShell :global(.checkout-field > span) {
+  color: #080b10 !important;
+  font-size: 14px !important;
+  font-weight: 850 !important;
+}
+.checkoutShell.checkoutShell :global(.checkout-section-heading h2) { font-size: 18px !important; }
+.checkoutShell.checkoutShell :global(.checkout-field input) {
+  min-height: 48px;
+  padding-top: 11px;
+  padding-bottom: 11px;
+  color: #080b10;
+  font-size: 14px;
+  font-weight: 600;
+}
+.checkoutShell.checkoutShell :global(.checkout-input-with-icon) {
+  position: relative;
+  width: 100%;
+}
+.checkoutShell.checkoutShell :global(.checkout-input-with-icon > svg) {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 19px;
+  height: 19px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: #07549a;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.checkoutShell.checkoutShell :global(.checkout-input-with-icon > input) {
+  padding-left: 43px !important;
+}
+.checkoutShell.checkoutShell :global(.checkout-form-actions) { justify-content: flex-end; }
+.checkoutShell.checkoutShell :global(.checkout-form-actions .checkout-submit) {
+  flex: 1 1 100%;
+  min-height: 52px;
+  border: 1px solid #35b9e8 !important;
+  background: #35b9e8 !important;
+  color: #073b59 !important;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 5px 14px rgba(53,185,232,.22) !important;
+}
+.checkoutShell.checkoutShell :global(.checkout-form-actions .checkout-submit:hover) {
+  border-color: #20a9dc !important;
+  background: #20a9dc !important;
+}
+.checkoutShell.checkoutShell :global(.checkout-form-actions .checkout-submit svg) {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
