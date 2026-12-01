@@ -737,7 +737,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   ['تقييمات العملاء', stats.reviews ?? 0, '☆'],
                   ['إيراد الطلبات المكتملة', money(stats.completedRevenue ?? 0), 'ر.س']
                 ].map(([label, value, icon]) => (
-                  <div className={styles['admin-stat-card']} key={String(label)}>
+                  <div className={cn(styles['admin-stat-card'], label === 'إجمالي الطلبات' && styles['admin-orders-stat-card'])} key={String(label)}>
                     <div><span>{label}</span><strong>{value}</strong></div>
                     <span className={styles['admin-stat-icon']}>{icon}</span>
                   </div>
