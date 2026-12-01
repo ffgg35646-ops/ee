@@ -124,6 +124,12 @@ export async function GET(
     const projectNameHtml = escapeHtml(projectName);
     const logoTextHtml = escapeHtml(logoText).replace(/\s+/g, '<br>');
     const total = Number.isFinite(Number(order.total)) ? Math.max(0, Number(order.total)) : 0;
+    const subtotal = Number.isFinite(Number(order.subtotal)) ? Math.max(0, Number(order.subtotal)) : total;
+    const discountAmount = Number.isFinite(Number(order.discountAmount)) ? Math.max(0, Number(order.discountAmount)) : 0;
+    const discountPercent = Number.isFinite(Number(order.discountPercent)) ? Math.max(0, Number(order.discountPercent)) : 0;
+    const discountCode = typeof order.discountCode === 'string' ? order.discountCode : '';
+    const subtotalText = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(subtotal);
+    const discountText = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(discountAmount);
     const totalText = new Intl.NumberFormat('en-US', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
@@ -227,10 +233,11 @@ export async function GET(
       <table>
         <tbody>
           <tr>
-            <td class="label">المبلغ:</td>
+            <td class="label">المبلغ بعد الخصم:</td>
             <td>${totalText}</td>
             <td class="cur">ر.س</td>
           </tr>
+          ${discountAmount > 0 ? `<tr><td class="label">المجموع قبل الخصم:</td><td>${subtotalText}</td><td class="cur">ر.س</td></tr><tr><td class="label">الخصم ${discountPercent ? '(' + discountPercent + '٪)' : ''}${discountCode ? ' — ' + escapeHtml(discountCode) : ''}:</td><td>- ${discountText}</td><td class="cur">ر.س</td></tr>` : ''}
           <tr><td class="label">استلمت من السيد:</td><td colspan="2">${customerName}</td></tr>
           <tr><td class="label">رقم الجوال:</td><td colspan="2" dir="ltr">${customerPhone}</td></tr>
           <tr><td class="label">العنوان:</td><td colspan="2">${customerAddress}</td></tr>
