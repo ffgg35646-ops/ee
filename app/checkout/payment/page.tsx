@@ -72,6 +72,12 @@ export default function CheckoutPaymentPage() {
   const [totalVerified, setTotalVerified] = useState(false);
   const [totalError, setTotalError] = useState('');
   const [verificationAttempt, setVerificationAttempt] = useState(0);
+  const [installmentOpen, setInstallmentOpen] = useState(false);
+  const [installmentSaving, setInstallmentSaving] = useState(false);
+  const [installmentError, setInstallmentError] = useState('');
+  const [installmentDownPayment, setInstallmentDownPayment] = useState('500');
+  const [installmentMonths, setInstallmentMonths] = useState('3');
+  const [installmentDocs, setInstallmentDocs] = useState<{ invoice: string; contract: string } | null>(null);
 
   const [cardholderName, setCardholderName] = useState('');
   const [cardNumber, setCardNumber] = useState('');
@@ -346,6 +352,68 @@ export default function CheckoutPaymentPage() {
     }
   }
 
+  async function handleInstallmentSelection() {
+    if (installmentSaving) return;
+    if (!draft?.orderId || !draft.submissionId) {
+      setInstallmentError('بيانات الطلب غير مكتملة. ارجع إلى بيانات التوصيل وأعد المحاولة.');
+      return;
+    }
+    let reviewToken = '';
+    try {
+      reviewToken = window.localStorage.getItem('erd-algwal-review-token') || '';
+    } catch {}
+    if (!reviewToken) {
+      setInstallmentError('تعذر التحقق من الطلب. ارجع إلى بيانات التوصيل وأعد المحاولة.');
+      return;
+    }
+
+    setInstallmentSaving(true);
+    setInstallmentError('');
+    try {
+      const response = await fetch('/api/orders/installment', {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          orderId: draft.orderId,
+          submissionId: draft.submissionId,
+          reviewToken,
+          installment: 'yes',
+          installmentDownPayment: Number(installmentDownPayment),
+          installmentMonths: Number(installmentMonths)
+        })
+      });
+      const result = await response.json() as {
+        ok?: boolean;
+        error?: string;
+        installmentInvoiceToken?: string;
+        installmentContractToken?: string;
+      };
+      if (!response.ok || !result.ok || !result.installmentInvoiceToken || !result.installmentContractToken) {
+        throw new Error(result.error || 'تعذر حفظ اختيار التقسيط.');
+      }
+
+      const updatedDraft: CheckoutDraft = {
+        ...draft,
+        installment: 'yes',
+        installmentDownPayment: Number(installmentDownPayment),
+        installmentMonths: Number(installmentMonths)
+      };
+      setDraft(updatedDraft);
+      try {
+        window.sessionStorage.setItem('erd-algwal-checkout-draft-v1', JSON.stringify(updatedDraft));
+      } catch {}
+      setInstallmentDocs({
+        invoice: '/installments-invoice/print/' + encodeURIComponent(result.installmentInvoiceToken),
+        contract: '/installments-contract/print/' + encodeURIComponent(result.installmentContractToken)
+      });
+    } catch (error) {
+      setInstallmentError(error instanceof Error ? error.message : 'تعذر حفظ اختيار التقسيط.');
+    } finally {
+      setInstallmentSaving(false);
+    }
+  }
+
   if (!hydrated || !draftLoaded) return null;
 
   const displayTotal = serverTotal ?? (
@@ -549,12 +617,69 @@ if (!draft || !draft.fullName || !draft.acceptedPolicies) {
             <button
               type="button"
               className={styles.paymentSubmit}
-              disabled={paymentSubmitting || paymentSubmitted}
+              onClick={() => { setInstallmentError(''); setInstallmentDocs(null); setInstallmentOpen(true); }}
+              disabled={paymentSubmitting || paymentSubmitted || !totalVerified || serverTotal === null}
             >
               <span>التقسيط</span>
               <span aria-hidden="true">←</span>
             </button>
           </div>
+
+          {installmentOpen ? (
+            <div
+              role="presentation"
+              onClick={() => { if (!installmentSaving) setInstallmentOpen(false); }}
+              style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+            >
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="installment-dialog-title"
+                onClick={(event) => event.stopPropagation()}
+                style={{ width: 'min(440px, 100%)', background: '#fff', color: '#171717', borderRadius: 12, padding: 20, display: 'grid', gap: 14 }}
+              >
+                <h2 id="installment-dialog-title" style={{ margin: 0 }}>اختيار التقسيط</h2>
+                {installmentDocs ? (
+                  <>
+                    <p role="status" style={{ margin: 0 }}>تم حفظ اختيار التقسيط بنجاح.</p>
+                    <a href={installmentDocs.invoice} target="_blank" rel="noreferrer">عرض فاتورة الأقساط</a>
+                    <a href={installmentDocs.contract} target="_blank" rel="noreferrer">عرض عقد التقسيط</a>
+                    <button type="button" onClick={() => setInstallmentOpen(false)}>إغلاق</button>
+                  </>
+                ) : (
+                  <>
+                    <label style={{ display: 'grid', gap: 6 }}>
+                      الدفعة المقدمة
+                      <select value={installmentDownPayment} onChange={(event) => setInstallmentDownPayment(event.target.value)} disabled={installmentSaving}>
+                        <option value="500">500 ر.س</option>
+                        <option value="750">750 ر.س</option>
+                        <option value="1000">1,000 ر.س</option>
+                        <option value="1500">1,500 ر.س</option>
+                        <option value="2000">2,000 ر.س</option>
+                      </select>
+                    </label>
+                    <label style={{ display: 'grid', gap: 6 }}>
+                      مدة التقسيط
+                      <select value={installmentMonths} onChange={(event) => setInstallmentMonths(event.target.value)} disabled={installmentSaving}>
+                        <option value="3">3 أشهر</option>
+                        <option value="6">6 أشهر</option>
+                        <option value="10">10 أشهر</option>
+                        <option value="12">12 شهرًا</option>
+                        <option value="24">24 شهرًا</option>
+                      </select>
+                    </label>
+                    {installmentError ? <p role="alert" style={{ color: '#b42318', margin: 0 }}>{installmentError}</p> : null}
+                    <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                      <button type="button" onClick={() => setInstallmentOpen(false)} disabled={installmentSaving}>إلغاء</button>
+                      <button type="button" onClick={handleInstallmentSelection} disabled={installmentSaving}>
+                        {installmentSaving ? 'جارٍ حفظ التقسيط...' : 'تأكيد التقسيط'}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </section>
+            </div>
+          ) : null}
         </section>
       </div>
     </main>
