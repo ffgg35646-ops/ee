@@ -179,13 +179,6 @@ export default function StoreCheckoutPage() {
       setFormError('اكتب تفاصيل العنوان.');
       return;
     }
-    if (form.installment === 'yes' && (
-      !['500', '750', '1000', '1500', '2000'].includes(form.installmentDownPayment) ||
-      !['3', '6', '10', '12', '24'].includes(form.installmentMonths)
-    )) {
-      setFormError('اختر الدفعة المقدمة ومدة التقسيط.');
-      return;
-    }
     const cleanPhone = normalizeSaudiPhoneDigits(form.phone);
     if (!/^05[0-9]{8}$/.test(cleanPhone)) {
       setFormError('اكتب رقم جوال سعودي من 10 أرقام يبدأ بـ 05، مثل 05XXXXXXXX.');
@@ -222,9 +215,9 @@ export default function StoreCheckoutPage() {
       idNumber: cleanIdNumber,
       city: form.city,
       addressDetails: form.addressDetails.trim(),
-      installment: form.installment,
-      installmentDownPayment: form.installment === 'yes' ? Number(form.installmentDownPayment) : null,
-      installmentMonths: form.installment === 'yes' ? Number(form.installmentMonths) : null,
+      installment: 'no',
+      installmentDownPayment: null,
+      installmentMonths: null,
       acceptedPolicies: form.acceptedPolicies,
       warrantyPolicyUpdatedAt: warrantyPolicy.updatedAt,
       items
@@ -378,51 +371,6 @@ export default function StoreCheckoutPage() {
             </section>
 
             <section className="checkout-form-section checkout-extra-options">
-              <div className="installment-heading-row">
-                <button
-                  type="button"
-                  className={form.installment === 'yes' ? 'installment-toggle active' : 'installment-toggle'}
-                  aria-pressed={form.installment === 'yes'}
-                  onClick={() => {
-                    setForm((current) => ({
-                      ...current,
-                      installment: current.installment === 'yes' ? 'no' : 'yes',
-                      installmentDownPayment: '',
-                      installmentMonths: ''
-                    }));
-                    setFormError('');
-                  }}
-                >
-                  <span>هل تريد تقسيط الجهاز؟</span>
-                  <span className="installment-switch" aria-hidden="true"><span /></span>
-                </button>
-              </div>
-              {form.installment === 'yes' ? (
-                <div className="installment-details">
-                  <div className="checkout-fields-grid">
-                    <label className="checkout-field">
-                      <select name="installmentDownPayment" value={form.installmentDownPayment} onChange={(event) => setField('installmentDownPayment', event.target.value)} required>
-                        <option value="">اختر الدفعة المقدمة</option>
-                        <option value="500">500 ريال</option>
-                        <option value="750">750 ريال</option>
-                        <option value="1000">1000 ريال</option>
-                        <option value="1500">1500 ريال</option>
-                        <option value="2000">2000 ريال</option>
-                      </select>
-                    </label>
-                    <label className="checkout-field">
-                      <select name="installmentMonths" value={form.installmentMonths} onChange={(event) => setField('installmentMonths', event.target.value)} required>
-                        <option value="">اختر المدة</option>
-                        <option value="3">3 شهور</option>
-                        <option value="6">6 شهور</option>
-                        <option value="10">10 شهور</option>
-                        <option value="12">12 شهر</option>
-                        <option value="24">24 شهر</option>
-                      </select>
-                    </label>
-                  </div>
-                </div>
-              ) : null}
               <div className="policy-consent">
                 <input
                   id="checkout-policy-accepted"
