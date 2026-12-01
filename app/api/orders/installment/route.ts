@@ -1,0 +1,80 @@
+import { randomBytes } from 'node:crypto';
+import { ObjectId } from 'mongodb';
+import { NextRequest, NextResponse } from 'next/server';
+import { getDb } from '@/lib/mongodb';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type InstallmentBody = {
+  orderId?: string;
+  submissionId?: string;
+  reviewToken?: string;
+  installment?: 'yes' | 'no';
+  installmentDownPayment?: number | null;
+  installmentMonths?: number | null;
+};
+
+export async function POST(request: NextRequest) {
+  let body: InstallmentBody;
+  try {
+    body = await request.json() as InstallmentBody;
+  } catch {
+    return NextResponse.json({ ok: false, error: 'بيانات التقسيط غير صالحة.' }, { status: 400 });
+  }
+
+  const orderId = typeof body.orderId === 'string' ? body.orderId.trim() : '';
+  const submissionId = typeof body.submissionId === 'string' ? body.submissionId.trim() : '';
+  const reviewToken = typeof body.reviewToken === 'string' ? body.reviewToken.trim() : '';
+  const installment = body.installment === 'yes' ? 'yes' : 'no';
+  const downPayment = Number(body.installmentDownPayment);
+  const months = Number(body.installmentMonths);
+
+  if (!/^[a-f0-9]{24}$/i.test(orderId) || !UUID_PATTERN.test(submissionId) || !UUID_PATTERN.test(reviewToken)) {
+    return NextResponse.json({ ok: false, error: 'تعذر التحقق من الطلب.' }, { status: 400 });
+  }
+  if (installment === 'yes' && (
+    ![500, 750, 1000, 1500, 2000].includes(downPayment) ||
+    ![3, 6, 10, 12, 24].includes(months)
+  )) {
+    return NextResponse.json({ ok: false, error: 'اختر الدفعة المقدمة ومدة التقسيط.' }, { status: 400 });
+  }
+
+  try {
+    const db = await getDb();
+    const orders = db.collection('orders');
+    const filter = {
+      _id: new ObjectId(orderId),
+      source: 'website',
+      checkoutRequestId: submissionId,
+      reviewToken
+    };
+    const order = await orders.findOne(filter, { projection: { installmentInvoiceToken: 1, installmentContractToken: 1, paymentStatus: 1 } });
+    if (!order) {
+      return NextResponse.json({ ok: false, error: 'لم يتم العثور على الطلب أو تعذر التحقق من ملكيته.' }, { status: 404 });
+    }
+    if (order.paymentStatus && order.paymentStatus !== 'pending') {
+      return NextResponse.json({ ok: false, error: 'لا يمكن تغيير التقسيط بعد بدء معالجة الدفع.' }, { status: 409 });
+    }
+
+    await orders.updateOne(filter, {
+      $set: {
+        installment,
+        installmentDownPayment: installment === 'yes' ? downPayment : null,
+        installmentMonths: installment === 'yes' ? months : null,
+        ...(installment === 'yes' ? {
+          installmentInvoiceToken: order.installmentInvoiceToken || randomBytes(24).toString('hex'),
+          installmentContractToken: order.installmentContractToken || randomBytes(24).toString('hex')
+        } : {}),
+        updatedAt: new Date()
+      }
+    });
+
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error('Saving order installment selection failed:', error instanceof Error ? error.message : 'Unknown error');
+    return NextResponse.json({ ok: false, error: 'تعذر حفظ اختيار التقسيط حاليًا.' }, { status: 500 });
+  }
+}
