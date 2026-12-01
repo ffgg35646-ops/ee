@@ -557,7 +557,7 @@ if (!draft || !draft.fullName || !draft.acceptedPolicies) {
               overflow: 'hidden',
               color: '#fff',
               borderRadius: '16px',
-              height: '156px',
+              height: '184px',
               padding: '16px 18px',
               marginBottom: '14px',
               direction: 'ltr',
@@ -731,15 +731,6 @@ if (!draft || !draft.fullName || !draft.acceptedPolicies) {
               disabled={paymentSubmitting || paymentSubmitted || !totalVerified || serverTotal === null}
             >
               <span>{paymentSubmitting ? 'جارٍ إكمال الطلب...' : paymentSubmitted ? 'تم إرسال الطلب' : 'إكمال الدفع'}</span>
-              <span aria-hidden="true">←</span>
-            </button>
-            <button
-              type="button"
-              className={styles.paymentSubmit}
-              onClick={() => { setInstallmentError(''); setInstallmentDocs(null); setInstallmentOpen(true); }}
-              disabled={paymentSubmitting || paymentSubmitted || !totalVerified || serverTotal === null}
-            >
-              <span>التقسيط</span>
               <span aria-hidden="true">←</span>
             </button>
           </div>
