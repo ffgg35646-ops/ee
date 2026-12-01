@@ -7610,3 +7610,17 @@ body:has(.store-home) .mobile-app-shell,
   position: relative;
   z-index: 1;
 }
+
+
+/* Match homepage add-to-cart button to the checkout confirmation button. */
+.strip-go-cart-button {
+  border: 1px solid #1b1a14 !important;
+  background: #1b1a14 !important;
+  color: #fff !important;
+}
+.strip-go-cart-button:hover,
+.strip-go-cart-button.is-added {
+  border-color: #342f21 !important;
+  background: #342f21 !important;
+  color: #fff !important;
+}

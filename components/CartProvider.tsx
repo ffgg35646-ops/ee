@@ -244,26 +244,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
         >
           <span>{cartNotice === 'تمت إضافة المنتج للسلة' ? '✓' : '!'}</span>
           <span>{cartNotice}</span>
-          {cartNotice === 'تمت إضافة المنتج للسلة' ? (
-            <a
-              href="/checkout"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                minHeight: '34px',
-                padding: '6px 12px',
-                borderRadius: '9px',
-                background: '#fff',
-                color: '#182b3c',
-                textDecoration: 'none',
-                fontSize: '12px',
-                fontWeight: 800
-              }}
-            >
-              متابعة الطلب
-            </a>
-          ) : null}
         </div>
       ) : null}
     </CartContext.Provider>
