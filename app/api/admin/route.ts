@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
+import { getInstallmentSettings } from '@/lib/installment-settings';
 import { getAdminFromRequest, ensureBootstrapAdmin, hashAdminPassword } from '@/lib/admin-auth';
 import { listCategories, sortStoreCategoriesBySourceOrder, type StoreCategory, type StoredProduct } from '@/lib/catalog';
 import { discoverAlBragCategoryProductUrls, discoverAlBragProductUrls, importAlBragProduct } from '@/lib/source-product-importer';
@@ -189,6 +190,10 @@ async function readView(db: Awaited<ReturnType<typeof getDb>>, view: string, req
     }) };
   }
 
+  if (view === 'installments') {
+    return { settings: await getInstallmentSettings(db) };
+  }
+
   if (view === 'admins') {
     await ensureBootstrapAdmin(db);
     const admins = await db.collection('admin_users').find({}).project({ passwordHash: 0, passwordSalt: 0 }).sort({ createdAt: 1 }).toArray();
@@ -256,6 +261,32 @@ function readProductPayload(body: Body) {
 
 async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id: string; email: string; role: string }, action: string, body: Body) {
   const now = new Date();
+
+  if (action === 'save-installment-settings') {
+    if (typeof body.enabled !== 'boolean' || !Array.isArray(body.months) || !Array.isArray(body.downPayments)) {
+      throw new Error('بيانات إعدادات التقسيط غير مكتملة.');
+    }
+    const months = [...new Set(body.months.map(numberValue))]
+      .filter((value) => Number.isInteger(value) && value >= 1 && value <= 120)
+      .sort((a, b) => a - b)
+      .slice(0, 30);
+    const downPayments = [...new Set(body.downPayments.map(numberValue))]
+      .filter((value) => Number.isInteger(value) && value >= 1 && value <= 100000000)
+      .sort((a, b) => a - b)
+      .slice(0, 30);
+    if (body.enabled && (!months.length || !downPayments.length)) {
+      throw new Error('أضف مدة تقسيط واحدة ومبلغ دفعة مقدمة واحدًا على الأقل قبل تفعيل التقسيط.');
+    }
+    if (months.length !== body.months.length || downPayments.length !== body.downPayments.length) {
+      throw new Error('تأكد أن كل مدد التقسيط ومبالغ الدفعة المقدمة أرقام صحيحة وغير مكررة.');
+    }
+    await db.collection('store_settings').updateOne(
+      { _id: 'installment' },
+      { $set: { enabled: body.enabled, months, downPayments, updatedAt: now, updatedByAdminEmail: admin.email } },
+      { upsert: true }
+    );
+    return { message: 'تم حفظ إعدادات التقسيط وتحديث الخيارات المتاحة للعملاء.' };
+  }
 
   if (action === 'create-discount') {
     const discountPercent = numberValue(body.discountPercent);

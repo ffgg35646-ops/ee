@@ -29,6 +29,7 @@ type ReviewRow = AnyRow & { id: string; name?: string; comment?: string; rating?
 type BannerRow = { id: string; imageUrl: string; alt: string };
 type CategoryBannerRow = { id: string; categoryId: string; categoryName: string; imageUrl: string; alt: string; size: 'medium' | 'large' | 'largest' };
 type DiscountRow = AnyRow & { id: string; code: string; discountPercent: number; scope: 'all' | 'products'; productIds?: string[]; active: boolean; createdAt?: string };
+type InstallmentSettingsRow = { enabled: boolean; months: number[]; downPayments: number[] };
 type StorePage = { key: string; title: string; group: string; content: string };
 type StoreData = {
   settings: Record<string, AnyRow>;
@@ -37,13 +38,14 @@ type StoreData = {
   categories: Array<{ id: string; name: string }>;
   categoryBanners: CategoryBannerRow[];
 };
-type ViewKey = 'dashboard' | 'products' | 'categories' | 'orders' | 'discounts' | 'import' | 'store' | 'reviews' | 'admins' | 'security';
+type ViewKey = 'dashboard' | 'products' | 'categories' | 'orders' | 'installments' | 'discounts' | 'import' | 'store' | 'reviews' | 'admins' | 'security';
 
 const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'dashboard', label: 'الرئيسية', icon: '⌂' },
   { id: 'products', label: 'المنتجات', icon: '▦' },
   { id: 'categories', label: 'الأقسام', icon: '▤' },
   { id: 'orders', label: 'طلبات العملاء', icon: '▣' },
+  { id: 'installments', label: 'إعدادات التقسيط', icon: '◷' },
   { id: 'discounts', label: 'الخصومات', icon: '%' },
   { id: 'import', label: 'استيراد المنتجات', icon: '⇩' },
   { id: 'store', label: 'إعدادات المتجر', icon: '⚙' },
@@ -189,6 +191,9 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
   const [discountScope, setDiscountScope] = useState<'all' | 'products'>('all');
   const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [], categories: [], categoryBanners: [] });
+  const [installmentSettings, setInstallmentSettings] = useState<InstallmentSettingsRow>({ enabled: true, months: [3, 6, 10, 12, 24], downPayments: [500, 750, 1000, 1500, 2000] });
+  const [newInstallmentMonths, setNewInstallmentMonths] = useState('');
+  const [newInstallmentDownPayment, setNewInstallmentDownPayment] = useState('');
   const [query, setQuery] = useState('');
   const [productEditor, setProductEditor] = useState<ProductRow | null | false>(false);
   const [categoryEditor, setCategoryEditor] = useState<CategoryRow | null | false>(false);
@@ -234,6 +239,9 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       } else if (target === 'orders') {
         const data = await apiGet<{ orders: OrderRow[] }>('orders');
         setOrders(data.orders || []);
+      } else if (target === 'installments') {
+        const data = await apiGet<{ settings: InstallmentSettingsRow }>('installments');
+        setInstallmentSettings(data.settings);
       } else if (target === 'discounts') {
         const [discountData, productData] = await Promise.all([
           apiGet<{ discounts: DiscountRow[] }>('discounts'),
@@ -557,6 +565,52 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذر حفظ إعدادات المتجر.');
     } finally { setBusy(false); }
+  }
+
+  function normalizeAdminNumber(value: string) {
+    return Number(value.trim()
+      .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+      .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+      .replace(/[٬,\s]/g, ''));
+  }
+
+  function addInstallmentMonth() {
+    const value = normalizeAdminNumber(newInstallmentMonths);
+    if (!Number.isInteger(value) || value < 1 || value > 120) {
+      setError('أدخل عدد شهور صحيحًا من 1 إلى 120.');
+      return;
+    }
+    if (installmentSettings.months.includes(value)) {
+      setError('مدة التقسيط موجودة بالفعل.');
+      return;
+    }
+    setError('');
+    setInstallmentSettings((current) => ({ ...current, months: [...current.months, value].sort((a, b) => a - b) }));
+    setNewInstallmentMonths('');
+  }
+
+  function addInstallmentDownPayment() {
+    const value = normalizeAdminNumber(newInstallmentDownPayment);
+    if (!Number.isInteger(value) || value < 1 || value > 100000000) {
+      setError('أدخل مبلغ دفعة مقدمة صحيحًا.');
+      return;
+    }
+    if (installmentSettings.downPayments.includes(value)) {
+      setError('مبلغ الدفعة المقدمة موجود بالفعل.');
+      return;
+    }
+    setError('');
+    setInstallmentSettings((current) => ({ ...current, downPayments: [...current.downPayments, value].sort((a, b) => a - b) }));
+    setNewInstallmentDownPayment('');
+  }
+
+  async function saveInstallmentSettings() {
+    await runAction({
+      action: 'save-installment-settings',
+      enabled: installmentSettings.enabled,
+      months: installmentSettings.months,
+      downPayments: installmentSettings.downPayments
+    }, 'installments');
   }
 
   async function savePage(event: FormEvent<HTMLFormElement>) {
@@ -1134,6 +1188,76 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                 </div>
                 {!store.categoryBanners.length ? <div className={styles['admin-empty']}>لم تتم إضافة صور بين الأقسام بعد.</div> : null}
               </Panel>
+            </>
+          ) : null}
+
+          {!loading && view === 'installments' ? (
+            <>
+              <Panel title="تفعيل التقسيط" subtitle="عند إيقاف التقسيط سيختفي خيار التقسيط من صفحة العميل، وسيظل الدفع كاش متاحًا.">
+                <label style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={installmentSettings.enabled}
+                    onChange={(event) => setInstallmentSettings((current) => ({ ...current, enabled: event.target.checked }))}
+                    style={{ width: 20, height: 20 }}
+                  />
+                  <strong>{installmentSettings.enabled ? 'التقسيط مفعّل للعملاء' : 'التقسيط متوقف'}</strong>
+                </label>
+              </Panel>
+
+              <Panel title="مدد التقسيط بالشهور" subtitle="أضف عدد الشهور الذي تريده أو احذف أي مدة لم تعد تريد إتاحتها للعملاء.">
+                <div className={styles['admin-section-list']}>
+                  {installmentSettings.months.map((month) => (
+                    <div className={styles['admin-section-row']} key={month}>
+                      <strong>{month} {month === 1 ? 'شهر' : month === 2 ? 'شهران' : month >= 3 && month <= 10 ? 'أشهر' : 'شهرًا'}</strong>
+                      <Button kind="danger" disabled={busy} onClick={() => setInstallmentSettings((current) => ({ ...current, months: current.months.filter((item) => item !== month) }))}>حذف المدة</Button>
+                    </div>
+                  ))}
+                  {!installmentSettings.months.length ? <div className={styles['admin-empty']}>لا توجد مدد تقسيط مضافة.</div> : null}
+                </div>
+                <div className={styles['admin-toolbar']} style={{ marginTop: 16 }}>
+                  <Input
+                    type="number"
+                    min="1"
+                    max="120"
+                    step="1"
+                    value={newInstallmentMonths}
+                    onChange={(event) => setNewInstallmentMonths(event.target.value)}
+                    placeholder="مثال: 18 شهرًا"
+                  />
+                  <Button type="button" disabled={busy || !newInstallmentMonths.trim()} onClick={addInstallmentMonth}>إضافة مدة</Button>
+                </div>
+              </Panel>
+
+              <Panel title="مبالغ الدفعة المقدمة" subtitle="تحكم في المبالغ التي تظهر كاختيارات للعميل عند اختيار التقسيط.">
+                <div className={styles['admin-section-list']}>
+                  {installmentSettings.downPayments.map((amount) => (
+                    <div className={styles['admin-section-row']} key={amount}>
+                      <strong>{money(amount)}</strong>
+                      <Button kind="danger" disabled={busy} onClick={() => setInstallmentSettings((current) => ({ ...current, downPayments: current.downPayments.filter((item) => item !== amount) }))}>حذف المبلغ</Button>
+                    </div>
+                  ))}
+                  {!installmentSettings.downPayments.length ? <div className={styles['admin-empty']}>لا توجد مبالغ دفعة مقدمة مضافة.</div> : null}
+                </div>
+                <div className={styles['admin-toolbar']} style={{ marginTop: 16 }}>
+                  <Input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={newInstallmentDownPayment}
+                    onChange={(event) => setNewInstallmentDownPayment(event.target.value)}
+                    placeholder="مثال: 2500 ر.س"
+                  />
+                  <Button type="button" disabled={busy || !newInstallmentDownPayment.trim()} onClick={addInstallmentDownPayment}>إضافة مبلغ</Button>
+                </div>
+              </Panel>
+
+              <div className={styles['admin-actions']}>
+                <Button onClick={() => void saveInstallmentSettings()} disabled={busy}>
+                  {busy ? 'جارٍ حفظ الإعدادات...' : 'حفظ إعدادات التقسيط'}
+                </Button>
+                <Button kind="secondary" onClick={() => void loadView('installments')} disabled={busy}>إلغاء التعديلات وإعادة التحميل</Button>
+              </div>
             </>
           ) : null}
 

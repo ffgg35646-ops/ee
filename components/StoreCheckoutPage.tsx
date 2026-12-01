@@ -172,8 +172,8 @@ export default function StoreCheckoutPage() {
           ? savedDraft.addressDetails
           : [savedDraft.neighborhood, savedDraft.street, savedDraft.building, savedDraft.notes].filter((part): part is string => typeof part === 'string' && part.trim().length > 0).join('، '),
         installment: savedDraft.installment === 'yes' ? 'yes' : 'no',
-        installmentDownPayment: ['500', '750', '1000', '1500', '2000'].includes(String(savedDraft.installmentDownPayment ?? '')) ? String(savedDraft.installmentDownPayment) : '',
-        installmentMonths: ['3', '6', '10', '12', '24'].includes(String(savedDraft.installmentMonths ?? '')) ? String(savedDraft.installmentMonths) : '',
+        installmentDownPayment: Number.isInteger(Number(savedDraft.installmentDownPayment)) && Number(savedDraft.installmentDownPayment) > 0 ? String(savedDraft.installmentDownPayment) : '',
+        installmentMonths: Number.isInteger(Number(savedDraft.installmentMonths)) && Number(savedDraft.installmentMonths) > 0 && Number(savedDraft.installmentMonths) <= 120 ? String(savedDraft.installmentMonths) : '',
         acceptedPolicies: savedDraft.acceptedPolicies === true
       };
       setForm(restored);

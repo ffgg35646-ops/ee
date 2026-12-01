@@ -52,8 +52,12 @@ type OrderTotals = {
   total: number;
 };
 
-const DOWN_PAYMENT_OPTIONS = [500, 750, 1000, 1500, 2000];
-const MONTH_OPTIONS = [3, 6, 10, 12, 24];
+type InstallmentSettings = {
+  enabled: boolean;
+  months: number[];
+  downPayments: number[];
+};
+
 const DRAFT_KEY = 'erd-algwal-checkout-draft-v1';
 
 function roundMoney(value: number) {
@@ -93,8 +97,11 @@ export default function Cart2CheckoutPage() {
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [pageError, setPageError] = useState('');
   const [method, setMethod] = useState<'cash' | 'installment'>('cash');
-  const [downPayment, setDownPayment] = useState('500');
-  const [months, setMonths] = useState('3');
+  const [downPayment, setDownPayment] = useState('');
+  const [months, setMonths] = useState('');
+  const [installmentSettings, setInstallmentSettings] = useState<InstallmentSettings | null>(null);
+  const [installmentSettingsLoading, setInstallmentSettingsLoading] = useState(true);
+  const [installmentSettingsError, setInstallmentSettingsError] = useState('');
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [totals, setTotals] = useState<OrderTotals>({
     subtotal: 0,
@@ -141,6 +148,50 @@ export default function Cart2CheckoutPage() {
   }, [router]);
 
   useEffect(() => {
+    let active = true;
+    fetch('/api/installments/settings', { cache: 'no-store' })
+      .then(async (response) => {
+        const data = await response.json() as { settings?: InstallmentSettings; error?: string };
+        if (!response.ok || !data.settings) throw new Error(data.error || 'تعذر تحميل إعدادات التقسيط.');
+        const settings = data.settings;
+        return {
+          enabled: settings.enabled === true,
+          months: Array.isArray(settings.months) ? settings.months.map(Number).filter((value) => Number.isInteger(value) && value > 0 && value <= 120) : [],
+          downPayments: Array.isArray(settings.downPayments) ? settings.downPayments.map(Number).filter((value) => Number.isInteger(value) && value > 0) : []
+        };
+      })
+      .then((settings) => {
+        if (active) {
+          setInstallmentSettings(settings);
+          setInstallmentSettingsError('');
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setInstallmentSettings({ enabled: false, months: [], downPayments: [] });
+          setInstallmentSettingsError(error instanceof Error ? error.message : 'تعذر تحميل إعدادات التقسيط.');
+        }
+      })
+      .finally(() => {
+        if (active) setInstallmentSettingsLoading(false);
+      });
+
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!installmentSettings) return;
+    setMonths((current) => installmentSettings.months.includes(Number(current))
+      ? current
+      : String(installmentSettings.months[0] ?? ''));
+    const allowedPayments = installmentSettings.downPayments.filter((amount) => amount < totals.total);
+    setDownPayment((current) => allowedPayments.includes(Number(current))
+      ? current
+      : String(allowedPayments[0] ?? ''));
+    if (!installmentSettings.enabled) setMethod('cash');
+  }, [installmentSettings, totals.total]);
+
+  useEffect(() => {
     if (!draftLoaded || !draft?.items?.length || totals.discountCode) return;
 
     let active = true;
@@ -176,12 +227,15 @@ export default function Cart2CheckoutPage() {
   }, [draftLoaded, draft?.items, totals.discountCode]);
 
   const validDownPayments = useMemo(
-    () => DOWN_PAYMENT_OPTIONS.filter((amount) => amount < totals.total),
-    [totals.total]
+    () => (installmentSettings?.downPayments || []).filter((amount) => amount < totals.total),
+    [installmentSettings, totals.total]
   );
+  const availableMonths = installmentSettings?.months || [];
   const selectedDownPayment = Number(downPayment);
   const selectedMonths = Number(months);
-  const validInstallmentSelection = validDownPayments.includes(selectedDownPayment) && MONTH_OPTIONS.includes(selectedMonths);
+  const validInstallmentSelection = Boolean(installmentSettings?.enabled)
+    && validDownPayments.includes(selectedDownPayment)
+    && availableMonths.includes(selectedMonths);
   const monthlyAmount = validInstallmentSelection
     ? roundMoney(Math.max(0, totals.total - selectedDownPayment) / selectedMonths)
     : 0;
@@ -369,10 +423,17 @@ export default function Cart2CheckoutPage() {
             <button type="button" className={method === 'cash' ? styles.tab + ' ' + styles.tabActive : styles.tab} aria-pressed={method === 'cash'} onClick={() => { setMethod('cash'); setPageError(''); }}>
               <span aria-hidden="true">💵</span><strong>كاش كامل</strong><small>دفع كامل بدون تقسيط</small>
             </button>
-            <button type="button" className={method === 'installment' ? styles.tab + ' ' + styles.tabActive : styles.tab} aria-pressed={method === 'installment'} onClick={() => { setMethod('installment'); setPageError(''); }}>
-              <span aria-hidden="true">🗓️</span><strong>تقسيط</strong><small>قسّم المبلغ على دفعات شهرية</small>
-            </button>
+            {installmentSettings?.enabled ? (
+              <button type="button" className={method === 'installment' ? styles.tab + ' ' + styles.tabActive : styles.tab} aria-pressed={method === 'installment'} onClick={() => { setMethod('installment'); setPageError(''); }}>
+                <span aria-hidden="true">🗓️</span><strong>تقسيط</strong><small>قسّم المبلغ على دفعات شهرية</small>
+              </button>
+            ) : installmentSettingsLoading ? (
+              <button type="button" className={styles.tab} disabled>
+                <span aria-hidden="true">🗓️</span><strong>تقسيط</strong><small>جاري تحميل خيارات التقسيط...</small>
+              </button>
+            ) : null}
           </div>
+          {installmentSettingsError ? <p className={styles.inlineError} role="status">{installmentSettingsError}</p> : null}
 
           {method === 'cash' ? (
             <div className={styles.cashSummary}>
@@ -389,9 +450,9 @@ export default function Cart2CheckoutPage() {
 
               <h2>عدد أشهر التقسيط</h2>
               <div className={styles.optionsGrid}>
-                {MONTH_OPTIONS.map((option) => (
+                {availableMonths.map((option) => (
                   <button key={option} type="button" className={selectedMonths === option ? styles.option + ' ' + styles.optionActive : styles.option} aria-pressed={selectedMonths === option} onClick={() => setMonths(String(option))}>
-                    {option}<small>{option === 12 ? 'شهرًا' : 'أشهر'}</small>
+                    {option}<small>{option === 1 ? 'شهر' : option === 2 ? 'شهران' : option >= 3 && option <= 10 ? 'أشهر' : 'شهرًا'}</small>
                   </button>
                 ))}
               </div>
@@ -404,6 +465,7 @@ export default function Cart2CheckoutPage() {
                   </button>
                 ))}
               </div>
+              {!availableMonths.length ? <p className={styles.inlineError}>لا توجد مدد تقسيط متاحة حاليًا.</p> : null}
               {!validDownPayments.length ? <p className={styles.inlineError}>لا توجد دفعة مقدمة متاحة لهذا الإجمالي.</p> : null}
 
               <div className={styles.installmentSummary}>
@@ -459,7 +521,7 @@ export default function Cart2CheckoutPage() {
             </div>
           ) : null}
 
-          <button type="button" className={styles.submitButton} onClick={continueToPayment} disabled={submitting || totals.total <= 0 || (method === 'installment' && !validInstallmentSelection)}>
+          <button type="button" className={styles.submitButton} onClick={continueToPayment} disabled={submitting || totals.total <= 0 || installmentSettingsLoading || (method === 'installment' && !validInstallmentSelection)}>
             <span>{submitting ? 'جارٍ حفظ الاختيار...' : 'إتمام الطلب'}</span><span aria-hidden="true">←</span>
           </button>
           <Link href="/cart" className={styles.backLink}>العودة إلى بيانات الطلب</Link>
