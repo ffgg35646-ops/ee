@@ -76,6 +76,7 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
       const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=ar`);
       const data = await response.json() as GeoResult;
       if (!response.ok || !data.display_name) throw new Error('تعذر قراءة تفاصيل العنوان لهذا الموقع.');
+      if (data.address?.country_code !== 'sa') throw new Error('النقطة المحددة خارج حدود المملكة العربية السعودية.');
       setAddress(data.display_name);
       setCity(cityFromAddress(data.address));
     } catch (error) {
