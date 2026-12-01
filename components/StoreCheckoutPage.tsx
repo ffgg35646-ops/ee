@@ -429,7 +429,7 @@ export default function StoreCheckoutPage() {
         ...(typeof result.subtotal === 'number' ? { subtotal: result.subtotal } : {}),
         ...(typeof result.discountAmount === 'number' ? { discountAmount: result.discountAmount } : {}),
       }));
-      router.push('/checkout/payment');
+      router.push('/cart2');
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'تعذر تجهيز تأكيد رقم الهاتف. حاول مرة أخرى.');
     } finally {
