@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useCart, type StoreCategory } from '@/components/CartProvider';
 import { formatPrice, type Product } from '@/lib/products';
@@ -612,6 +613,7 @@ function AutoProductSlider({ categoryName, products }: { categoryName: string; p
 }
 
 function StripProductCard({ product }: { product: Product }) {
+  const router = useRouter();
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
   const availableProductColors = Array.from(new Set((product.colors || [])
@@ -619,9 +621,10 @@ function StripProductCard({ product }: { product: Product }) {
     .map(normalizeProductColorName)));
 
   function handleAdd() {
-    addToCart(product.id);
+    const addedToCart = addToCart(product.id);
+    if (!addedToCart) return;
     setAdded(true);
-    window.setTimeout(() => setAdded(false), 1200);
+    router.push('/checkout');
   }
 
   return (
