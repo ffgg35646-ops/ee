@@ -190,7 +190,7 @@ export default function Cart2CheckoutPage() {
     [totals.total, selectedDownPayment, selectedMonths, validInstallmentSelection]
   );
   const displayedCoupon = availableDiscount?.code || totals.discountCode;
-  const couponAlreadyApplied = Boolean(availableDiscount && availableDiscount.code === totals.discountCode);
+  const couponAlreadyApplied = Boolean(totals.discountCode && (!availableDiscount || availableDiscount.code === totals.discountCode));
   const canApplyDiscount = Boolean(availableDiscount && !couponAlreadyApplied && !discountApplying);
 
   async function applyAdminDiscount() {
@@ -438,7 +438,7 @@ export default function Cart2CheckoutPage() {
             <div className={styles.couponRow}>
               <input value={displayedCoupon} readOnly placeholder={discountLoading ? 'جاري التحقق من أكواد الإدارة...' : 'لا يوجد كود خصم متاح للسلة'} aria-label="كود الخصم المتاح من الإدارة" dir="ltr" />
               <button type="button" onClick={applyAdminDiscount} disabled={!canApplyDiscount || discountLoading}>
-                {discountApplying ? 'جارٍ التطبيق...' : couponAlreadyApplied ? 'تم التطبيق' : totals.discountCode ? 'تطبيق الكود المتاح' : 'تطبيق'}
+                {discountApplying ? 'جارٍ التطبيق...' : couponAlreadyApplied ? 'تم التطبيق' : totals.discountCode ? 'استبدال الكود' : 'تطبيق'}
               </button>
             </div>
             {totals.discountCode ? <p className={styles.successMessage}>الكود المطبق: <b dir="ltr">{totals.discountCode}</b> — خصم {totals.discountPercent}٪</p> : null}
