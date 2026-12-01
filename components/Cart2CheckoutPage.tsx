@@ -335,12 +335,12 @@ export default function Cart2CheckoutPage() {
   }
 
   if (!draftLoaded) {
-    return <main className={styles.pageShell}><div className={styles.loading}>جاري تجهيز بيانات الطلب...</div></main>;
+    return <main className={styles.pageShell + " cart2-page"}><div className={styles.loading}>جاري تجهيز بيانات الطلب...</div></main>;
   }
 
   if (pageError && !draft) {
     return (
-      <main className={styles.pageShell}>
+      <main className={styles.pageShell + " cart2-page"}>
         <section className={styles.card}>
           <h1>تعذر فتح طريقة الدفع</h1>
           <p>{pageError}</p>
@@ -353,7 +353,7 @@ export default function Cart2CheckoutPage() {
   if (!draft) return null;
 
   return (
-    <main className={styles.pageShell}>
+    <main className={styles.pageShell + " cart2-page"}>
       <div className={styles.wrap}>
         <div className={styles.breadcrumbs}>
           <Link href="/">الرئيسية</Link><span>/</span><Link href="/cart">السلة وبيانات الطلب</Link><span>/</span><strong>طريقة الدفع</strong>
