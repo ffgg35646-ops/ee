@@ -28,6 +28,11 @@ export type StoreOrder = Document & {
   };
   items: OrderItem[];
   total: number;
+  subtotal?: number;
+  discountId?: string;
+  discountCode?: string;
+  discountPercent?: number;
+  discountAmount?: number;
   currency: 'SAR';
   status: OrderStatus;
   paymentStatus: 'pending' | 'paid' | 'not_recorded' | 'failed';
@@ -81,6 +86,14 @@ export function formatOrderForAdmin(order: Record<string, unknown>) {
     ].join('\n');
   }).join('\n') || 'لا توجد منتجات مسجلة';
   const total = Number(order.total || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const discountAmount = Number(order.discountAmount || 0);
+  const subtotal = Number(order.subtotal ?? order.total ?? 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const discountText = discountAmount > 0
+    ? [
+        `المجموع قبل الخصم: ${subtotal} ر.س`,
+        `الخصم${order.discountCode ? ' (' + String(order.discountCode) + ')' : ''}${order.discountPercent ? ' — ' + String(order.discountPercent) + '%' : ''}: -${discountAmount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ر.س`
+      ]
+    : [];
   const paymentMethod = order.paymentMethod === 'mada' ? 'مدى' : order.paymentMethod === 'visa' ? 'Visa' : 'لم يتم الاختيار';
   const paymentStatus = order.paymentStatus === 'paid'
     ? 'مدفوع'
@@ -125,7 +138,8 @@ export function formatOrderForAdmin(order: Record<string, unknown>) {
     itemText,
     '━━━━━━━━━━━━━━━━',
     '💰 ملخص الحساب',
-    `الإجمالي: ${total} ر.س`,
+    ...discountText,
+    `الإجمالي بعد الخصم: ${total} ر.س`,
     `التقسيط: ${installmentText}`,
     '━━━━━━━━━━━━━━━━',
     '💳 بيانات الدفع',
