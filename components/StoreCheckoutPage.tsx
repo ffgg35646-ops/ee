@@ -4,6 +4,7 @@ import Link from 'next/link';
 import styles from '@/app/checkout/checkout.module.css';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import SaudiAddressPicker from './SaudiAddressPicker';
 import { parseCartItemKey, useCart } from '@/components/CartProvider';
 import { formatPrice, getProductPrice } from '@/lib/products';
 import { CUSTOMER_EMAIL_STORAGE_KEY, getCustomerNotificationKey } from '@/lib/customer-notifications-client';
@@ -82,6 +83,10 @@ export default function StoreCheckoutPage() {
   const [policyLoading, setPolicyLoading] = useState(true);
   const [policyOpen, setPolicyOpen] = useState(false);
   const [policyLoadError, setPolicyLoadError] = useState('');
+  const [addressOptionsOpen, setAddressOptionsOpen] = useState(false);
+  const [addressMapOpen, setAddressMapOpen] = useState(false);
+  const [addressLookupLoading, setAddressLookupLoading] = useState(false);
+  const [addressLookupError, setAddressLookupError] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -364,9 +369,15 @@ export default function StoreCheckoutPage() {
                     required
                   />
                 </label>
-                <label className="checkout-field checkout-field-full">
+                <div className="checkout-field checkout-field-full checkout-address-picker-field">
+                  <div className="checkout-address-label-row">
+                    <span>العنوان</span>
+                    <button type="button" className="checkout-location-trigger" aria-label="تحديد موقع العنوان" onClick={() => { setAddressOptionsOpen(true); setAddressLookupError(''); }}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    </button>
+                  </div>
                   <input name="addressDetails" value={form.addressDetails} onChange={(event) => setField('addressDetails', event.target.value)} placeholder="تفاصيل العنوان (الحي، الشارع، رقم المبنى)" autoComplete="street-address" required />
-                </label>
+                </div>
               </div>
             </section>
 
@@ -387,6 +398,44 @@ export default function StoreCheckoutPage() {
               </div>
             </section>
 
+            {addressOptionsOpen ? (
+              <div className="checkout-location-backdrop" role="presentation" onClick={() => setAddressOptionsOpen(false)}>
+                <section className="checkout-location-options" role="dialog" aria-modal="true" aria-labelledby="checkout-location-title" onClick={(event) => event.stopPropagation()}>
+                  <button type="button" className="checkout-location-close" aria-label="إغلاق" onClick={() => setAddressOptionsOpen(false)}>×</button>
+                  <h3 id="checkout-location-title">تحديد عنوان التوصيل</h3>
+                  <button type="button" className="checkout-location-option" disabled={addressLookupLoading} onClick={() => {
+                    if (!navigator.geolocation) { setAddressLookupError('المتصفح لا يدعم تحديد الموقع.'); return; }
+                    setAddressLookupLoading(true); setAddressLookupError('');
+                    navigator.geolocation.getCurrentPosition(async (position) => {
+                      const { latitude, longitude } = position.coords;
+                      if (latitude < 16 || latitude > 33 || longitude < 34 || longitude > 56) {
+                        setAddressLookupError('يجب تحديد موقع داخل المملكة العربية السعودية.');
+                        setAddressLookupLoading(false); return;
+                      }
+                      try {
+                        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=ar`);
+                        const data = await response.json();
+                        if (!response.ok || !data.display_name) throw new Error();
+                        const parts = data.address || {};
+                        setField('addressDetails', data.display_name);
+                        setField('city', parts.city || parts.town || parts.village || parts.state_district || parts.state || '');
+                        setAddressOptionsOpen(false);
+                      } catch { setAddressLookupError('تعذر قراءة العنوان من الموقع الحالي.'); }
+                      finally { setAddressLookupLoading(false); }
+                    }, () => { setAddressLookupLoading(false); setAddressLookupError('اسمح للمتصفح بالوصول إلى موقعك ثم حاول مرة أخرى.'); }, { enableHighAccuracy: true, timeout: 15000 });
+                  }}>
+                    <span className="checkout-location-option-icon">⌖</span><span><strong>موقعي الحالي</strong><small>{addressLookupLoading ? 'جارٍ تحديد موقعك...' : 'استخدم GPS لتحديد عنوانك تلقائيًا'}</small></span>
+                  </button>
+                  <button type="button" className="checkout-location-option" onClick={() => { setAddressOptionsOpen(false); setAddressMapOpen(true); }}>
+                    <span className="checkout-location-option-icon">⌖</span><span><strong>تحديد على الخريطة</strong><small>ابحث عن المكان أو اضغط على الخريطة</small></span>
+                  </button>
+                  {addressLookupError ? <p className="checkout-location-error" role="alert">{addressLookupError}</p> : null}
+                </section>
+              </div>
+            ) : null}
+            {addressMapOpen ? (
+              <SaudiAddressPicker initialAddress={form.addressDetails} onClose={() => setAddressMapOpen(false)} onSave={(address, city) => { setField('addressDetails', address); if (city) setField('city', city); setAddressMapOpen(false); }} />
+            ) : null}
             {formError ? <div className="checkout-alert checkout-alert-error" role="alert"><span>!</span>{formError}</div> : null}
             <div className="checkout-form-actions">
               <Link href="/#categories" className="outline-button">تابع التسوق</Link>
