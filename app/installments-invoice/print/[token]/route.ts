@@ -117,6 +117,10 @@ export async function GET(
 
     const orderNumber = order.orderNumber || '#' + order._id.toString().slice(-6);
     const total = Math.max(0, Number(order.total) || 0);
+    const subtotal = Math.max(0, Number(order.subtotal ?? total) || 0);
+    const discountAmount = Math.max(0, Number(order.discountAmount) || 0);
+    const discountPercent = Math.max(0, Number(order.discountPercent) || 0);
+    const discountCode = typeof order.discountCode === 'string' ? order.discountCode : '';
     const totalCents = Math.round(total * 100);
     const downPayment = Math.min(total, Math.max(0, Number(order.installmentDownPayment) || 0));
     const downPaymentCents = Math.round(downPayment * 100);
@@ -256,7 +260,11 @@ export async function GET(
       '<table><thead><tr><th style="width:6%">#</th><th>اسم الجهاز</th><th style="width:18%">السعر</th><th style="width:10%">الكمية</th><th style="width:19%">الإجمالي</th></tr></thead><tbody>' +
         (productRows || '<tr><td colspan="5">لا توجد منتجات مسجلة</td></tr>') +
       '</tbody></table>',
-      '<table class="tot"><tbody><tr><td>الإجمالي</td><td class="val">' + money(total) + ' ر.س</td></tr>' +
+      '<table class="tot"><tbody>' +
+      (discountAmount > 0
+        ? '<tr><td>المجموع قبل الخصم</td><td class="val">' + money(subtotal) + ' ر.س</td></tr><tr><td>الخصم ' + (discountPercent ? '(' + discountPercent + '%)' : '') + (discountCode ? ' — ' + escapeHtml(discountCode) : '') + '</td><td class="val">-' + money(discountAmount) + ' ر.س</td></tr>'
+        : '') +
+      '<tr><td>الإجمالي بعد الخصم</td><td class="val">' + money(total) + ' ر.س</td></tr>' +
       '<tr><td>الدفعة المقدمة</td><td class="val">' + money(downPayment) + ' ر.س</td></tr></tbody></table>',
       '<section class="info">',
       '<div class="terms">يتم اعتماد الطلب وتجهيزه للشحن بعد تأكيد الدفعة المقدمة<br>التوصيل حسب سياسة المتجر ومنطقة العميل<br>يبدأ تجهيز الطلب بعد تأكيد الدفعة المقدمة</div>',
