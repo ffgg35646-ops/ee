@@ -5,6 +5,7 @@ import { getDb } from '@/lib/mongodb';
 import { ensureDefaultProducts, findStoredProduct, getStoredProductStorage } from '@/lib/catalog';
 import { makeOrderNumber, type StoreOrder } from '@/lib/orders';
 import { ensureTelegramIndexes } from '@/lib/telegram';
+import { findActiveDiscountByCode, type DiscountLine } from '@/lib/discounts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -27,6 +28,7 @@ type CheckoutBody = {
   installmentMonths?: number;
   acceptedPolicies?: boolean;
   warrantyPolicyUpdatedAt?: string;
+  discountCode?: string;
   customerNotificationKey?: string;
   items?: Array<{ productId?: string; quantity?: number; color?: string; storage?: string }>;
 };
@@ -184,6 +186,8 @@ export async function POST(request: NextRequest) {
         orderId: previous._id.toHexString(),
         orderNumber: previous.orderNumber,
         total: Number(previous.total || 0),
+        subtotal: Number(previous.subtotal ?? previous.total ?? 0),
+        discountAmount: Number(previous.discountAmount || 0),
         currency: previous.currency || 'SAR',
         notificationSent,
         duplicate: true
@@ -191,6 +195,8 @@ export async function POST(request: NextRequest) {
     }
 
     const orderItems: StoreOrder['items'] = [];
+    const discountLines: DiscountLine[] = [];
+    const discountCode = text(body.discountCode, 64).toUpperCase();
     for (const line of body.items) {
       const productId = text(line?.productId, 100);
       const quantity = Number(line?.quantity);
@@ -217,6 +223,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ ok: false, error: 'أحد المنتجات لم يعد متاحًا. حدّث الصفحة وحاول مرة أخرى.' }, { status: 400 });
       }
 
+      discountLines.push({ productId, lineTotal: Number(unitPrice) * quantity });
+
       const existing = orderItems.find((item) =>
         item.name === stored.name &&
         item.unitPrice === unitPrice &&
@@ -233,10 +241,18 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const total = orderItems.reduce((sum, item) => sum + Number(item.unitPrice || 0) * item.quantity, 0);
-    if (!Number.isFinite(total) || total <= 0) {
+    const subtotal = orderItems.reduce((sum, item) => sum + Number(item.unitPrice || 0) * item.quantity, 0);
+    if (!Number.isFinite(subtotal) || subtotal <= 0) {
       return NextResponse.json({ ok: false, error: 'تعذر حساب إجمالي الطلب.' }, { status: 400 });
     }
+    const discountQuote = discountCode
+      ? await findActiveDiscountByCode(db, discountCode, discountLines)
+      : null;
+    if (discountCode && !discountQuote) {
+      return NextResponse.json({ ok: false, error: 'كود الخصم لم يعد متاحًا أو لا ينطبق على منتجات السلة. حدّث الصفحة وحاول مرة أخرى.' }, { status: 409 });
+    }
+    const discountAmount = discountQuote?.discountAmount || 0;
+    const total = discountQuote?.total ?? subtotal;
 
     const now = new Date();
     const _id = new ObjectId();
@@ -277,6 +293,13 @@ export async function POST(request: NextRequest) {
         address: [city, addressDetails].filter(Boolean).join('، ')
       },
       items: orderItems,
+      subtotal,
+      ...(discountQuote ? {
+        discountId: discountQuote.id,
+        discountCode: discountQuote.code,
+        discountPercent: discountQuote.discountPercent,
+        discountAmount
+      } : {}),
       total,
       currency: 'SAR',
       status: 'new',
@@ -307,6 +330,10 @@ export async function POST(request: NextRequest) {
       orderId: _id.toHexString(),
       orderNumber: order.orderNumber,
       total: order.total,
+      subtotal: order.subtotal,
+      discountAmount: order.discountAmount || 0,
+      discountCode: order.discountCode || '',
+      discountPercent: order.discountPercent || 0,
       currency: order.currency,
       notificationSent,
       message: 'تم حفظ الطلب بنجاح.'
