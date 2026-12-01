@@ -18,6 +18,24 @@ type GeoResult = {
 const SAUDI_BOUNDS = [[16, 34], [33, 56]];
 const RIYADH: [number, number] = [24.7136, 46.6753];
 
+const SAUDI_CITIES = [
+  { name: 'الرياض', coords: [24.7136, 46.6753], info: 'عاصمة المملكة وأكبر مراكزها الإدارية والاقتصادية' },
+  { name: 'جدة', coords: [21.4858, 39.1925], info: 'مدينة ساحلية رئيسية على البحر الأحمر وبوابة الحرمين' },
+  { name: 'مكة المكرمة', coords: [21.3891, 39.8579], info: 'تضم المسجد الحرام والكعبة المشرفة' },
+  { name: 'المدينة المنورة', coords: [24.5247, 39.5692], info: 'تضم المسجد النبوي' },
+  { name: 'الدمام', coords: [26.4207, 50.0888], info: 'مركز رئيسي في المنطقة الشرقية على الخليج العربي' },
+  { name: 'الخبر', coords: [26.2172, 50.1971], info: 'مدينة ساحلية في المنطقة الشرقية' },
+  { name: 'الظهران', coords: [26.2361, 50.0393], info: 'مدينة بالمنطقة الشرقية تضم مراكز جامعية وصناعية' },
+  { name: 'الطائف', coords: [21.2703, 40.4158], info: 'مدينة مرتفعة غرب المملكة تشتهر بأجوائها المعتدلة' },
+  { name: 'تبوك', coords: [28.3838, 36.5550], info: 'مدينة رئيسية في شمال غرب المملكة' },
+  { name: 'بريدة', coords: [26.3592, 43.9818], info: 'مدينة رئيسية في منطقة القصيم' },
+  { name: 'حائل', coords: [27.5114, 41.7208], info: 'مدينة رئيسية في شمال المملكة' },
+  { name: 'أبها', coords: [18.2164, 42.5053], info: 'مدينة رئيسية في منطقة عسير جنوب غرب المملكة' },
+  { name: 'جازان', coords: [16.8892, 42.5511], info: 'مدينة ساحلية في جنوب غرب المملكة' },
+  { name: 'نجران', coords: [17.5650, 44.2289], info: 'مدينة رئيسية في جنوب المملكة' },
+];
+
+
 function cityFromAddress(address?: Record<string, string>) {
   if (!address) return '';
   return address.city || address.town || address.village || address.municipality || address.state_district || address.state || '';
@@ -127,8 +145,27 @@ export default function SaudiAddressPicker({ initialAddress, onClose, onSave }: 
       });
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap'
+        attribution: '&copy; OpenStreetMap',
+        keepBuffer: 5,
+        updateWhenIdle: false,
+        updateWhenZooming: false,
+        crossOrigin: true
       }).addTo(map);
+
+      // Permanent city pins are lightweight and remain visible while the user pans.
+      const cityIcon = (name: string) => L.divIcon({
+        className: 'saudi-city-marker',
+        html: '<span class="saudi-city-pin"><i></i><b>' + name + '</b></span>',
+        iconSize: [name.length * 9 + 24, 34],
+        iconAnchor: [Math.max(18, (name.length * 9 + 24) / 2), 30]
+      });
+      SAUDI_CITIES.forEach((city) => {
+        const marker = L.marker(city.coords, { icon: cityIcon(city.name), keyboard: true }).addTo(map);
+        marker.bindPopup('<div dir="rtl" class="saudi-city-popup"><strong>' + city.name + '</strong><p>' + city.info + '</p><small>اضغط على الخريطة بجوار العلامة لتحديد عنوانك بدقة</small></div>');
+        marker.on('click', () => {
+          map.setView(city.coords, Math.max(map.getZoom(), 9), { animate: true, duration: 0.35 });
+        });
+      });
       map.on('click', (event: any) => moveMarker(event.latlng.lat, event.latlng.lng));
       mapRef.current = map;
       setMapReady(true);
