@@ -413,6 +413,12 @@ export default function StoreCheckoutPage() {
         message?: string;
       };
       if (!response.ok || !result.ok || !result.orderId) {
+        if (response.status === 409 && appliedDiscount) {
+          setAvailableDiscount(null);
+          setAppliedDiscount(null);
+          setDiscountMessage('');
+          setDiscountError(result.error || 'كود الخصم لم يعد متاحًا.');
+        }
         throw new Error(result.error || 'تعذر إرسال الطلب للإدارة. حاول مرة أخرى.');
       }
       window.sessionStorage.setItem('erd-algwal-checkout-draft-v1', JSON.stringify({
