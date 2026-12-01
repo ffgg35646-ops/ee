@@ -135,6 +135,18 @@ async function readView(db: Awaited<ReturnType<typeof getDb>>, view: string, req
     }) };
   }
 
+  if (view === 'discounts') {
+    const discounts = await db.collection('store_discounts')
+      .find({})
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(100)
+      .toArray();
+    return { discounts: discounts.map((discount) => {
+      const { _id, ...rest } = discount;
+      return { ...rest, id: _id.toString() };
+    }) };
+  }
+
   if (view === 'import') {
     return { job: await getCatalogImportJob(db) };
   }
@@ -244,6 +256,58 @@ function readProductPayload(body: Body) {
 
 async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id: string; email: string; role: string }, action: string, body: Body) {
   const now = new Date();
+
+  if (action === 'create-discount') {
+    const discountPercent = numberValue(body.discountPercent);
+    const scope = textValue(body.scope, 20);
+    const productIds = stringList(body.productIds, 100, 40);
+    if (!Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 99) {
+      throw new Error('نسبة الخصم يجب أن تكون رقمًا صحيحًا من 1 إلى 99.');
+    }
+    if (scope !== 'all' && scope !== 'products') throw new Error('اختر نطاق تطبيق الخصم.');
+    if (scope === 'products') {
+      if (!productIds.length || productIds.some((id) => !ObjectId.isValid(id))) {
+        throw new Error('اختر منتجًا واحدًا على الأقل لتطبيق الخصم.');
+      }
+      const validProducts = await db.collection('products').countDocuments({
+        _id: { $in: productIds.map((id) => new ObjectId(id)) },
+        deleted: { $ne: true }
+      });
+      if (validProducts !== productIds.length) throw new Error('أحد المنتجات المحددة غير متاح أو تم حذفه.');
+    }
+    let code = '';
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const candidate = 'EARTH-' + randomBytes(4).toString('hex').toUpperCase();
+      if (!(await db.collection('store_discounts').findOne({ code: candidate }, { projection: { _id: 1 } }))) {
+        code = candidate;
+        break;
+      }
+    }
+    if (!code) throw new Error('تعذر إنشاء كود خصم فريد. حاول مرة أخرى.');
+    await db.collection('store_discounts').insertOne({
+      _id: new ObjectId(),
+      code,
+      discountPercent,
+      scope,
+      productIds: scope === 'products' ? productIds : [],
+      active: true,
+      createdAt: now,
+      updatedAt: now,
+      createdByAdminEmail: admin.email
+    });
+    return { message: 'تم إنشاء الخصم وتفعيله. كود الخصم: ' + code, code };
+  }
+
+  if (action === 'toggle-discount') {
+    const id = textValue(body.id, 40);
+    if (!ObjectId.isValid(id) || typeof body.active !== 'boolean') throw new Error('بيانات الخصم غير صحيحة.');
+    const result = await db.collection('store_discounts').updateOne(
+      { _id: new ObjectId(id) },
+      { $set: { active: body.active, updatedAt: now, updatedByAdminEmail: admin.email } }
+    );
+    if (!result.matchedCount) throw new Error('كود الخصم غير موجود.');
+    return { message: body.active ? 'تم تفعيل كود الخصم.' : 'تم إيقاف كود الخصم.' };
+  }
 
   if (action === 'save-product') {
     const fields = readProductPayload(body);
