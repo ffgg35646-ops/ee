@@ -210,6 +210,7 @@ export default function StoreCheckoutPage() {
         if (!active) return;
         setAvailableDiscount(quote);
         setAppliedDiscount((current) => current && quote && current.code === quote.code ? quote : null);
+        setDiscountError('');
         if (!quote) setDiscountMessage('');
       })
       .catch(() => {
@@ -276,6 +277,10 @@ export default function StoreCheckoutPage() {
     if (isSubmitting) return;
     setFormError('');
 
+    if (discountApplying) {
+      setFormError('انتظر تفعيل الخصم ثم أكمل الطلب.');
+      return;
+    }
     if (!cartLines.length) {
       setFormError('سلة المشتريات فارغة. أضف المنتجات أولًا ثم ارجع لإتمام البيانات.');
       return;
