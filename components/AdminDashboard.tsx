@@ -15,6 +15,7 @@ type ProductRow = AnyRow & {
 type CategoryRow = AnyRow & { id: string; name: string; description?: string; productCount?: number; displayOrder?: number };
 type OrderRow = AnyRow & {
   id: string; orderNumber?: string; status: string; total: number;
+  subtotal?: number; discountAmount?: number; discountCode?: string; discountPercent?: number;
   customer?: { name?: string; phone?: string; email?: string; address?: string };
   items?: Array<{ name?: string; quantity?: number; color?: string; storage?: string }>;
   customerNotificationKey?: string; cancellationReason?: string;
@@ -915,6 +916,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                       <span>العميل: <strong>{order.customer?.name || '—'}</strong></span>
                       <span>الهاتف: {order.customer?.phone || '—'}</span>
                       <span>الإجمالي: <strong>{money(order.total)}</strong></span>
+                      {Number(order.discountAmount || 0) > 0 ? <span>قبل الخصم: {money(order.subtotal ?? order.total)} · خصم {order.discountPercent || 0}% ({order.discountCode || '—'})</span> : null}
                       <span>التاريخ: {formatDate(order.createdAt)}</span>
                       <span>طريقة الدفع: {String(order.paymentMethod || '—')}</span>
                       <span>حالة الدفع: {String(order.paymentStatus || '—')}</span>
