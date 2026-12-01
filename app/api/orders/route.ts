@@ -232,6 +232,7 @@ export async function POST(request: NextRequest) {
       discountLines.push({ productId, lineTotal: Number(unitPrice) * quantity });
 
       const existing = orderItems.find((item) =>
+        item.productId === productId &&
         item.name === stored.name &&
         item.unitPrice === unitPrice &&
         (item.color || '') === selectedColor &&
@@ -239,6 +240,7 @@ export async function POST(request: NextRequest) {
       );
       if (existing) existing.quantity += quantity;
       else orderItems.push({
+        productId,
         name: stored.name,
         quantity,
         unitPrice: Number(unitPrice),
