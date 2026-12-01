@@ -423,7 +423,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
 
   async function submitDiscount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const productIds = form.getAll('productIds').map((value) => String(value)).filter(Boolean);
     const created = await runAction({
       action: 'create-discount',
@@ -432,7 +433,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       productIds
     }, 'discounts');
     if (created) {
-      event.currentTarget.reset();
+      formElement.reset();
       setDiscountScope('all');
     }
   }
