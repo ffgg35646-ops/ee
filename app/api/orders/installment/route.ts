@@ -59,20 +59,31 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: 'لا يمكن تغيير التقسيط بعد بدء معالجة الدفع.' }, { status: 409 });
     }
 
+    const installmentInvoiceToken = installment === 'yes'
+      ? (order.installmentInvoiceToken || randomBytes(24).toString('hex'))
+      : '';
+    const installmentContractToken = installment === 'yes'
+      ? (order.installmentContractToken || randomBytes(24).toString('hex'))
+      : '';
+
     await orders.updateOne(filter, {
       $set: {
-        installment,
+        installment: installment === 'yes',
         installmentDownPayment: installment === 'yes' ? downPayment : null,
         installmentMonths: installment === 'yes' ? months : null,
         ...(installment === 'yes' ? {
-          installmentInvoiceToken: order.installmentInvoiceToken || randomBytes(24).toString('hex'),
-          installmentContractToken: order.installmentContractToken || randomBytes(24).toString('hex')
+          installmentInvoiceToken,
+          installmentContractToken
         } : {}),
         updatedAt: new Date()
       }
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({
+      ok: true,
+      installmentInvoiceToken,
+      installmentContractToken
+    });
   } catch (error) {
     console.error('Saving order installment selection failed:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json({ ok: false, error: 'تعذر حفظ اختيار التقسيط حاليًا.' }, { status: 500 });
