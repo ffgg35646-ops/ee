@@ -472,7 +472,7 @@ if (!draft || !draft.fullName || !draft.acceptedPolicies) {
       <main className={styles.checkoutShell + ' ' + styles.paymentPageShell + ' payment-design-page'}>
         <div className={styles.paymentTopBand}>
           <section className={styles.paymentCard}>
-            <div className={styles.paymentStep}><i>2</i><span>طريقة الدفع</span><hr /></div>
+            <div className={styles.paymentStep}><span>طريقة الدفع</span><hr /></div>
             <h1 className={styles.paymentEmptyTitle}>أكمل بيانات الطلب أولًا</h1>
             <p className={styles.paymentEmptyText}>نحتاج بيانات التوصيل ومحتويات السلة قبل الانتقال إلى اختيار طريقة الدفع.</p>
             <Link href="/checkout/store" className={styles.paymentBackLink}>العودة لبيانات التوصيل ←</Link>
@@ -487,7 +487,7 @@ if (!draft || !draft.fullName || !draft.acceptedPolicies) {
       <main className={styles.checkoutShell + ' ' + styles.paymentPageShell + ' payment-design-page'}>
         <div className={styles.paymentTopBand}>
           <section className={styles.paymentCard}>
-            <div className={styles.paymentStep}><i>2</i><span>طريقة الدفع</span><hr /></div>
+            <div className={styles.paymentStep}><span>طريقة الدفع</span><hr /></div>
             <h1 className={styles.paymentEmptyTitle}>تعذر التحقق من المبلغ المستحق</h1>
             <p className={styles.paymentEmptyText}>{totalError || 'لم نتمكن من قراءة إجمالي الطلب المسجل.'}</p>
             <button type="button" className={styles.paymentSubmit} onClick={() => setVerificationAttempt((current) => current + 1)}>إعادة التحقق من المبلغ</button>
@@ -503,9 +503,14 @@ if (!draft || !draft.fullName || !draft.acceptedPolicies) {
       <div className={styles.paymentTopBand}>
         <section className={styles.paymentCard} aria-label="اختيار طريقة الدفع وإكمال الطلب">
           <div className={styles.paymentStep}>
-            <i>2</i>
             <span>طريقة الدفع</span>
             <hr />
+          </div>
+
+          <div className={styles.paymentBrandCard} aria-label="وسائل الدفع المتاحة">
+            <img src="/1.png" alt="Visa" />
+            <img src="/2.png" alt="Mastercard" />
+            <img src="/3.png" alt="مدى Mada" />
           </div>
 
           <div className={styles.paymentMethods} role="group" aria-label="اختيار طريقة الدفع">
