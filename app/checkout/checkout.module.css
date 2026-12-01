@@ -2911,3 +2911,37 @@
     height: 52px;
   }
 }
+
+
+/* Requested payment-only styling: shorter sky-blue amount and completion actions. */
+.paymentAmount {
+  box-sizing: border-box;
+  min-height: 58px;
+  padding: 12px 18px;
+  background: #35b9e8;
+  color: #073b59;
+}
+.paymentAmount strong {
+  color: #073b59;
+  font-size: 28px;
+}
+.paymentSubmit {
+  height: 52px;
+  min-height: 52px;
+  margin-top: 10px !important;
+  border: 0;
+  border-radius: 14px;
+  background: #35b9e8;
+  color: #073b59;
+  font-size: 17px;
+  box-shadow: 0 5px 14px rgba(53,185,232,.22);
+}
+.paymentSubmit:hover {
+  background: #20a9dc;
+  box-shadow: 0 7px 16px rgba(32,169,220,.26);
+}
+.paymentSubmit:disabled {
+  background: #35b9e8;
+  color: #073b59;
+  opacity: .65;
+}
