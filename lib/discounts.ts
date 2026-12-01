@@ -1,0 +1,81 @@
+import type { Db } from 'mongodb';
+import type { ObjectId } from 'mongodb';
+
+export type DiscountLine = {
+  productId: string;
+  lineTotal: number;
+};
+
+type StoredDiscount = {
+  _id: ObjectId;
+  code: string;
+  discountPercent: number;
+  scope: 'all' | 'products';
+  productIds?: string[];
+  active: boolean;
+  createdAt?: Date;
+};
+
+export type DiscountQuote = {
+  id: string;
+  code: string;
+  discountPercent: number;
+  scope: 'all' | 'products';
+  subtotal: number;
+  eligibleSubtotal: number;
+  discountAmount: number;
+  total: number;
+};
+
+function roundMoney(value: number) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function quoteForDiscount(discount: StoredDiscount, lines: DiscountLine[]): DiscountQuote | null {
+  const discountPercent = Number(discount.discountPercent);
+  if (!discount.active || !Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 99) return null;
+  if (discount.scope !== 'all' && discount.scope !== 'products') return null;
+
+  const subtotal = roundMoney(lines.reduce((sum, line) => sum + Math.max(0, Number(line.lineTotal) || 0), 0));
+  const productIds = new Set(Array.isArray(discount.productIds) ? discount.productIds.map(String) : []);
+  const eligibleSubtotal = roundMoney(discount.scope === 'all'
+    ? subtotal
+    : lines.reduce((sum, line) => productIds.has(line.productId) ? sum + Math.max(0, Number(line.lineTotal) || 0) : sum, 0));
+  if (subtotal <= 0 || eligibleSubtotal <= 0) return null;
+
+  const discountAmount = Math.min(eligibleSubtotal, roundMoney(eligibleSubtotal * discountPercent / 100));
+  return {
+    id: discount._id.toHexString(),
+    code: discount.code,
+    discountPercent,
+    scope: discount.scope,
+    subtotal,
+    eligibleSubtotal,
+    discountAmount,
+    total: roundMoney(subtotal - discountAmount)
+  };
+}
+
+export async function findBestActiveDiscount(db: Db, lines: DiscountLine[]): Promise<DiscountQuote | null> {
+  if (!lines.length) return null;
+  const discounts = await db.collection<StoredDiscount>('store_discounts')
+    .find({ active: true })
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(100)
+    .toArray();
+
+  let best: DiscountQuote | null = null;
+  for (const discount of discounts) {
+    const quote = quoteForDiscount(discount, lines);
+    if (quote && (!best || quote.discountAmount > best.discountAmount)) best = quote;
+  }
+  return best;
+}
+
+export async function findActiveDiscountByCode(db: Db, code: string, lines: DiscountLine[]): Promise<DiscountQuote | null> {
+  const normalizedCode = code.trim().toUpperCase();
+  if (!normalizedCode || !lines.length) return null;
+  const discount = await db.collection<StoredDiscount>('store_discounts')
+    .findOne({ code: normalizedCode, active: true });
+  return discount ? quoteForDiscount(discount, lines) : null;
+}
