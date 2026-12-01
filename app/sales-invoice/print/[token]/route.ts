@@ -82,6 +82,10 @@ export async function GET(
 
     const orderNumber = order.orderNumber || '#' + order._id.toString().slice(-6);
     const total = Math.max(0, Number(order.total) || 0);
+    const subtotal = Math.max(0, Number(order.subtotal ?? total) || 0);
+    const discountAmount = Math.max(0, Number(order.discountAmount) || 0);
+    const discountPercent = Math.max(0, Number(order.discountPercent) || 0);
+    const discountCode = typeof order.discountCode === 'string' ? order.discountCode : '';
     const customer = order.customer || { name: '', phone: '', address: '' };
     const createdAt = new Date(order.createdAt);
     const dateText = Number.isNaN(createdAt.getTime())
@@ -182,7 +186,11 @@ export async function GET(
       '<table><thead><tr><th style="width:7%">م</th><th>المنتج</th><th style="width:19%">سعر الوحدة</th><th style="width:10%">الكمية</th><th style="width:20%">الإجمالي</th></tr></thead><tbody>' +
         (productRows || '<tr><td colspan="5">لا توجد منتجات مسجلة</td></tr>') +
       '</tbody></table>',
-      '<div class="totals"><div class="total-row"><span>عدد المنتجات</span><b>' + (order.items || []).reduce((sum, item) => sum + Math.max(1, Number(item.quantity) || 1), 0) + '</b></div><div class="total-row"><span>إجمالي الفاتورة</span><b>' + money(total) + ' ر.س</b></div></div>',
+      '<div class="totals"><div class="total-row"><span>عدد المنتجات</span><b>' + (order.items || []).reduce((sum, item) => sum + Math.max(1, Number(item.quantity) || 1), 0) + '</b></div>' +
+        (discountAmount > 0
+          ? '<div class="total-row"><span>المجموع قبل الخصم</span><b>' + money(subtotal) + ' ر.س</b></div><div class="total-row"><span>الخصم ' + (discountPercent ? '(' + discountPercent + '%)' : '') + (discountCode ? ' — ' + escapeHtml(discountCode) : '') + '</span><b>-' + money(discountAmount) + ' ر.س</b></div>'
+          : '') +
+        '<div class="total-row"><span>إجمالي الفاتورة بعد الخصم</span><b>' + money(total) + ' ر.س</b></div></div>',
       '<div class="bottom"><section class="note"><h3>ملاحظات</h3><p>' + escapeHtml(order.notes || 'شكرًا لتسوقكم من ' + projectName + '. نرجو الاحتفاظ بالفاتورة للرجوع إليها عند الحاجة.') + '</p></section><section class="note"><h3>بيانات المتجر</h3><p>' + projectNameHtml + ' — متجر الجوالات والأجهزة الذكية<br>' +
         (vatNumber ? 'الرقم الضريبي: ' + escapeHtml(vatNumber) + '<br>' : '') +
         (whatsappNumber ? 'واتساب المتجر: ' + escapeHtml(whatsappNumber) : '') +
