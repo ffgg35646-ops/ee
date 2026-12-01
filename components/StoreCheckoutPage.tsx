@@ -190,10 +190,6 @@ export default function StoreCheckoutPage() {
       setFormError('سلة المشتريات فارغة. أضف المنتجات أولًا ثم ارجع لإتمام البيانات.');
       return;
     }
-    if (!form.city.trim()) {
-      setFormError('اكتب المدينة.');
-      return;
-    }
     if (!form.addressDetails.trim()) {
       setFormError('اكتب تفاصيل العنوان.');
       return;
@@ -232,7 +228,7 @@ export default function StoreCheckoutPage() {
       phone: cleanPhone,
       email: form.email.trim(),
       idNumber: cleanIdNumber,
-      city: form.city,
+      city: form.city.trim() || form.addressDetails.trim(),
       addressDetails: form.addressDetails.trim(),
       installment: 'no',
       installmentDownPayment: null,
@@ -353,36 +349,26 @@ export default function StoreCheckoutPage() {
               <div className="checkout-section-heading"><div><h2>بيانات التواصل</h2></div></div>
               <div className="checkout-fields-grid">
                 <label className="checkout-field checkout-field-full">
-                  <input name="fullName" value={form.fullName} onChange={(event) => setField('fullName', event.target.value)} placeholder="الاسم بالكامل" autoComplete="name" required minLength={2} />
+                  <div className="checkout-input-with-icon"><input name="fullName" value={form.fullName} onChange={(event) => setField('fullName', event.target.value)} placeholder="الاسم بالكامل" autoComplete="name" required minLength={2} /><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
                 </label>
                 <label className="checkout-field checkout-field-full">
-                  <input name="phone" type="tel" dir="ltr" value={form.phone} onChange={(event) => setField('phone', sanitizeSaudiPhoneInput(event.target.value))} placeholder="رقم الجوال 05XXXXXXXX" inputMode="numeric" autoComplete="tel-national" maxLength={10} minLength={10} required />
+                  <div className="checkout-input-with-icon"><input name="phone" type="tel" dir="ltr" value={form.phone} onChange={(event) => setField('phone', sanitizeSaudiPhoneInput(event.target.value))} placeholder="رقم الجوال 05XXXXXXXX" inputMode="numeric" autoComplete="tel-national" maxLength={10} minLength={10} required /><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg></div>
                 </label>
                 <label className="checkout-field checkout-field-full">
-                  <input name="email" type="text" inputMode="email" value={form.email} onChange={(event) => {
+                  <div className="checkout-input-with-icon"><input name="email" type="text" inputMode="email" value={form.email} onChange={(event) => {
                     const value = event.target.value;
                     setField('email', value);
                     try { window.localStorage.setItem(CUSTOMER_EMAIL_STORAGE_KEY, value); } catch { /* Keep checkout usable without browser storage. */ }
-                  }} placeholder="البريد الإلكتروني (اختياري)" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required={false} />
+                  }} placeholder="البريد الإلكتروني (اختياري)" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required={false} /><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
                 </label>
                 <label className="checkout-field checkout-field-full">
-                  <input name="idNumber" value={form.idNumber} onChange={(event) => setField('idNumber', normalizeSaudiPhoneDigits(event.target.value).replace(/[^0-9]/g, '').slice(0, 10))} placeholder="رقم الهوية / الإقامة (10 أرقام)" inputMode="numeric" autoComplete="off" maxLength={10} minLength={10} pattern="[0-9]{10}" required />
+                  <div className="checkout-input-with-icon"><input name="idNumber" value={form.idNumber} onChange={(event) => setField('idNumber', normalizeSaudiPhoneDigits(event.target.value).replace(/[^0-9]/g, '').slice(0, 10))} placeholder="رقم الهوية / الإقامة (10 أرقام)" inputMode="numeric" autoComplete="off" maxLength={10} minLength={10} pattern="[0-9]{10}" required /><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.8-1.6 4.2-1.6 5 0m3-4h4m-4 3h4"/></svg></div>
                 </label>
               </div>
             </section>
 
             <section className="checkout-form-section checkout-contact-fields">
               <div className="checkout-fields-grid">
-                <label className="checkout-field checkout-field-full">
-                  <input
-                    name="city"
-                    value={form.city}
-                    onChange={(event) => setField('city', event.target.value)}
-                    placeholder="المدينة"
-                    autoComplete="address-level2"
-                    required
-                  />
-                </label>
                 <div className="checkout-field checkout-field-full checkout-address-picker-field">
                   <div className="checkout-address-label-row">
                     <span>العنوان</span>
@@ -390,7 +376,10 @@ export default function StoreCheckoutPage() {
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
                     </button>
                   </div>
-                  <input name="addressDetails" value={form.addressDetails} onChange={(event) => setField('addressDetails', event.target.value)} placeholder="تفاصيل العنوان (الحي، الشارع، رقم المبنى)" autoComplete="street-address" required />
+                  <div className="checkout-input-with-icon">
+                    <input name="addressDetails" value={form.addressDetails} onChange={(event) => { setField('addressDetails', event.target.value); setField('city', event.target.value); }} placeholder="اكتب العنوان كاملًا (الدولة، المدينة، الحي، الشارع...)" autoComplete="street-address" required />
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                  </div>
                 </div>
               </div>
             </section>
@@ -422,15 +411,11 @@ export default function StoreCheckoutPage() {
                     setAddressLookupLoading(true); setAddressLookupError('');
                     navigator.geolocation.getCurrentPosition(async (position) => {
                       const { latitude, longitude } = position.coords;
-                      if (latitude < 16 || latitude > 33 || longitude < 34 || longitude > 56) {
-                        setAddressLookupError('يجب تحديد موقع داخل المملكة العربية السعودية.');
-                        setAddressLookupLoading(false); return;
-                      }
                       try {
                         const params = new URLSearchParams({ format: 'jsonv2', lat: String(latitude), lon: String(longitude), zoom: '18', addressdetails: '1', 'accept-language': 'ar' });
                         const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params.toString()}`);
                         const data = await response.json();
-                        if (!response.ok || !data.display_name || data.address?.country_code !== 'sa') throw new Error();
+                        if (!response.ok || !data.display_name) throw new Error();
                         const parts = data.address || {};
                         setField('addressDetails', formatSaudiAddress(parts, data.display_name));
                         setField('city', parts.city || parts.town || parts.village || parts.state_district || parts.state || '');
@@ -453,8 +438,7 @@ export default function StoreCheckoutPage() {
             ) : null}
             {formError ? <div className="checkout-alert checkout-alert-error" role="alert"><span>!</span>{formError}</div> : null}
             <div className="checkout-form-actions">
-              <Link href="/#categories" className="outline-button">تابع التسوق</Link>
-              <button type="submit" className="primary-button checkout-submit" disabled={isSubmitting}>{isSubmitting ? 'جارٍ تجهيز التأكيد...' : 'تأكيد رقم الطلب'} <span aria-hidden="true">←</span></button>
+              <button type="submit" className="primary-button checkout-submit" disabled={isSubmitting}>{isSubmitting ? 'جارٍ تجهيز التأكيد...' : 'تأكيد الطلب'} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17l9-10"/></svg></button>
             </div>
 
             {policyOpen ? (
