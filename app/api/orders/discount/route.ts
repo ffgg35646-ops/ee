@@ -66,6 +66,9 @@ export async function POST(request: NextRequest) {
     if (order.paymentStatus && order.paymentStatus !== 'pending') {
       return NextResponse.json({ ok: false, error: 'لا يمكن تعديل الخصم بعد بدء معالجة الدفع.' }, { status: 409, headers: NO_STORE });
     }
+    if (order.paymentMethodSelectedAt) {
+      return NextResponse.json({ ok: false, error: 'لا يمكن تعديل الخصم بعد اختيار وسيلة الدفع.' }, { status: 409, headers: NO_STORE });
+    }
 
     const lines: DiscountLine[] = [];
     for (const item of order.items || []) {
