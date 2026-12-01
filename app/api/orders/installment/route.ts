@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
 
     await orders.updateOne(filter, {
       $set: {
-        installment,
+        installment: installment === 'yes',
         installmentDownPayment: installment === 'yes' ? downPayment : null,
         installmentMonths: installment === 'yes' ? months : null,
         ...(installment === 'yes' ? {
@@ -72,7 +72,11 @@ export async function POST(request: NextRequest) {
       }
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({
+      ok: true,
+      installmentInvoiceToken: installment === 'yes' ? (order.installmentInvoiceToken || '') : '',
+      installmentContractToken: installment === 'yes' ? (order.installmentContractToken || '') : ''
+    });
   } catch (error) {
     console.error('Saving order installment selection failed:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json({ ok: false, error: 'تعذر حفظ اختيار التقسيط حاليًا.' }, { status: 500 });
