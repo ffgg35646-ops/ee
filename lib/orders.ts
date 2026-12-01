@@ -3,6 +3,7 @@ import { ObjectId, type Db, type Document } from 'mongodb';
 import { ORDER_STATUS_LABELS, type OrderStatus } from '@/lib/telegram';
 
 export type OrderItem = {
+  productId?: string;
   name: string;
   quantity: number;
   unitPrice?: number;
