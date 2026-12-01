@@ -96,6 +96,10 @@ export async function GET(request: NextRequest) {
           ...(item.storage ? { storage: item.storage } : {})
         })),
         total: Number(order.total || 0),
+        subtotal: Number(order.subtotal ?? order.total ?? 0),
+        discountAmount: Number(order.discountAmount || 0),
+        discountCode: order.discountCode || '',
+        discountPercent: Number(order.discountPercent || 0),
         currency: order.currency || 'SAR'
       }))
     }, { headers: noStore });
