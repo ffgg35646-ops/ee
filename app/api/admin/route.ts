@@ -474,9 +474,23 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
   }
 
   if (action === 'save-store-settings') {
-    const projectName = textValue(body.projectName, 60);
-    if (projectName) {
-      await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne({ _id: 'brand' }, { $set: { projectName, updatedAt: now, updatedByAdminEmail: admin.email } }, { upsert: true });
+    const brandUpdates: Record<string, string> = {};
+    if (body.projectName !== undefined) {
+      const projectName = textValue(body.projectName, 80);
+      if (!projectName) throw new Error('أدخل نص الاسم العادي للمتجر.');
+      brandUpdates.projectName = projectName;
+    }
+    if (body.logoText !== undefined) {
+      const logoText = textValue(body.logoText, 80);
+      if (!logoText) throw new Error('أدخل نص الشعار.');
+      brandUpdates.logoText = logoText;
+    }
+    if (Object.keys(brandUpdates).length) {
+      await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
+        { _id: 'brand' },
+        { $set: { ...brandUpdates, updatedAt: now, updatedByAdminEmail: admin.email } },
+        { upsert: true }
+      );
     }
     if (body.whatsappNumber !== undefined) {
       const phone = textValue(body.whatsappNumber, 20).replace(/[^0-9]/g, '');

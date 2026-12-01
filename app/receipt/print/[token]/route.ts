@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/mongodb';
 import type { StoreOrder } from '@/lib/orders';
+import { getStoreBrandSettings } from '@/lib/store-brand-settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -119,6 +120,9 @@ export async function GET(
       });
     }
 
+    const { projectName, logoText } = await getStoreBrandSettings(db);
+    const projectNameHtml = escapeHtml(projectName);
+    const logoTextHtml = escapeHtml(logoText).replace(/\s+/g, '<br>');
     const total = Number.isFinite(Number(order.total)) ? Math.max(0, Number(order.total)) : 0;
     const totalText = new Intl.NumberFormat('en-US', {
       minimumFractionDigits: 2,
@@ -152,7 +156,7 @@ export async function GET(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<title>سند قبض ${escapeHtml(orderNumber)} — أرض الجوال</title>
+<title>سند قبض ${escapeHtml(orderNumber)} — ${projectNameHtml}</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; padding: 18px 12px 32px; background: #f4f4f4; color: #111; font-family: Tahoma, "Segoe UI", Arial, sans-serif; }
@@ -202,13 +206,13 @@ export async function GET(
 </head>
 <body>
   <div class="actions">
-    <span>سند قبض للطلب ${escapeHtml(orderNumber)} — أرض الجوال</span>
+    <span>سند قبض للطلب ${escapeHtml(orderNumber)} — ${projectNameHtml}</span>
     <button class="print-button" type="button" onclick="window.print()">طباعة / حفظ PDF</button>
   </div>
   <main class="page">
     <header class="header">
-      <div class="side"><b>أرض الجوال</b>متجر الجوالات والأجهزة الذكية</div>
-      <div class="logo">أرض<br>الجوال</div>
+      <div class="side"><b>${projectNameHtml}</b>متجر الجوالات والأجهزة الذكية</div>
+      <div class="logo">${logoTextHtml}</div>
       <div class="side"><b>ERD AL JAWAL</b>Mobile &amp; Smart Devices Store</div>
     </header>
     <div class="meta">
@@ -238,7 +242,7 @@ export async function GET(
         <div><h3>توقيع المستلم</h3><div>...................</div></div>
         <div><h3>الختم</h3><div class="stamp">مكان الختم</div></div>
       </div>
-      <div class="thanks">أرض الجوال — شكرًا لثقتكم</div>
+      <div class="thanks">${projectNameHtml} — شكرًا لثقتكم</div>
     </section>
   </main>
 </body>

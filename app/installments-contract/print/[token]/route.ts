@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/mongodb';
 import type { StoreOrder } from '@/lib/orders';
+import { getStoreBrandSettings } from '@/lib/store-brand-settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -81,6 +82,10 @@ export async function GET(
       });
     }
 
+    const { projectName, logoText } = await getStoreBrandSettings(db);
+    const projectNameHtml = escapeHtml(projectName);
+    const logoTextHtml = escapeHtml(logoText).replace(/\s+/g, '<br>');
+
     const orderDate = new Date(order.createdAt);
     const orderDateSafe = Number.isNaN(orderDate.getTime()) ? new Date() : orderDate;
     const firstInstallmentDate = getFirstInstallmentDate(orderDateSafe);
@@ -105,7 +110,7 @@ export async function GET(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<title>عقد بيع بالتقسيط ${escapeHtml(orderNumber)} — أرض الجوال</title>
+<title>عقد بيع بالتقسيط ${escapeHtml(orderNumber)} — ${projectNameHtml}</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: Tahoma, "Segoe UI", Arial, sans-serif; margin: 0; padding: 12px 10px 28px; background: #f5f5f5; color: #111; }
@@ -149,8 +154,8 @@ export async function GET(
 <button class="print-btn" type="button" onclick="window.print()">طباعة / حفظ PDF</button>
 <main class="page">
   <header class="header">
-    <div class="side"><b>أرض الجوال</b>متجر إلكتروني للجوالات والأجهزة الذكية</div>
-    <div class="logo">أرض<br>الجوال</div>
+    <div class="side"><b>${projectNameHtml}</b>متجر إلكتروني للجوالات والأجهزة الذكية</div>
+    <div class="logo">${logoTextHtml}</div>
     <div class="side"><b>ERD AL JAWAL</b>Mobile &amp; Smart Devices Store</div>
   </header>
 
@@ -164,7 +169,7 @@ export async function GET(
 
   <p>نعم أنا السيد:/ <b>${escapeHtml(customer.name || '—')}</b> برقم جوال:/ <b dir="ltr">${escapeHtml(customer.phone || '—')}</b> وعنوانه:/ <b>${escapeHtml(customer.address || '—')}</b></p>
 
-  <p>أقر وأعترف وأنا في حالتي الشرعية وبكامل قواي العقلية بأنني في ذمتي للمؤسسة المدعوة:/ <b>أرض الجوال</b> مبلغ وقدره:/ <b>${money(remaining)}</b> (${money(remaining)}) ريال فقط.</p>
+  <p>أقر وأعترف وأنا في حالتي الشرعية وبكامل قواي العقلية بأنني في ذمتي للمؤسسة المدعوة:/ <b>${projectNameHtml}</b> مبلغ وقدره:/ <b>${money(remaining)}</b> (${money(remaining)}) ريال فقط.</p>
 
   <p>وذلك قيمة عن ما تبقى من ثمن جهاز/أجهزة:/ <b>${escapeHtml(products)}</b></p>
 
@@ -186,7 +191,7 @@ export async function GET(
       <div class="stamp">مكان الختم</div>
     </div>
   </div>
-  <div class="date-note">صدر هذا العقد إلكترونيًا من أرض الجوال بناءً على بيانات الطلب.</div>
+  <div class="date-note">صدر هذا العقد إلكترونيًا من ${projectNameHtml} بناءً على بيانات الطلب.</div>
 </main>
 </body>
 </html>`;

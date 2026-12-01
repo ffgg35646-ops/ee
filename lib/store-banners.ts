@@ -1,4 +1,5 @@
 import type { Db } from 'mongodb';
+import { getStoreBrandSettings } from '@/lib/store-brand-settings';
 
 export type StoreBanner = {
   id: string;
@@ -22,6 +23,7 @@ function isHttpsImageUrl(value: unknown): value is string {
  * Old system-generated demo banners are removed once and are never recreated.
  */
 export async function listStoreBanners(db: Db): Promise<StoreBanner[]> {
+  const { projectName } = await getStoreBrandSettings(db);
   const bannerCollection = db.collection('store_banners');
   const cleanupClaim = await db.collection<{ _id: string; createdAt?: Date; purpose?: string }>('store_settings').updateOne(
     { _id: SLIDER_DEFAULT_CLEANUP_MARKER_ID },
@@ -45,6 +47,6 @@ export async function listStoreBanners(db: Db): Promise<StoreBanner[]> {
     imageUrl: isHttpsImageUrl(banner.imageUrl)
       ? banner.imageUrl
       : '/api/store-banners/' + String(banner._id) + '/image',
-    alt: typeof banner.alt === 'string' && banner.alt.trim() ? banner.alt : 'عرض من أرض الجوال'
+    alt: typeof banner.alt === 'string' && banner.alt.trim() ? banner.alt : 'عرض من ' + projectName
   }));
 }

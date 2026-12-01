@@ -1,4 +1,17 @@
-export const metadata = { title: 'حالة الطلب | أرض الجوال' };
+import type { Metadata } from 'next';
+import { getDb } from '@/lib/mongodb';
+import { getStoreBrandSettings } from '@/lib/store-brand-settings';
+
+export async function generateMetadata(): Promise<Metadata> {
+  let projectName = 'أرض الجوال';
+  try {
+    const db = await getDb();
+    ({ projectName } = await getStoreBrandSettings(db));
+  } catch {
+    // Keep the default title if the settings database is unavailable.
+  }
+  return { title: 'حالة الطلب | ' + projectName };
+}
 
 export default function CompletedStatusPage() {
   return (
