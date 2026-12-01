@@ -129,3 +129,7 @@
 .admin-position-control{display:inline-flex;align-items:center;gap:6px;color:#6c7d84;font-size:11px;white-space:nowrap}
 .admin-position-control input{width:66px;min-width:66px;padding:7px 8px;text-align:center;font-weight:700}
 .admin-position-control input::-webkit-inner-spin-button,.admin-position-control input::-webkit-outer-spin-button{opacity:1}
+
+
+/* Keep the total-orders metric label distinct in the dashboard. */
+.admin-orders-stat-card > div > span{color:#1677c8;font-weight:800}
