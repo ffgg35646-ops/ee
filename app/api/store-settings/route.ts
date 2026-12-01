@@ -19,7 +19,7 @@ type FooterSettings = {
   iconTwoImageDataBase64?: string;
   updatedAt?: Date;
 };
-type BrandSettings = { _id: string; projectName?: string };
+type BrandSettings = { _id: string; projectName?: string; logoText?: string };
 
 const DEFAULT_WHATSAPP_NUMBER = '201090466376';
 const DEFAULT_VAT_NUMBER = '4353454564';
@@ -50,9 +50,13 @@ export async function GET() {
     const projectName = typeof brand?.projectName === 'string' && brand.projectName.trim()
       ? brand.projectName.trim()
       : 'أرض الجوال';
+    const logoText = typeof brand?.logoText === 'string' && brand.logoText.trim()
+      ? brand.logoText.trim()
+      : 'أرض الجوال';
 
     return NextResponse.json({
       projectName,
+      logoText,
       whatsappNumber,
       vatNumber,
       footerIcons: [

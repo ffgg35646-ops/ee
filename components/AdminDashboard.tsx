@@ -197,6 +197,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [pageContent, setPageContent] = useState('');
   const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '' });
   const [securityForm, setSecurityForm] = useState({ currentPassword: '', newPassword: '' });
+  const [adminLogoText, setAdminLogoText] = useState('أرض الجوال');
 
   const isSuperAdmin = initialAdmin.role === 'super_admin';
   const activeNav = NAV.find((item) => item.id === view);
@@ -255,6 +256,28 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   }, [view, query, isSuperAdmin, router]);
 
   useEffect(() => { void loadView(view); }, [view, loadView]);
+
+  useEffect(() => {
+    let active = true;
+    const refreshLogoText = async () => {
+      try {
+        const response = await fetch('/api/store-settings', { cache: 'no-store' });
+        if (!response.ok) return;
+        const data = await response.json() as { logoText?: string };
+        if (active && typeof data.logoText === 'string' && data.logoText.trim()) {
+          setAdminLogoText(data.logoText.trim());
+        }
+      } catch {
+        // Keep the default brand label if the settings endpoint is unavailable.
+      }
+    };
+    void refreshLogoText();
+    window.addEventListener('focus', refreshLogoText);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refreshLogoText);
+    };
+  }, []);
 
   useEffect(() => {
     if (currentPage) setPageContent(currentPage.content || '');
@@ -483,6 +506,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       const payload: Record<string, unknown> = {
         action: 'save-store-settings',
         projectName: form.get('projectName'),
+        logoText: form.get('logoText'),
         whatsappNumber: form.get('whatsappNumber'),
         vatNumber: form.get('vatNumber'),
         logoBackgroundMode: form.get('logoBackgroundMode'),
@@ -498,6 +522,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       };
       const result = await apiPost<{ message?: string }>(payload);
       setNotice(result.message || 'تم حفظ الإعدادات.');
+      const savedLogoText = String(form.get('logoText') || '').trim();
+      if (savedLogoText) setAdminLogoText(savedLogoText);
       await loadView('store');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذر حفظ إعدادات المتجر.');
@@ -632,7 +658,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       <aside className={styles['admin-sidebar']}>
         <div className={styles['admin-sidebar-brand']}>
           <div className={styles['admin-brand-mark']}>أ</div>
-          <div><strong>أرض الجوال</strong><small>لوحة الإدارة المركزية</small></div>
+          <div><strong>{adminLogoText}</strong><small>لوحة الإدارة المركزية</small></div>
         </div>
         <div>
           <div className={styles['admin-nav-label']}>إدارة المتجر</div>
@@ -955,7 +981,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
             <>
               <Panel title="بيانات المتجر والفوتر" subtitle="يتم حفظ الإعدادات في السجلات نفسها التي يستخدمها البوت.">
                 <form onSubmit={saveStoreSettings} className={styles['admin-editor-grid']}>
-                  <Field label="اسم المتجر"><Input name="projectName" defaultValue={String(store.settings.brand?.projectName || 'أرض الجوال')}/></Field>
+                  <Field label="تغيير نص أرض الجوال"><Input name="projectName" required maxLength={80} defaultValue={String(store.settings.brand?.projectName || 'أرض الجوال')}/></Field>
+                  <Field label="نص الشعار"><Input name="logoText" required maxLength={80} defaultValue={String(store.settings.brand?.logoText || 'أرض الجوال')}/></Field>
                   <Field label="رقم واتساب الدعم"><Input name="whatsappNumber" inputMode="tel" defaultValue={String(store.settings.contact?.whatsappNumber || '')}/></Field>
                   <Field label="الرقم الضريبي"><Input name="vatNumber" defaultValue={String(store.settings.footer?.vatNumber || '')}/></Field>
                   <Field label="رابط صورة الشعار HTTPS"><Input name="logoImageUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.branding?.logoImageUrl || '')}/></Field>

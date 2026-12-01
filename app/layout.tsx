@@ -6,6 +6,7 @@ import SiteHeader from '@/components/SiteHeader';
 import WhatsAppSupport from '@/components/WhatsAppSupport';
 import StoreFooter from '@/components/StoreFooter';
 import { getDb } from '@/lib/mongodb';
+import { getStoreBrandSettings } from '@/lib/store-brand-settings';
 import MobileBottomNav from '@/components/MobileBottomNav';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,10 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (process.env.MONGODB_URI) {
     try {
       const db = await getDb();
-      const brand = await db.collection<{ _id: string; projectName?: string }>('store_settings').findOne({ _id: 'brand' });
-      if (typeof brand?.projectName === 'string' && brand.projectName.trim()) {
-        projectName = brand.projectName.trim();
-      }
+      ({ projectName } = await getStoreBrandSettings(db));
     } catch {
       // Keep the default metadata if the settings database is temporarily unavailable.
     }

@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/mongodb';
 import type { StoreOrder } from '@/lib/orders';
+import { getStoreBrandSettings } from '@/lib/store-brand-settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -63,6 +64,10 @@ export async function GET(
       });
     }
 
+    const { projectName, logoText } = await getStoreBrandSettings(db);
+    const projectNameHtml = escapeHtml(projectName);
+    const logoTextHtml = escapeHtml(logoText).replace(/\s+/g, '<br>');
+
     const [contactSettings, footerSettings] = await Promise.all([
       db.collection<ContactSettings>('store_settings').findOne({ _id: 'contact' }),
       db.collection<FooterSettings>('store_settings').findOne({ _id: 'footer' })
@@ -120,7 +125,7 @@ export async function GET(
       '<meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width, initial-scale=1">',
       '<meta name="robots" content="noindex,nofollow,noarchive">',
-      '<title>فاتورة البيع ' + escapeHtml(orderNumber) + ' — أرض الجوال</title>',
+      '<title>فاتورة البيع ' + escapeHtml(orderNumber) + ' — ' + projectNameHtml + '</title>',
       '<style>',
       '* { box-sizing: border-box; }',
       'body { margin: 0; padding: 16px 10px 28px; background: #f3f4f6; color: #20242b; font-family: Tahoma, "Segoe UI", Arial, sans-serif; font-size: 13px; }',
@@ -165,7 +170,7 @@ export async function GET(
       '<button class="print-btn" type="button" onclick="window.print()">طباعة / حفظ PDF</button>',
       '<main class="invoice">',
       '<header class="head">',
-      '<div class="brand"><div class="logo">أرض<br>الجوال</div><div><h1>أرض الجوال</h1><p>متجر الجوالات والأجهزة الذكية</p><p>ERD AL JAWAL — Mobile &amp; Smart Devices Store</p></div></div>',
+      '<div class="brand"><div class="logo">' + logoTextHtml + '</div><div><h1>' + projectNameHtml + '</h1><p>متجر الجوالات والأجهزة الذكية</p><p>ERD AL JAWAL — Mobile &amp; Smart Devices Store</p></div></div>',
       '<div class="title"><h2>فاتورة بيع</h2><p>رقم الفاتورة: ' + escapeHtml(orderNumber) + '</p><p>فاتورة نقدية / شراء عادي</p></div>',
       '</header>',
       '<section class="content">',
@@ -178,11 +183,11 @@ export async function GET(
         (productRows || '<tr><td colspan="5">لا توجد منتجات مسجلة</td></tr>') +
       '</tbody></table>',
       '<div class="totals"><div class="total-row"><span>عدد المنتجات</span><b>' + (order.items || []).reduce((sum, item) => sum + Math.max(1, Number(item.quantity) || 1), 0) + '</b></div><div class="total-row"><span>إجمالي الفاتورة</span><b>' + money(total) + ' ر.س</b></div></div>',
-      '<div class="bottom"><section class="note"><h3>ملاحظات</h3><p>' + escapeHtml(order.notes || 'شكرًا لتسوقكم من أرض الجوال. نرجو الاحتفاظ بالفاتورة للرجوع إليها عند الحاجة.') + '</p></section><section class="note"><h3>بيانات المتجر</h3><p>أرض الجوال — متجر الجوالات والأجهزة الذكية<br>' +
+      '<div class="bottom"><section class="note"><h3>ملاحظات</h3><p>' + escapeHtml(order.notes || 'شكرًا لتسوقكم من ' + projectName + '. نرجو الاحتفاظ بالفاتورة للرجوع إليها عند الحاجة.') + '</p></section><section class="note"><h3>بيانات المتجر</h3><p>' + projectNameHtml + ' — متجر الجوالات والأجهزة الذكية<br>' +
         (vatNumber ? 'الرقم الضريبي: ' + escapeHtml(vatNumber) + '<br>' : '') +
         (whatsappNumber ? 'واتساب المتجر: ' + escapeHtml(whatsappNumber) : '') +
       '</p></section></div>',
-      '<div class="footer"><b>أرض الجوال — شكرًا لثقتكم</b><br>هذا المستند صادر إلكترونيًا من نظام المتجر.</div>',
+      '<div class="footer"><b>' + projectNameHtml + ' — شكرًا لثقتكم</b><br>هذا المستند صادر إلكترونيًا من نظام المتجر.</div>',
       '</section>',
       '</main>',
       '</body>',

@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/mongodb';
 import type { StoreOrder } from '@/lib/orders';
+import { getStoreBrandSettings } from '@/lib/store-brand-settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -94,6 +95,10 @@ export async function GET(
       });
     }
 
+    const { projectName, logoText } = await getStoreBrandSettings(db);
+    const projectNameHtml = escapeHtml(projectName);
+    const logoTextHtml = escapeHtml(logoText).replace(/\s+/g, '<br>');
+
     const [contactSettings, footerSettings] = await Promise.all([
       db.collection<ContactSettings>('store_settings').findOne({ _id: 'contact' }),
       db.collection<FooterSettings>('store_settings').findOne({ _id: 'footer' })
@@ -186,7 +191,7 @@ export async function GET(
       '<meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width, initial-scale=1">',
       '<meta name="robots" content="noindex,nofollow,noarchive">',
-      '<title>فاتورة الأقساط ' + escapeHtml(orderNumber) + ' — أرض الجوال</title>',
+      '<title>فاتورة الأقساط ' + escapeHtml(orderNumber) + ' — ' + projectNameHtml + '</title>',
       '<style>',
       '* { box-sizing: border-box; }',
       'body { font-family: Tahoma, "Segoe UI", Arial, sans-serif; margin: 0; padding: 8px 10px 24px; background: #fff; color: #111; font-size: 12px; }',
@@ -235,13 +240,13 @@ export async function GET(
       '<button class="print-btn" type="button" onclick="window.print()">طباعة / حفظ PDF</button>',
       '<main class="page">',
       '<header class="header">',
-      '<div class="side"><b>أرض الجوال</b>متجر إلكتروني للجوالات والأجهزة الذكية</div>',
-      '<div class="logo">أرض<br>الجوال</div>',
+      '<div class="side"><b>' + projectNameHtml + '</b>متجر إلكتروني للجوالات والأجهزة الذكية</div>',
+      '<div class="logo">' + logoTextHtml + '</div>',
       '<div class="side"><b>ERD AL JAWAL</b>Mobile &amp; Smart Devices Store</div>',
       '</header>',
       '<div class="dateno"><div class="no">No. ' + escapeHtml(orderNumber) + '</div><div class="date">' + escapeHtml(dateText) + '</div></div>',
       '<section class="welcome">',
-      '<div class="ar">عميلنا العزيز،<br>شكرًا لتسوقكم من أرض الجوال.<br>لقد تم إنشاء طلبكم بنجاح.<br>فيما يلي ملخص الطلب.</div>',
+      '<div class="ar">عميلنا العزيز،<br>شكرًا لتسوقكم من ' + projectNameHtml + '.<br>لقد تم إنشاء طلبكم بنجاح.<br>فيما يلي ملخص الطلب.</div>',
       '<div class="en">Dear Customer,<br>Thank you for shopping with ERD AL JAWAL.<br>Your order has been placed.<br>Below is the summary of the order.</div>',
       '</section>',
       '<table class="cust"><thead><tr><th>اسم العميل</th><th>رقم الجوال</th><th>العنوان</th></tr></thead><tbody><tr><td>' +

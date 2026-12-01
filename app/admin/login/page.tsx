@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import styles from '../admin.module.css';
@@ -11,6 +11,23 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [logoText, setLogoText] = useState('أرض الجوال');
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/store-settings', { cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const data = await response.json() as { logoText?: string };
+        if (active && typeof data.logoText === 'string' && data.logoText.trim()) {
+          setLogoText(data.logoText.trim());
+        }
+      })
+      .catch(() => {
+        // Keep the default label if settings cannot be loaded.
+      });
+    return () => { active = false; };
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,7 +56,7 @@ export default function AdminLoginPage() {
       <section className={styles['admin-login-card']}>
         <div className={styles['admin-login-brand']}>
           <div className={styles['admin-brand-mark']}>أ</div>
-          <div><strong>أرض الجوال</strong><small>لوحة الإدارة المركزية</small></div>
+          <div><strong>{logoText}</strong><small>لوحة الإدارة المركزية</small></div>
         </div>
         <h1>تسجيل دخول الإدارة</h1>
         <p className={styles['admin-login-subtitle']}>ادخل بحساب الإدارة للوصول إلى المنتجات والطلبات والإعدادات والاستيراد.</p>

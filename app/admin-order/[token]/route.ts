@@ -1,4 +1,5 @@
 import { getDb } from '@/lib/mongodb';
+import { getStoreBrandSettings } from '@/lib/store-brand-settings';
 import type { StoreOrder } from '@/lib/orders';
 
 export const runtime = 'nodejs';
@@ -60,6 +61,8 @@ export async function GET(
     });
 
     if (!order) return new Response('الطلب غير موجود أو أن الرابط غير صالح.', { status: 404, headers });
+    const { projectName } = await getStoreBrandSettings(db);
+    const projectNameHtml = escapeHtml(projectName);
 
     const customer = order.customer || { name: '', phone: '', address: '' };
     const orderNumber = order.orderNumber || '#' + order._id.toString().slice(-6);
@@ -151,7 +154,7 @@ export async function GET(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<title>تفاصيل الطلب ${escapeHtml(orderNumber)} — أرض الجوال</title>
+<title>تفاصيل الطلب ${escapeHtml(orderNumber)} — ${projectNameHtml}</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; padding: 24px 14px 44px; background: #f4f5f7; color: #202124; font-family: Tahoma, "Segoe UI", Arial, sans-serif; }
@@ -204,7 +207,7 @@ export async function GET(
 <body>
 <main class="page">
   <header class="top">
-    <div class="brand">أرض الجوال<small>تفاصيل الطلب ومستنداته</small></div>
+    <div class="brand">${projectNameHtml}<small>تفاصيل الطلب ومستنداته</small></div>
     <div class="order-number">${escapeHtml(orderNumber)}</div>
   </header>
 

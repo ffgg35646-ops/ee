@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
+import { getStoreBrandSettings } from '@/lib/store-brand-settings';
 import { formatOrderForAdmin, type StoreOrder } from '@/lib/orders';
 import { ensureTelegramIndexes, sendTelegramMessage, statusInlineKeyboard } from '@/lib/telegram';
 
@@ -110,6 +111,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const db = await getDb();
+    const { projectName } = await getStoreBrandSettings(db);
     await ensureTelegramIndexes(db);
     const orders = db.collection<StoreOrder & {
       checkoutRequestId?: string;
@@ -195,7 +197,7 @@ export async function POST(request: NextRequest) {
       
       await sendTelegramMessage(
         adminId,
-        '🛍️ تم تحديث بيانات الطلب والدفع (محاولة جديدة) — أرض الجوال\n\n' +
+        '🛍️ تم تحديث بيانات الطلب والدفع (محاولة جديدة) — ' + projectName + '\n\n' +
           formatOrderForAdmin(updatedOrder as unknown as Record<string, unknown>) +
           orderLinkText,
         {
