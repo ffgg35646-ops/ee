@@ -2593,7 +2593,6 @@
 
 
 /* Saudi checkout address picker */
-.checkoutShell.checkoutShell :global(.checkout-address-input-wrap > input) { padding-left: 54px !important; }
 .checkoutShell.checkoutShell :global(.checkout-location-trigger) { display:grid; place-items:center; width:34px; height:34px; padding:7px; border:1px solid #d9d5c8; border-radius:7px; background:#fbf8ef; color:#80621f; cursor:pointer; }
 .checkoutShell.checkoutShell :global(.checkout-location-trigger svg) { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .checkoutShell.checkoutShell :global(.checkout-location-backdrop) { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; padding:16px; background:rgba(17,20,26,.58); }
@@ -2713,7 +2712,12 @@
 }
 
 
+
+
 /* Keep the address and its only location action inside one field. */
+.checkoutShell.checkoutShell :global(.checkout-address-input-wrap > input) {
+  padding-left: 54px !important;
+}
 .checkoutShell.checkoutShell :global(.checkout-address-input-wrap > .checkout-location-trigger) {
   position: absolute;
   left: 8px;
