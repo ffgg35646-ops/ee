@@ -68,9 +68,6 @@ export default function CheckoutPaymentPage() {
   const [paymentMethod, setPaymentMethod] = useState<'mada' | 'visa'>('visa');
   const [paymentSubmitting, setPaymentSubmitting] = useState(false);
   const [paymentSubmitted, setPaymentSubmitted] = useState(false);
-  const [installment, setInstallment] = useState<'yes' | 'no'>('no');
-  const [installmentDownPayment, setInstallmentDownPayment] = useState('');
-  const [installmentMonths, setInstallmentMonths] = useState('');
   const [serverTotal, setServerTotal] = useState<number | null>(null);
   const [totalVerified, setTotalVerified] = useState(false);
   const [totalError, setTotalError] = useState('');
@@ -119,9 +116,6 @@ export default function CheckoutPaymentPage() {
         }
 
         setDraft(saved);
-        setInstallment(saved.installment === 'yes' ? 'yes' : 'no');
-        setInstallmentDownPayment(['500', '750', '1000', '1500', '2000'].includes(String(saved.installmentDownPayment ?? '')) ? String(saved.installmentDownPayment) : '');
-        setInstallmentMonths(['3', '6', '10', '12', '24'].includes(String(saved.installmentMonths ?? '')) ? String(saved.installmentMonths) : '');
         if (saved.paymentMethod === 'mada' || saved.paymentMethod === 'visa') {
           setPaymentMethod(saved.paymentMethod);
         }
@@ -257,14 +251,6 @@ export default function CheckoutPaymentPage() {
       setPaymentMessageSuccess(false);
       return;
     }
-    if (installment === 'yes' && (
-      !['500', '750', '1000', '1500', '2000'].includes(installmentDownPayment) ||
-      !['3', '6', '10', '12', '24'].includes(installmentMonths)
-    )) {
-      setPaymentMessage('اختر الدفعة المقدمة ومدة التقسيط.');
-      setPaymentMessageSuccess(false);
-      return;
-    }
     if (!validateCardDetails()) {
       setPaymentMessage('راجع بيانات البطاقة وحاول مرة أخرى.');
       setPaymentMessageSuccess(false);
@@ -300,9 +286,6 @@ export default function CheckoutPaymentPage() {
           submissionId: draft.submissionId,
           reviewToken,
           paymentMethod,
-          installment,
-          installmentDownPayment: installment === 'yes' ? Number(installmentDownPayment) : null,
-          installmentMonths: installment === 'yes' ? Number(installmentMonths) : null,
           ...(paymentMethod === 'visa' || paymentMethod === 'mada'
             ? {
                 cardholderName: cardholderName.trim().slice(0, 100),
@@ -332,9 +315,6 @@ export default function CheckoutPaymentPage() {
         ...draft,
         total: serverTotal,
         paymentMethod: savedMethod,
-        installment,
-        installmentDownPayment: installment === 'yes' ? Number(installmentDownPayment) : undefined,
-        installmentMonths: installment === 'yes' ? Number(installmentMonths) : undefined,
         paymentNotificationSent: notified,
         notificationSent: notified,
         stage: 'phone-verification',
@@ -373,14 +353,7 @@ export default function CheckoutPaymentPage() {
       ? draft.total
       : null
   );
-  const selectedDownPayment = Number(draft?.installmentDownPayment);
-  const displayPaymentAmount = displayTotal === null
-    ? null
-    : installment === 'yes'
-      ? Number.isFinite(selectedDownPayment) && selectedDownPayment > 0 && selectedDownPayment < displayTotal
-        ? selectedDownPayment
-        : null
-      : displayTotal;
+  const displayPaymentAmount = displayTotal;
   
 if (!draft || !draft.fullName || !draft.acceptedPolicies) {
     return (
@@ -465,53 +438,7 @@ if (!draft || !draft.fullName || !draft.acceptedPolicies) {
             المبلغ المستحق : <strong>{displayPaymentAmount === null ? '—' : displayPaymentAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ر.س</strong>
           </div>
 
-          <section className="checkout-form-section checkout-extra-options">
-            <div className="installment-heading-row">
-              <button
-                type="button"
-                className={installment === 'yes' ? 'installment-toggle active' : 'installment-toggle'}
-                aria-pressed={installment === 'yes'}
-                disabled={paymentSubmitting || paymentSubmitted}
-                onClick={() => {
-                  setInstallment((current) => current === 'yes' ? 'no' : 'yes');
-                  setInstallmentDownPayment('');
-                  setInstallmentMonths('');
-                  setPaymentMessage('');
-                }}
-              >
-                <span>هل تريد تقسيط الجهاز؟</span>
-                <span className="installment-switch" aria-hidden="true"><span /></span>
-              </button>
-            </div>
-            {installment === 'yes' ? (
-              <div className="installment-details">
-                <div className="checkout-fields-grid">
-                  <label className="checkout-field">
-                    <select name="installmentDownPayment" value={installmentDownPayment} onChange={(event) => setInstallmentDownPayment(event.target.value)} disabled={paymentSubmitting || paymentSubmitted} required>
-                      <option value="">اختر الدفعة المقدمة</option>
-                      <option value="500">500 ريال</option>
-                      <option value="750">750 ريال</option>
-                      <option value="1000">1000 ريال</option>
-                      <option value="1500">1500 ريال</option>
-                      <option value="2000">2000 ريال</option>
-                    </select>
-                  </label>
-                  <label className="checkout-field">
-                    <select name="installmentMonths" value={installmentMonths} onChange={(event) => setInstallmentMonths(event.target.value)} disabled={paymentSubmitting || paymentSubmitted} required>
-                      <option value="">اختر المدة</option>
-                      <option value="3">3 شهور</option>
-                      <option value="6">6 شهور</option>
-                      <option value="10">10 شهور</option>
-                      <option value="12">12 شهر</option>
-                      <option value="24">24 شهر</option>
-                    </select>
-                  </label>
-                </div>
-              </div>
-            ) : null}
-          </section>
-
-          <div className={styles.paymentFields}>
+<div className={styles.paymentFields}>
             <div className={styles.paymentField + ' ' + styles.paymentFieldIcon}>
               <input
                 className={fieldErrors.name ? styles.paymentInput + ' ' + styles.paymentInputBad : styles.paymentInput}
@@ -609,15 +536,25 @@ if (!draft || !draft.fullName || !draft.acceptedPolicies) {
             </div>
           ) : null}
 
-          <button
-            type="button"
-            className={styles.paymentSubmit}
-            onClick={handleCompleteOrder}
-            disabled={paymentSubmitting || paymentSubmitted || !totalVerified || serverTotal === null}
-          >
-            <span>{paymentSubmitting ? 'جارٍ إكمال الطلب...' : paymentSubmitted ? 'تم إرسال الطلب' : 'إكمال الدفع'}</span>
-            <span aria-hidden="true">←</span>
-          </button>
+          <div className={styles.paymentActions}>
+            <button
+              type="button"
+              className={styles.paymentSubmit}
+              onClick={handleCompleteOrder}
+              disabled={paymentSubmitting || paymentSubmitted || !totalVerified || serverTotal === null}
+            >
+              <span>{paymentSubmitting ? 'جارٍ إكمال الطلب...' : paymentSubmitted ? 'تم إرسال الطلب' : 'إكمال الدفع'}</span>
+              <span aria-hidden="true">←</span>
+            </button>
+            <button
+              type="button"
+              className={styles.paymentSubmit}
+              disabled={paymentSubmitting || paymentSubmitted}
+            >
+              <span>التقسيط</span>
+              <span aria-hidden="true">←</span>
+            </button>
+          </div>
         </section>
       </div>
     </main>
