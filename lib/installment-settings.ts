@@ -21,7 +21,7 @@ function normalizeOptions(value: unknown, fallback: number[], maximum: number) {
 }
 
 export async function getInstallmentSettings(db: Db): Promise<InstallmentSettings> {
-  const collection = db.collection('store_settings');
+  const collection = db.collection<{ _id: string; enabled?: boolean; months?: unknown; downPayments?: unknown; [key: string]: unknown }>('store_settings');
 
   // Migrate the previous code defaults into MongoDB once, so the database becomes
   // the source of truth before admins start managing installment options.
