@@ -7556,31 +7556,27 @@ body:has(.store-home) .mobile-app-shell,
 }
 
 
-/* Product page: dark benefit strips and a coordinated bronze-gold cart action. */
+/* Restore original benefit-card colors; use a three-tone light-blue/cyan cart button. */
 .product-detail-benefit {
-  border-color: #292929;
-  background: #171717;
-  color: #fff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .09);
+  border-color: #e7ebef;
+  background: #fff;
+  color: inherit;
+  box-shadow: none;
 }
 .product-detail-benefit-icon {
-  background: #b28b37;
-  color: #fff;
+  background: #edf5fc;
+  color: #07549a;
 }
-.product-detail-benefit strong {
-  color: #fff;
-}
-.product-detail-benefit small {
-  color: #ded6c5;
-}
+.product-detail-benefit strong { color: #17232e; }
+.product-detail-benefit small { color: #73808c; }
 .product-detail-add {
-  background: linear-gradient(135deg, #bd9849 0%, #98722e 100%) !important;
-  color: #fff !important;
-  box-shadow: 0 6px 16px rgba(152, 114, 46, .25);
+  background: linear-gradient(110deg, #8fd8ff 0%, #56c9f2 52%, #35b9e8 100%) !important;
+  color: #073b59 !important;
+  box-shadow: 0 5px 14px rgba(53, 185, 232, .22);
 }
 .product-detail-add:hover {
-  background: linear-gradient(135deg, #a98236 0%, #80601f 100%) !important;
-  box-shadow: 0 8px 20px rgba(128, 96, 31, .32);
+  background: linear-gradient(110deg, #78ccf7 0%, #40bde9 52%, #20a9dc 100%) !important;
+  box-shadow: 0 8px 19px rgba(32, 169, 220, .28);
 }
 .product-detail-add svg {
   position: relative;
