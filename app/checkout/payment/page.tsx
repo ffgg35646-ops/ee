@@ -57,6 +57,7 @@ type FieldErrors = {
 const MONTHS = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0'));
 const CURRENT_YEAR = new Date().getFullYear();
 const EXPIRY_YEARS = Array.from({ length: 12 }, (_, index) => String(CURRENT_YEAR + index));
+const MADA_BINS = ['440647','440795','446404','457865','968208','588845','462220','455708','410621','456389','604906','521076','529415','535825','543085','524130','554180','549760','588848','588850','968201','968202','968203','968204','968205','968206','968207','968209','968210','968211'];
 
 export default function CheckoutPaymentPage() {
   const router = useRouter();
@@ -105,6 +106,49 @@ export default function CheckoutPaymentPage() {
     : isMastercard
       ? 'mastercard'
       : 'standard';
+
+  // معاينة البطاقة التفاعلية (إضافة فقط بدون حذف أو تعديل أي جزء سابق)
+  const previewBrandKey = useMemo(() => {
+    if (!cleanCardDigits) return '';
+    if (cleanCardDigits.length >= 6 && MADA_BINS.includes(cleanCardDigits.slice(0, 6))) return 'mada';
+    if (cleanCardDigits[0] === '4') return 'visa';
+    const p2 = Number(cleanCardDigits.slice(0, 2));
+    const p4 = Number(cleanCardDigits.slice(0, 4));
+    if (cleanCardDigits.length >= 2 && p2 >= 51 && p2 <= 55) return 'mastercard';
+    if (cleanCardDigits.length >= 4 && p4 >= 2221 && p4 <= 2720) return 'mastercard';
+    if (cleanCardDigits[0] === '5' && cleanCardDigits.length < 2) return 'mastercard';
+    if (cleanCardDigits[0] === '2' && cleanCardDigits.length < 4) return 'mastercard';
+    return 'invalid';
+  }, [cleanCardDigits]);
+
+  const previewColors = useMemo(() => {
+    if (fieldErrors.number || previewBrandKey === 'invalid') {
+      return { c1: '#e8445a', c2: '#7a0f26', badge: 'رقم غير صحيح' };
+    }
+    if (previewBrandKey === 'visa') {
+      return { c1: '#2563eb', c2: '#0b2a7a', badge: 'VISA' };
+    }
+    if (previewBrandKey === 'mastercard') {
+      return { c1: '#ea7a1c', c2: '#7f1d3a', badge: 'Mastercard' };
+    }
+    if (previewBrandKey === 'mada') {
+      return { c1: '#0d9488', c2: '#064e3b', badge: 'mada' };
+    }
+    return { c1: '#1e293b', c2: '#0f172a', badge: 'CARD' };
+  }, [fieldErrors.number, previewBrandKey]);
+
+  const previewCardShownNumber = useMemo(() => {
+    return (cleanCardDigits + '0'.repeat(16)).slice(0, 16).replace(/(.{4})/g, '$1 ').trim();
+  }, [cleanCardDigits]);
+
+  const previewExpiryText = useMemo(() => {
+    if (expiryMonth && expiryYear) {
+      return `${expiryMonth}/${expiryYear.slice(-2)}`;
+    }
+    if (expiryMonth) return `${expiryMonth}/YY`;
+    if (expiryYear) return `MM/${expiryYear.slice(-2)}`;
+    return 'MM/YY';
+  }, [expiryMonth, expiryYear]);
 
   useEffect(() => {
     try {
@@ -504,6 +548,81 @@ if (!draft || !draft.fullName || !draft.acceptedPolicies) {
 
           <div className={styles.paymentAmount}>
             المبلغ المستحق : <strong>{displayPaymentAmount === null ? '—' : displayPaymentAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ر.س</strong>
+          </div>
+
+          {/* الكارت التفاعلي */}
+          <div
+            style={{
+              position: 'relative',
+              overflow: 'hidden',
+              color: '#fff',
+              borderRadius: '16px',
+              height: '156px',
+              padding: '16px 18px',
+              marginBottom: '14px',
+              direction: 'ltr',
+              background: `linear-gradient(135deg, ${previewColors.c1}, ${previewColors.c2})`,
+              boxShadow: '0 10px 24px rgba(15,23,42,.25)',
+              transition: 'background .4s'
+            }}
+          >
+            <span
+              aria-hidden="true"
+              style={{
+                content: '""',
+                position: 'absolute',
+                right: '-50px',
+                top: '-60px',
+                width: '200px',
+                height: '200px',
+                borderRadius: '50%',
+                background: 'rgba(255,255,255,.07)',
+                pointerEvents: 'none'
+              }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 700, letterSpacing: '.5px', position: 'relative', zIndex: 1 }}>
+              <span>○</span>
+              <span>BANK CARD · DEMO</span>
+            </div>
+            <div
+              style={{
+                width: '34px',
+                height: '26px',
+                borderRadius: '5px',
+                background: 'linear-gradient(135deg,#e6c53c,#b99a1c)',
+                marginTop: '14px',
+                position: 'relative',
+                zIndex: 1
+              }}
+            />
+            <div style={{ fontSize: '19px', fontWeight: 700, letterSpacing: '2px', marginTop: '14px', position: 'relative', zIndex: 1, fontVariantNumeric: 'tabular-nums' }}>
+              {previewCardShownNumber}
+            </div>
+            <div
+              style={{
+                position: 'absolute',
+                right: '18px',
+                top: '78px',
+                border: '1px solid rgba(255,255,255,.6)',
+                borderRadius: '6px',
+                padding: '3px 9px',
+                fontSize: '11px',
+                fontWeight: 700,
+                zIndex: 1
+              }}
+            >
+              {previewColors.badge}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '14px', fontSize: '12px', fontWeight: 700, position: 'relative', zIndex: 1 }}>
+              <div>
+                <small style={{ display: 'block', fontSize: '8px', opacity: .6, fontWeight: 400, letterSpacing: '1px' }}>CARDHOLDER</small>
+                <span>{cardholderName.trim().toUpperCase() || 'FULL NAME'}</span>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <small style={{ display: 'block', fontSize: '8px', opacity: .6, fontWeight: 400, letterSpacing: '1px' }}>EXPIRES</small>
+                <span>{previewExpiryText}</span>
+              </div>
+            </div>
           </div>
 
 <div className={styles.paymentFields}>
