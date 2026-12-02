@@ -774,7 +774,6 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
               </nav>
             ) : null}
           </div>
-          </nav>
         </div>
         <div className={styles['admin-sidebar-bottom']}>
           <a href="/" target="_blank" rel="noreferrer">↗ فتح المتجر</a>
