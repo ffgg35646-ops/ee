@@ -90,6 +90,8 @@ export default function SiteHeader() {
     window.location.href = query ? '/?q=' + encodeURIComponent(query) : '/';
   }
 
+  if (pathname.startsWith('/admin')) return null;
+
   return (
     <>
       <svg aria-hidden="true" focusable="false" width="0" height="0" style={{ position: 'absolute' }}>
