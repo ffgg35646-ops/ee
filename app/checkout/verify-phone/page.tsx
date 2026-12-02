@@ -325,7 +325,7 @@ export default function VerifyPhonePage() {
 
           <div style={{ marginBottom: '15px' }}>
             <button type="button" style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: '14px', cursor: 'pointer' }}>
-              طلب كلمة سر جديدة
+             
             </button>
           </div>
 
