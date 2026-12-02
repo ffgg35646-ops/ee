@@ -1,4 +1,5 @@
 import type { Db } from 'mongodb';
+import { getTelegramRuntimeSettings } from '@/lib/telegram-settings';
 
 export type OrderStatus = 'new' | 'confirmed' | 'preparing' | 'shipped' | 'completed' | 'cancelled';
 
@@ -23,8 +24,9 @@ export type TelegramButton = {
 };
 
 export async function telegramApi<T>(method: string, payload: Record<string, unknown>): Promise<T> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token) throw new Error('TELEGRAM_BOT_TOKEN is not configured');
+  const settings = await getTelegramRuntimeSettings();
+  const token = settings.botToken;
+  if (!token) throw new Error('لم يتم إعداد توكن بوت تيليجرام في إعدادات المتجر.');
 
   const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: 'POST',
