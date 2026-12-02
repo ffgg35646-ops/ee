@@ -228,3 +228,5 @@
 .admin-settings-card strong{color:#123b59;font-size:14px}
 .admin-settings-card span{color:#0284c7;font-size:11px}
 @media(max-width:760px){.admin-subnav{min-width:100%;padding:6px 10px;margin:0;border-right:0;border-top:2px solid #bae6fd;grid-template-columns:repeat(2,minmax(0,1fr))}.admin-settings-cards{grid-template-columns:1fr}}
+
+@media(max-width:760px){.admin-nav-expanded{display:grid;overflow:visible}.admin-nav-expanded .admin-subnav{min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}}
