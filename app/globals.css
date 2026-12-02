@@ -6429,12 +6429,18 @@ body.erd-verify-waiting-screen .erd-wait-main {
 html:has(.store-home),
 body:has(.store-home),
 body:has(.store-home) .mobile-app-shell,
-.store-home,
+.store-home {
+  background: var(--store-background) !important;
+}
+
 .store-home .category-stream,
-.store-home .category-stream-section,
 .store-home .category-product-slider,
 .store-home .store-home-category-rail {
-  background: #fff !important;
+  background: transparent !important;
+}
+
+.store-home .category-stream-section {
+  background: var(--store-section-background) !important;
 }
 .store-home-category-chip,
 .store-home-category-chip:hover,

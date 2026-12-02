@@ -49,6 +49,8 @@ export default function MobileBottomNav() {
     window.dispatchEvent(new Event('store-open-categories'));
   }
 
+  if (pathname.startsWith('/admin')) return null;
+
   return (
     <nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي">
       <WhatsAppLink />

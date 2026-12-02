@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 type FooterLinkIconName = 'shipping' | 'payment-methods' | 'ordering' | 'faq' | 'privacy' | 'terms' | 'returns';
 
@@ -73,6 +74,7 @@ function safeImageUrl(value: string) {
 }
 
 export default function StoreFooter() {
+  const pathname = usePathname();
   const [pages, setPages] = useState<StorePage[]>([]);
   const [projectName, setProjectName] = useState('أرض الجوال');
   const [footerIcons, setFooterIcons] = useState<FooterIcon[]>([
@@ -141,6 +143,8 @@ export default function StoreFooter() {
       updatedAt: null
     };
   }, [pages, selectedKey]);
+
+  if (pathname.startsWith('/admin')) return null;
 
   return (
     <>
