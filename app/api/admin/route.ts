@@ -167,7 +167,6 @@ async function readView(db: Awaited<ReturnType<typeof getDb>>, view: string, req
     const settingsByKey = Object.fromEntries(settings.map((item) => [String(item._id), item]));
     return {
       settings: settingsByKey,
-      telegram: await getTelegramSettingsForAdmin(db),
       pages: pages.map((page) => ({ key: String(page._id), title: page.title || PAGE_KEYS[String(page._id)]?.title || String(page._id), group: page.group || PAGE_KEYS[String(page._id)]?.group || 'other', content: page.content || '' })),
       banners: banners.map((banner) => ({
         id: String(banner._id),
@@ -184,6 +183,10 @@ async function readView(db: Awaited<ReturnType<typeof getDb>>, view: string, req
         size: banner.size === 'large' || banner.size === 'largest' ? banner.size : 'medium'
       }))
     };
+  }
+
+  if (view === 'store-telegram') {
+    return { telegram: await getTelegramSettingsForAdmin(db) };
   }
 
   if (view === 'reviews') {
