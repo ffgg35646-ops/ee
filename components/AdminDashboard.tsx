@@ -1238,6 +1238,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   <Field label="رابط Webhook">
                     <Input
                       type="url"
+                      required
                       value={telegramForm.webhookUrl}
                       onChange={(event) => setTelegramForm((current) => ({ ...current, webhookUrl: event.target.value }))}
                       placeholder="https://your-domain.com/api/telegram/webhook"
@@ -1262,6 +1263,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                     <Button type="button" kind="secondary" disabled={busy || !telegramSettings.botTokenConfigured} onClick={() => void runTelegramAction('test-telegram-connection')}>
                       اختبار اتصال البوت
                     </Button>
+                    <small className={styles['admin-muted']}>بعد تغيير التوكن أو سر Webhook، اضغط «تحديث Webhook» لتطبيق الإعدادات الجديدة على تيليجرام.</small>
                   </div>
                 </form>
               </Panel>
