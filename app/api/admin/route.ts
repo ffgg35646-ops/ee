@@ -710,6 +710,10 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
       throw new Error('سر Webhook يجب أن يحتوي على حروف إنجليزية وأرقام وشرطة أو شرطة سفلية فقط.');
     }
     const webhookSecret = suppliedSecret || current.webhookSecret || randomBytes(32).toString('base64url');
+    const botTokenChanged = Boolean(submittedToken && submittedToken !== current.botToken);
+    const webhookConfigurationChanged = botTokenChanged
+      || webhookUrl !== current.webhookUrl
+      || webhookSecret !== current.webhookSecret;
 
     await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
       { _id: 'telegram' },
@@ -721,7 +725,16 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
           webhookUrl,
           updatedAt: now,
           updatedByAdminEmail: admin.email
-        }
+        },
+        ...(botTokenChanged || webhookConfigurationChanged ? {
+          $unset: {
+            ...(botTokenChanged ? { botId: '', botUsername: '', lastConnectionAt: '', lastConnectionError: '' } : {}),
+            ...(webhookConfigurationChanged ? {
+              webhookStatus: '', webhookRegisteredUrl: '', pendingUpdateCount: '',
+              lastWebhookError: '', lastWebhookCheck: ''
+            } : {})
+          }
+        } : {})
       },
       { upsert: true }
     );
@@ -765,7 +778,7 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
       pending_update_count?: number;
       last_error_message?: string;
     }>('getWebhookInfo', {});
-    const status = info.url === settings.webhookUrl
+    const status = settings.webhookUrl && info.url === settings.webhookUrl
       ? (info.last_error_message ? 'error' : 'active')
       : info.url ? 'different-url' : 'not-set';
     await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
