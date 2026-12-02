@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
+import { normalizeStoreTheme } from '@/lib/store-theme';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,10 +33,11 @@ export async function GET() {
 
   try {
     const db = await getDb();
-    const [contact, footer, brand] = await Promise.all([
+    const [contact, footer, brand, theme] = await Promise.all([
       db.collection<ContactSettings>('store_settings').findOne({ _id: 'contact' }),
       db.collection<FooterSettings>('store_settings').findOne({ _id: 'footer' }),
-      db.collection<BrandSettings>('store_settings').findOne({ _id: 'brand' })
+      db.collection<BrandSettings>('store_settings').findOne({ _id: 'brand' }),
+      db.collection<{ _id: string; colors?: unknown }>('store_settings').findOne({ _id: 'theme' })
     ]);
     const whatsappNumber = contact?.whatsappNumberRemoved
       ? ''
@@ -57,6 +59,7 @@ export async function GET() {
     return NextResponse.json({
       projectName,
       logoText,
+      theme: normalizeStoreTheme(theme?.colors),
       whatsappNumber,
       vatNumber,
       footerIcons: [
