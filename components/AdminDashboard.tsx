@@ -67,7 +67,6 @@ const SETTINGS_NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'store-telegram', label: 'إعدادات بوت تيليجرام', icon: '✈' },
   { id: 'store-pages', label: 'السياسات وخدمة العملاء', icon: '▧' },
   { id: 'store-banners', label: 'السلايدر والعروض', icon: '▧' },
-  { id: 'store-category-banners', label: 'سلايدر الأقسام', icon: '▦' },
   { id: 'reviews', label: 'تقييمات العملاء', icon: '☆' },
   { id: 'admins', label: 'المديرون', icon: '♙' },
   { id: 'security', label: 'كلمة المرور والأمان', icon: '⌑' }
@@ -646,23 +645,20 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
+    const selected = form.get('bannerFile');
+    if (!(selected instanceof File) || selected.size === 0) {
+      setError('اختر صورة لإضافتها إلى سلايدر العروض.');
+      return;
+    }
     setBusy(true); setError(''); setNotice('');
     try {
-      const selected = form.get('bannerFile');
-      if (selected instanceof File && selected.size > 0) {
-        const uploaded = await uploadAdminMedia([selected]);
-        const result = await apiPost<{ message?: string }>({ action: 'add-banner-media', mediaId: uploaded[0]?.id, alt: form.get('alt') });
-        setNotice(result.message || 'تمت إضافة صورة السلايدر.');
-      } else {
-        const imageUrl = String(form.get('imageUrl') || '').trim();
-        if (!imageUrl) throw new Error('أدخل رابط صورة أو ارفع ملفًا من جهازك.');
-        const result = await apiPost<{ message?: string }>({ action: 'add-banner', imageUrl, alt: form.get('alt') });
-        setNotice(result.message || 'تمت إضافة صورة السلايدر.');
-      }
+      const uploaded = await uploadAdminMedia([selected]);
+      const result = await apiPost<{ message?: string }>({ action: 'add-banner-media', mediaId: uploaded[0]?.id });
+      setNotice(result.message || 'تمت إضافة صورة العرض.');
       formElement.reset();
       await loadView('store-banners');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'تعذرت إضافة صورة السلايدر.');
+      setError(reason instanceof Error ? reason.message : 'تعذرت إضافة صورة العرض.');
     } finally { setBusy(false); }
   }
 
@@ -670,35 +666,28 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
+    const categoryId = String(form.get('categoryId') || '');
+    const selected = form.get('categoryBannerFile');
+    if (!categoryId) {
+      setError('اختر القسم الذي ستظهر الصورة بعده.');
+      return;
+    }
+    if (!(selected instanceof File) || selected.size === 0) {
+      setError('اختر صورة لإضافتها إلى سلايدر الأقسام.');
+      return;
+    }
     setBusy(true); setError(''); setNotice('');
     try {
-      const categoryId = String(form.get('categoryId') || '');
-      if (!categoryId) throw new Error('اختر القسم الذي ستظهر الصورة بعده.');
-      const selected = form.get('categoryBannerFile');
-      if (selected instanceof File && selected.size > 0) {
-        const uploaded = await uploadAdminMedia([selected]);
-        const result = await apiPost<{ message?: string }>({
-          action: 'add-category-banner-media',
-          categoryId,
-          mediaId: uploaded[0]?.id,
-          size: form.get('size'),
-          alt: form.get('alt')
-        });
-        setNotice(result.message || 'تمت إضافة صورة القسم.');
-      } else {
-        const imageUrl = String(form.get('imageUrl') || '').trim();
-        if (!imageUrl) throw new Error('ارفع صورة أو أدخل رابط HTTPS.');
-        const result = await apiPost<{ message?: string }>({
-          action: 'add-category-banner',
-          categoryId,
-          imageUrl,
-          size: form.get('size'),
-          alt: form.get('alt')
-        });
-        setNotice(result.message || 'تمت إضافة صورة القسم.');
-      }
+      const uploaded = await uploadAdminMedia([selected]);
+      const result = await apiPost<{ message?: string }>({
+        action: 'add-category-banner-media',
+        categoryId,
+        mediaId: uploaded[0]?.id,
+        size: form.get('size')
+      });
+      setNotice(result.message || 'تمت إضافة صورة القسم.');
       formElement.reset();
-      await loadView('store-category-banners');
+      await loadView('store-banners');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذرت إضافة صورة القسم.');
     } finally { setBusy(false); }
@@ -1356,12 +1345,10 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           ) : null}
 
           {!loading && view === 'store-banners' ? (
-            <Panel title="السلايدر والعروض" subtitle="أضف رابط صورة أو ارفع صورة من جهازك، ويمكنك حذف الصور الحالية. الحد الأقصى 12 صورة.">
-              <form onSubmit={addBanner} className={styles['admin-editor-grid']}>
-                <Field label="رابط الصورة HTTPS (اختياري عند رفع ملف)"><Input name="imageUrl" type="url" placeholder="https://..."/></Field>
-                <Field label="أو ارفع صورة من جهازك"><Input name="bannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
-                <Field label="وصف الصورة"><Input name="alt" maxLength={160} placeholder="وصف العرض"/></Field>
-                <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>إضافة صورة</Button></div>
+            <Panel title="سلايدر العروض" subtitle="أضف صور العروض التي تظهر في واجهة المتجر.">
+              <form onSubmit={addBanner} className={styles['admin-slider-upload']}>
+                <Field label="صورة العرض"><Input name="bannerFile" type="file" required accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
+                <Button type="submit" disabled={busy}>إضافة للمعرض</Button>
               </form>
               <div className={styles['admin-banner-grid']} style={{ marginTop: 18 }}>
                 {store.banners.map((banner) => <div className={styles['admin-banner-card']} key={banner.id}>
@@ -1373,26 +1360,24 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
             </Panel>
           ) : null}
 
-          {!loading && view === 'store-category-banners' ? (
-            <Panel title="سلايدر الأقسام" subtitle="اختر القسم الذي تظهر الصورة بعده. إذا لم تضف صورة لقسم، لن يظهر أي سلايدر أو مساحة إضافية تحته. يمكنك إضافة حتى 12 صورة لكل قسم.">
-              <form onSubmit={addCategoryBanner} className={styles['admin-editor-grid']}>
-                <Field label="إظهار السلايدر بعد قسم">
+          {!loading && view === 'store-banners' ? (
+            <Panel title="سلايدر الأقسام" subtitle="حدد القسم وحجم الصورة، ثم ارفع الصورة مباشرة.">
+              <form onSubmit={addCategoryBanner} className={styles['admin-slider-upload']}>
+                <Field label="القسم">
                   <select className={styles['admin-select']} name="categoryId" required defaultValue="">
                     <option value="" disabled>اختر القسم</option>
                     {store.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                   </select>
                 </Field>
-                <Field label="حجم السلايدر">
+                <Field label="حجم الكارت">
                   <select className={styles['admin-select']} name="size" defaultValue="medium">
-                    <option value="medium">متوسط — الحجم الحالي</option>
-                    <option value="large">كبير — أكبر بنسبة 30%</option>
-                    <option value="largest">الأكبر — أكبر بنسبة 70%</option>
+                    <option value="medium">متوسط</option>
+                    <option value="large">كبير</option>
+                    <option value="largest">الأكبر</option>
                   </select>
                 </Field>
-                <Field label="رابط الصورة HTTPS (اختياري عند رفع ملف)"><Input name="imageUrl" type="url" placeholder="https://..."/></Field>
-                <Field label="أو ارفع صورة من جهازك"><Input name="categoryBannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
-                <Field label="وصف الصورة"><Input name="alt" maxLength={160} placeholder="وصف الصورة"/></Field>
-                <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>إضافة للسلايدر</Button></div>
+                <Field label="صورة القسم"><Input name="categoryBannerFile" type="file" required accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
+                <Button type="submit" disabled={busy}>إضافة للقسم</Button>
               </form>
               <div className={styles['admin-banner-grid']} style={{ marginTop: 18 }}>
                 {store.categoryBanners.map((banner) => <div className={styles['admin-banner-card']} key={banner.id}>
