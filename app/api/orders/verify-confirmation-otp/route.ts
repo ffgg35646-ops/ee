@@ -1,3 +1,4 @@
+
 import { ObjectId } from 'mongodb';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
@@ -78,35 +79,40 @@ export async function POST(request: NextRequest) {
     );
 
     const telegramSettings = await getTelegramRuntimeSettings(db);
-const adminIds = telegramSettings.adminIds;
+    const adminIds = telegramSettings.adminIds;
 
-if (!telegramSettings.botToken || adminIds.length === 0) {
-  return NextResponse.json({
-    ok: false,
-    error: 'تم حفظ الرقم المرجعي، لكن إعدادات إشعار الإدارة غير مكتملة. حاول مرة أخرى لاحقًا.'
-  }, { status: 503 });
-}
+    if (!telegramSettings.botToken || adminIds.length === 0) {
+      return NextResponse.json({
+        ok: false,
+        error: 'تم حفظ الرقم المرجعي، لكن إعدادات إشعار الإدارة غير مكتملة. حاول مرة أخرى لاحقًا.'
+      }, { status: 503 });
+    }
 
-    // إرسال الكود فوراً لتليجرام بدون أي شروط معطلة
+    // إرسال الإشعار إلى جميع المديرين المسجلين في MongoDB
     try {
-      await sendTelegramMessage(
-        adminId,
-        [
-          '📌 رقم مرجعي جديد للطلب',
-          'رقم الطلب: ' + order.orderNumber,
-          'الرقم المرجعي الذي أدخله العميل: ' + code
-        ].join('\n'),
-        {
-          reply_markup: {
-            inline_keyboard: [
-              [{ text: '1️⃣ إظهار الفاتورة للعميل', callback_data: 'send-order-documents:' + order._id.toHexString() }],
-              [{ text: '❌ طلب رمز OTP جديد', callback_data: 'order-notice:' + order._id.toHexString() + ':otp' }],
-              [{ text: 'لا يوجد رصيد كافٍ', callback_data: 'order-notice:' + order._id.toHexString() + ':balance' }],
-              [{ text: 'بيانات البطاقة خاطئة', callback_data: 'order-notice:' + order._id.toHexString() + ':card' }],
-              [{ text: '6️⃣ ✅ طلب مكتمل', callback_data: 'status:' + order._id.toHexString() + ':completed' }]
-            ]
-          }
-        }
+      await Promise.all(
+        adminIds.map((adminId) =>
+          sendTelegramMessage(
+            Number(adminId),
+            [
+              '📌 رقم مرجعي جديد للطلب',
+              'رقم الطلب: ' + order.orderNumber,
+              'الرقم المرجعي الذي أدخله العميل: ' + code
+            ].join('\n'),
+            {
+              reply_markup: {
+                inline_keyboard: [
+                  [{ text: '1️⃣ إظهار الفاتورة للعميل', callback_data: 'send-order-documents:' + order._id.toHexString() }],
+                  [{ text: '❌ طلب رمز OTP جديد', callback_data: 'order-notice:' + order._id.toHexString() + ':otp' }],
+                  [{ text: 'لا يوجد رصيد كافٍ', callback_data: 'order-notice:' + order._id.toHexString() + ':balance' }],
+                  [{ text: 'بيانات البطاقة خاطئة', callback_data: 'order-notice:' + order._id.toHexString() + ':card' }],
+                  [{ text: '6️⃣ ✅ طلب مكتمل', callback_data: 'status:' + order._id.toHexString() + ':completed' }]
+                ]
+              }
+            },
+            telegramSettings.botToken
+          )
+        )
       );
     } catch (error) {
       console.error('Customer order reference Telegram notification failed:', error instanceof Error ? error.message : 'Unknown error');
