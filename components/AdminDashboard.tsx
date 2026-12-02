@@ -209,6 +209,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [emailDraft, setEmailDraft] = useState(initialAdmin.email);
   const [pendingEmail, setPendingEmail] = useState('');
   const [emailCurrentPassword, setEmailCurrentPassword] = useState('');
+  const [emailConfirmError, setEmailConfirmError] = useState('');
   const [emailConfirmOpen, setEmailConfirmOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [adminLogoText, setAdminLogoText] = useState('أرض الجوال');
@@ -670,6 +671,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     setNotice('');
     setPendingEmail(nextEmail);
     setEmailCurrentPassword('');
+    setEmailConfirmError('');
     setEmailConfirmOpen(true);
   }
 
@@ -678,6 +680,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     setBusy(true);
     setError('');
     setNotice('');
+    setEmailConfirmError('');
     try {
       const result = await apiPost<{ message?: string }>({
         action: 'change-my-email',
@@ -689,9 +692,11 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       setEmailConfirmOpen(false);
       setPendingEmail('');
       setEmailCurrentPassword('');
+      setEmailConfirmError('');
       setNotice(result.message || 'تم تغيير البريد الإلكتروني بنجاح.');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'تعذر تغيير البريد الإلكتروني.');
+      setEmailConfirmError(reason instanceof Error ? reason.message : 'تعذر تغيير البريد الإلكتروني.');
+      setEmailCurrentPassword('');
     } finally {
       setBusy(false);
     }
@@ -1347,6 +1352,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   <section className={styles['admin-modal']} role="dialog" aria-modal="true" aria-labelledby="admin-email-confirm-title">
                     <h2 id="admin-email-confirm-title">تأكيد تغيير البريد الإلكتروني</h2>
                     <p className={styles['admin-muted']}>سيتم تغيير بريد الحساب إلى: <strong>{pendingEmail}</strong></p>
+                    {emailConfirmError ? <div className={styles['admin-error']} role="alert">{emailConfirmError}</div> : null}
                     <form onSubmit={confirmEmailChange}>
                       <Field label="أدخل كلمة المرور الحالية"><Input type="password" required autoFocus autoComplete="current-password" value={emailCurrentPassword} onChange={(event) => setEmailCurrentPassword(event.target.value)}/></Field>
                       <div className={styles['admin-actions']}>
