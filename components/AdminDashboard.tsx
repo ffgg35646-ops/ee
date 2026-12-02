@@ -285,7 +285,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         setTelegramSettings(telegram);
         setTelegramForm({
           botToken: '',
-          adminIds: telegram.adminIds.join('\n'),
+          adminIds: telegram.adminIds.join(', '),
           webhookUrl: telegram.webhookUrl || '',
           webhookSecret: ''
         });
