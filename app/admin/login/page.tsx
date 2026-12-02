@@ -59,7 +59,7 @@ export default function AdminLoginPage() {
           <div><strong>{logoText}</strong><small>لوحة الإدارة المركزية</small></div>
         </div>
         <h1>تسجيل دخول الإدارة</h1>
-        <p className={styles['admin-login-subtitle']}>ادخل بحساب الإدارة للوصول إلى المنتجات والطلبات والإعدادات والاستيراد.</p>
+        <p className={styles['admin-login-subtitle']}>ادخل بحساب الإدارة للوصول إلى المنتجات والطلبات وإعدادات المتجر.</p>
         <form onSubmit={submit}>
           <div className={styles['admin-form-field']}>
             <label htmlFor="admin-email">البريد الإلكتروني</label>
