@@ -246,3 +246,18 @@
 .admin-color-picker::-webkit-color-swatch-wrapper{padding:0}
 .admin-color-picker::-webkit-color-swatch{border:0;border-radius:8px}
 .admin-color-picker::-moz-color-swatch{border:0;border-radius:8px}
+
+
+/* Unified, refined slider management cards */
+.admin-slider-upload{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:14px;padding:16px;border:1px solid #bae6fd;border-radius:16px;background:linear-gradient(135deg,#f0f9ff,#fff)}
+.admin-slider-upload .admin-form-field{margin:0;min-width:0}
+.admin-slider-upload .admin-input{min-height:46px;background:#fff}
+.admin-slider-upload .admin-primary-button{min-height:46px;white-space:nowrap}
+.admin-banner-grid{gap:16px}
+.admin-banner-card{border:1px solid #bae6fd;border-radius:17px;background:#fff;box-shadow:0 5px 18px rgba(2,132,199,.07);transition:transform .18s,box-shadow .18s}
+.admin-banner-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(2,132,199,.12)}
+.admin-banner-card img{height:155px;object-fit:cover;background:linear-gradient(135deg,#e0f2fe,#f8fbff)}
+.admin-banner-card>div{min-height:54px;padding:11px 13px}
+.admin-banner-card>div>span{color:#123b59;font-weight:800;font-size:12px}
+.admin-banner-card .admin-danger-button{padding:8px 13px;border:1px solid #bae6fd;background:#e0f2fe;color:#075985}
+@media(max-width:760px){.admin-slider-upload{grid-template-columns:1fr}.admin-slider-upload .admin-primary-button{width:100%}.admin-banner-card img{height:125px}}
