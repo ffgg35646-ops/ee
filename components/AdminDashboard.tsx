@@ -43,7 +43,6 @@ type TelegramAdminSettings = {
 };
 type StoreData = {
   settings: Record<string, AnyRow>;
-  telegram?: TelegramAdminSettings;
   pages: StorePage[];
   banners: BannerRow[];
   categories: Array<{ id: string; name: string }>;
@@ -280,15 +279,9 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         ]);
         setDiscounts(discountData.discounts || []);
         setProducts(productData.products || []);
-      } else if (target === 'store-data' || target === 'store-pages' || target === 'store-page-editor' || target === 'store-banners' || target === 'store-category-banners' || target === 'store-colors' || target === 'store-telegram') {
-        const data = await apiGet<StoreData>('store');
-        setStore({ settings: data.settings || {}, pages: data.pages || [], banners: data.banners || [], categories: data.categories || [], categoryBanners: data.categoryBanners || [] });
-        setThemeColors(normalizeStoreTheme(data.settings?.theme?.colors));
-        const telegram = data.telegram || {
-          botTokenConfigured: false, webhookSecretConfigured: false, adminIds: [], webhookUrl: '',
-          botId: null, botUsername: '', webhookStatus: 'unknown', pendingUpdateCount: null,
-          lastWebhookError: '', lastWebhookCheck: null
-        };
+      } else if (target === 'store-telegram') {
+        const data = await apiGet<{ telegram: TelegramAdminSettings }>('store-telegram');
+        const telegram = data.telegram;
         setTelegramSettings(telegram);
         setTelegramForm({
           botToken: '',
@@ -296,6 +289,10 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           webhookUrl: telegram.webhookUrl || '',
           webhookSecret: ''
         });
+      } else if (target === 'store-data' || target === 'store-pages' || target === 'store-page-editor' || target === 'store-banners' || target === 'store-category-banners' || target === 'store-colors') {
+        const data = await apiGet<StoreData>('store');
+        setStore({ settings: data.settings || {}, pages: data.pages || [], banners: data.banners || [], categories: data.categories || [], categoryBanners: data.categoryBanners || [] });
+        setThemeColors(normalizeStoreTheme(data.settings?.theme?.colors));
       } else if (target === 'reviews') {
         const data = await apiGet<{ reviews: ReviewRow[] }>('reviews');
         setReviews(data.reviews || []);
