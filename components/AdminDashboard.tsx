@@ -217,6 +217,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [telegramForm, setTelegramForm] = useState({
     botToken: '', adminIds: '', webhookUrl: '', webhookSecret: ''
   });
+  const [telegramConnectionOk, setTelegramConnectionOk] = useState<boolean | null>(null);
   const [installmentSettings, setInstallmentSettings] = useState<InstallmentSettingsRow>({ enabled: true, months: [3, 6, 10, 12, 24], downPayments: [500, 750, 1000, 1500, 2000] });
   const [newInstallmentMonths, setNewInstallmentMonths] = useState('');
   const [newInstallmentDownPayment, setNewInstallmentDownPayment] = useState('');
@@ -535,16 +536,29 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
 
   async function saveTelegramSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const adminIds = parseLines(telegramForm.adminIds);
-    const saved = await runAction({
-      action: 'save-telegram-settings',
-      botToken: telegramForm.botToken,
-      adminIds,
-      webhookUrl: telegramForm.webhookUrl,
-      webhookSecret: telegramForm.webhookSecret
-    }, 'store-telegram');
-    if (saved) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    setTelegramConnectionOk(null);
+    try {
+      await apiPost({
+        action: 'save-telegram-settings',
+        botToken: telegramForm.botToken,
+        adminIds: parseLines(telegramForm.adminIds),
+        webhookUrl: telegramForm.webhookUrl
+      });
       setTelegramForm((current) => ({ ...current, botToken: '', webhookSecret: '' }));
+      try {
+        await apiPost({ action: 'test-telegram-connection' });
+        setTelegramConnectionOk(true);
+      } catch {
+        setTelegramConnectionOk(false);
+      }
+      await loadView('store-telegram');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'تعذر حفظ إعدادات البوت.');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -1201,106 +1215,57 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           ) : null}
 
           {!loading && view === 'store-telegram' && isSuperAdmin ? (
-            <>
-              <Panel title="إعدادات بوت تيليجرام" subtitle="تحكم في البوت ومعرفات المديرين ورابط Webhook من قاعدة بيانات المتجر، دون تعديل متغيرات البيئة عند كل تغيير.">
-                <form onSubmit={saveTelegramSettings} className={styles['admin-editor-grid']}>
-                  <Field label="Bot Token">
-                    <Input
-                      type="password"
-                      autoComplete="new-password"
-                      value={telegramForm.botToken}
-                      placeholder={telegramSettings.botTokenConfigured ? 'التوكن محفوظ بالفعل — اتركه فارغًا للاحتفاظ به' : 'الصق توكن البوت من BotFather'}
-                      onChange={(event) => setTelegramForm((current) => ({ ...current, botToken: event.target.value }))}
-                    />
-                    <small className={styles['admin-muted']}>
-                      {telegramSettings.botTokenConfigured ? 'يوجد توكن محفوظ. لن يتم عرضه مرة أخرى.' : 'لم يتم حفظ توكن حتى الآن.'}
-                    </small>
-                  </Field>
-                  <Field label="معرفات المديرين (Telegram User IDs)">
-                    <Textarea
-                      rows={3}
-                      value={telegramForm.adminIds}
-                      onChange={(event) => setTelegramForm((current) => ({ ...current, adminIds: event.target.value }))}
-                      placeholder="مثال: 123456789&#10;987654321"
-                    />
-                    <small className={styles['admin-muted']}>أدخل معرف تيليجرام الرقمي لكل مدير في سطر مستقل. هذه المعرفات تسمح لهم بإدارة البوت من المحادثة الخاصة.</small>
-                  </Field>
-                  <Field label="رابط Webhook">
-                    <Input
-                      type="url"
-                      required
-                      value={telegramForm.webhookUrl}
-                      onChange={(event) => setTelegramForm((current) => ({ ...current, webhookUrl: event.target.value }))}
-                      placeholder="https://your-domain.com/api/telegram/webhook"
-                      dir="ltr"
-                    />
-                    <small className={styles['admin-muted']}>يجب أن يكون HTTPS وينتهي بـ /api/telegram/webhook.</small>
-                  </Field>
-                  <Field label="Webhook Secret">
-                    <Input
-                      type="password"
-                      autoComplete="new-password"
-                      value={telegramForm.webhookSecret}
-                      onChange={(event) => setTelegramForm((current) => ({ ...current, webhookSecret: event.target.value }))}
-                      placeholder={telegramSettings.webhookSecretConfigured ? 'السر محفوظ — اتركه فارغًا للاحتفاظ به' : 'اتركه فارغًا لإنشاء سر تلقائيًا'}
-                    />
-                    <small className={styles['admin-muted']}>يُحفظ مشفرًا. عند ترك الحقل فارغًا يُحتفظ بالسر الحالي أو يُنشأ سر آمن جديد.</small>
-                  </Field>
-                  <div className={cn(styles['admin-actions'], styles.wide)}>
-                    <Button type="submit" disabled={busy}>
-                      {busy ? 'جارٍ حفظ الإعدادات...' : 'حفظ إعدادات البوت'}
-                    </Button>
-                    <Button type="button" kind="secondary" disabled={busy || !telegramSettings.botTokenConfigured} onClick={() => void runTelegramAction('test-telegram-connection')}>
-                      اختبار اتصال البوت
-                    </Button>
-                    <small className={styles['admin-muted']}>بعد تغيير التوكن أو سر Webhook، اضغط «تحديث Webhook» لتطبيق الإعدادات الجديدة على تيليجرام.</small>
-                  </div>
-                </form>
-              </Panel>
-
-              <Panel title="حالة Webhook والاتصال" subtitle="بيانات البوت يتم قراءتها من تيليجرام مباشرة عند الاختبار أو تحديث الحالة.">
-                <div className={styles['admin-section-list']}>
-                  <div className={styles['admin-section-row']}>
-                    <div>
-                      <strong>البوت</strong>
-                      <div className={styles['admin-muted']}>
-                        {telegramSettings.botUsername ? '@' + telegramSettings.botUsername : 'لم يتم اكتشاف اسم المستخدم بعد'}
-                        {telegramSettings.botId ? ' · Bot ID: ' + telegramSettings.botId : ''}
-                      </div>
-                    </div>
-                    <span className={cn(styles['admin-pill'], telegramSettings.botTokenConfigured ? styles.success : styles.danger)}>
-                      {telegramSettings.botTokenConfigured ? 'التوكن محفوظ' : 'لا يوجد توكن'}
-                    </span>
-                  </div>
-                  <div className={styles['admin-section-row']}>
-                    <div>
-                      <strong>Webhook</strong>
-                      <div className={styles['admin-muted']}>{telegramSettings.webhookUrl || 'لم يتم تحديد الرابط'}</div>
-                      {telegramSettings.pendingUpdateCount !== null ? <small className={styles['admin-muted']}>تحديثات معلقة: {telegramSettings.pendingUpdateCount}</small> : null}
-                    </div>
-                    <span className={cn(styles['admin-pill'], telegramSettings.webhookStatus === 'active' ? styles.success : telegramSettings.webhookStatus === 'error' ? styles.danger : '')}>
-                      {telegramSettings.webhookStatus === 'active' ? 'نشط' : telegramSettings.webhookStatus === 'error' ? 'يوجد خطأ' : telegramSettings.webhookStatus === 'not-set' ? 'غير مسجل' : telegramSettings.webhookStatus === 'different-url' ? 'رابط مختلف' : 'غير مفحوص'}
-                    </span>
-                  </div>
-                  <div className={styles['admin-section-row']}>
-                    <div>
-                      <strong>سر Webhook</strong>
-                      <div className={styles['admin-muted']}>{telegramSettings.webhookSecretConfigured ? 'تم إعداده' : 'غير متوفر'}</div>
-                    </div>
-                    <strong>{telegramSettings.lastWebhookCheck ? formatDate(telegramSettings.lastWebhookCheck) : '—'}</strong>
-                  </div>
-                  {telegramSettings.lastWebhookError ? <div className={styles['admin-error']} role="alert">{telegramSettings.lastWebhookError}</div> : null}
-                </div>
-                <div className={styles['admin-actions']} style={{ marginTop: 16 }}>
-                  <Button type="button" disabled={busy || !telegramSettings.botTokenConfigured} onClick={() => void runTelegramAction('update-telegram-webhook')}>
-                    تحديث Webhook
+            <Panel title="إعدادات بوت تيليجرام">
+              <form onSubmit={saveTelegramSettings} style={{ width: 'min(100%, 520px)', margin: '0 auto', display: 'grid', gap: 15 }}>
+                <Field label="Token">
+                  <Input
+                    type="password"
+                    autoComplete="new-password"
+                    value={telegramForm.botToken}
+                    placeholder={telegramSettings.botTokenConfigured ? 'اتركه فارغًا للاحتفاظ بالتوكن الحالي' : 'أدخل توكن البوت'}
+                    onChange={(event) => {
+                      setTelegramConnectionOk(null);
+                      setTelegramForm((current) => ({ ...current, botToken: event.target.value }));
+                    }}
+                    dir="ltr"
+                  />
+                </Field>
+                <Field label="ID">
+                  <Input
+                    value={telegramForm.adminIds}
+                    onChange={(event) => {
+                      setTelegramConnectionOk(null);
+                      setTelegramForm((current) => ({ ...current, adminIds: event.target.value }));
+                    }}
+                    placeholder="أدخل Telegram ID"
+                    dir="ltr"
+                  />
+                </Field>
+                <Field label="Webhook">
+                  <Input
+                    type="url"
+                    required
+                    value={telegramForm.webhookUrl}
+                    onChange={(event) => {
+                      setTelegramConnectionOk(null);
+                      setTelegramForm((current) => ({ ...current, webhookUrl: event.target.value }));
+                    }}
+                    placeholder="https://your-domain.com/api/telegram/webhook"
+                    dir="ltr"
+                  />
+                </Field>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+                  <Button type="submit" disabled={busy}>
+                    {busy ? 'جارٍ الحفظ...' : 'حفظ'}
                   </Button>
-                  <Button type="button" kind="secondary" disabled={busy || !telegramSettings.botTokenConfigured} onClick={() => void runTelegramAction('refresh-telegram-status')}>
-                    تحديث الحالة
-                  </Button>
+                  {telegramConnectionOk === true ? (
+                    <span role="img" aria-label="متصل" title="متصل" style={{ color: '#16a34a', fontSize: 25, fontWeight: 800 }}>✓</span>
+                  ) : telegramConnectionOk === false ? (
+                    <span role="img" aria-label="غير متصل" title="غير متصل" style={{ color: '#dc2626', fontSize: 25, fontWeight: 800 }}>✕</span>
+                  ) : null}
                 </div>
-              </Panel>
-            </>
+              </form>
+            </Panel>
           ) : null}
 
           {!loading && view === 'store-pages' ? (
