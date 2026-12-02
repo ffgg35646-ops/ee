@@ -1226,14 +1226,14 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                       {telegramSettings.botTokenConfigured ? 'يوجد توكن محفوظ. لن يتم عرضه مرة أخرى.' : 'لم يتم حفظ توكن حتى الآن.'}
                     </small>
                   </Field>
-                  <Field label="معرفات المديرين (Telegram User IDs / Chat IDs)">
+                  <Field label="معرفات المديرين (Telegram User IDs)">
                     <Textarea
                       rows={3}
                       value={telegramForm.adminIds}
                       onChange={(event) => setTelegramForm((current) => ({ ...current, adminIds: event.target.value }))}
                       placeholder="مثال: 123456789&#10;987654321"
                     />
-                    <small className={styles['admin-muted']}>أدخل معرفًا رقميًا لكل مدير في سطر مستقل. في المحادثة الخاصة يكون User ID هو نفسه Chat ID.</small>
+                    <small className={styles['admin-muted']}>أدخل معرف تيليجرام الرقمي لكل مدير في سطر مستقل. هذه المعرفات تسمح لهم بإدارة البوت من المحادثة الخاصة.</small>
                   </Field>
                   <Field label="رابط Webhook">
                     <Input
