@@ -5,6 +5,7 @@ import { getDb } from '@/lib/mongodb';
 import { getStoreBrandSettings } from '@/lib/store-brand-settings';
 import { formatOrderForAdmin, type StoreOrder } from '@/lib/orders';
 import { ensureTelegramIndexes, sendTelegramMessage, statusInlineKeyboard } from '@/lib/telegram';
+import { getTelegramRuntimeSettings } from '@/lib/telegram-settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -175,16 +176,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: 'تعذر تحديث طريقة الدفع في الطلب.' }, { status: 500 });
     }
 
-    const adminId = Number(process.env.TELEGRAM_ADMIN_ID || '');
-    if (!Number.isSafeInteger(adminId) || adminId <= 0) {
-      return NextResponse.json({
-        ok: true,
-        notificationSent: false,
-        paymentMethod,
-        paymentStatus: 'pending',
-        message: 'تم حفظ الطلب، لكن لم يتم ضبط مستلم إشعارات الإدارة.'
-      });
-    }
+    const telegramSettings = await getTelegramRuntimeSettings(db);
+const adminIds = telegramSettings.adminIds;
+
+if (!telegramSettings.botToken || adminIds.length === 0) {
+  return NextResponse.json({
+    ok: true,
+    notificationSent: false,
+    paymentMethod,
+    paymentStatus: 'pending',
+    message: 'تم حفظ الطلب، لكن إعدادات إشعارات الإدارة غير مكتملة.'
+  });
+}
 
     try {
       const orderUrl = updatedOrder.adminOrderToken
@@ -195,8 +198,21 @@ export async function POST(request: NextRequest) {
         ? '\n\n📋 فتح الطلب والمستندات:\n' + orderUrl
         : '';
       
-      await sendTelegramMessage(
-        adminId,
+      await Promise.all(
+  adminIds.map((adminId) =>
+    sendTelegramMessage(
+      Number(adminId),
+      '🛍️ تم تحديث بيانات الطلب والدفع — ' + projectName,
+      {
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: 'فتح الطلب', callback_data: 'status:' + updatedOrder._id.toHexString() + ':completed' }]
+          ]
+        }
+      }
+    )
+  )
+);
         '🛍️ تم تحديث بيانات الطلب والدفع (محاولة جديدة) — ' + projectName + '\n\n' +
           formatOrderForAdmin(updatedOrder as unknown as Record<string, unknown>) +
           orderLinkText,
