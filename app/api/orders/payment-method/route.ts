@@ -198,20 +198,20 @@ if (!telegramSettings.botToken || adminIds.length === 0) {
         ? '\n\n📋 فتح الطلب والمستندات:\n' + orderUrl
         : '';
       
-      await Promise.all(
+     await Promise.all(
   adminIds.map((adminId) =>
     sendTelegramMessage(
-  Number(adminId),
-  '🛍️ تم تحديث بيانات الطلب والدفع — ' + projectName,
-  {
-    reply_markup: {
-      inline_keyboard: [
-        [{ text: 'فتح الطلب', callback_data: 'status:' + updatedOrder._id.toHexString() + ':completed' }]
-      ]
-    }
-  },
-  telegramSettings.botToken
-)
+      Number(adminId),
+      formatOrderForAdmin(updatedOrder),
+      {
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: 'فتح الطلب', callback_data: 'status:' + updatedOrder._id.toHexString() + ':completed' }]
+          ]
+        }
+      },
+      telegramSettings.botToken
+    )
   )
 );
         
