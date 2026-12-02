@@ -246,12 +246,12 @@ export async function GET(
       '<header class="header">',
       '<div class="side"><b>' + projectNameHtml + '</b>متجر إلكتروني للجوالات والأجهزة الذكية</div>',
       '<div class="logo">' + logoTextHtml + '</div>',
-      '<div class="side"><b>ERD AL JAWAL</b>Mobile &amp; Smart Devices Store</div>',
+      '<div class="side"><b>' + projectNameHtml + '</b>Mobile &amp; Smart Devices Store</div>',
       '</header>',
       '<div class="dateno"><div class="no">No. ' + escapeHtml(orderNumber) + '</div><div class="date">' + escapeHtml(dateText) + '</div></div>',
       '<section class="welcome">',
       '<div class="ar">عميلنا العزيز،<br>شكرًا لتسوقكم من ' + projectNameHtml + '.<br>لقد تم إنشاء طلبكم بنجاح.<br>فيما يلي ملخص الطلب.</div>',
-      '<div class="en">Dear Customer,<br>Thank you for shopping with ERD AL JAWAL.<br>Your order has been placed.<br>Below is the summary of the order.</div>',
+      '<div class="en">Dear Customer,<br>Thank you for shopping with ' + projectNameHtml + '.<br>Your order has been placed.<br>Below is the summary of the order.</div>',
       '</section>',
       '<table class="cust"><thead><tr><th>اسم العميل</th><th>رقم الجوال</th><th>العنوان</th></tr></thead><tbody><tr><td>' +
         escapeHtml(customer.name || '—') + '</td><td dir="ltr">' + escapeHtml(customer.phone || '—') + '</td><td>' +
