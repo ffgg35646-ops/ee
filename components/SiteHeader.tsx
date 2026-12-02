@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useCart } from '@/components/CartProvider';
 import CustomerNotifications from '@/components/CustomerNotifications';
 
 export default function SiteHeader() {
+  const pathname = usePathname();
   const { itemCount, catalogCategories, catalogProducts, redCategoryBarIds } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -97,15 +99,17 @@ export default function SiteHeader() {
           </filter>
         </defs>
       </svg>
-      <div className="store-utility-bar">
-        <div className="container store-utility-inner">
-          <span>الجوالات والأجهزة وملحقاتها</span>
-          <div className="store-utility-options">
-            <a href="/#store-site-footer">خدمة العملاء</a>
-            <span>الأسعار بالريال السعودي</span>
+      {!pathname.startsWith('/admin') ? (
+        <div className="store-utility-bar">
+          <div className="container store-utility-inner">
+            <span>الجوالات والأجهزة وملحقاتها</span>
+            <div className="store-utility-options">
+              <a href="/#store-site-footer">خدمة العملاء</a>
+              <span>الأسعار بالريال السعودي</span>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       <header className="site-header">
         <div className="container header-inner">
