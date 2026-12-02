@@ -2410,15 +2410,18 @@ async function handleCallback(db: Db, callback: TelegramCallback) {
     });
 
     const telegramSettings = await getTelegramRuntimeSettings(db);
-    const configuredBaseUrl = process.env.NEXT_PUBLIC_SITE_URL
-      || process.env.VERCEL_PROJECT_PRODUCTION_URL
-      || process.env.VERCEL_URL;
     const webhookUrl = telegramSettings.webhookUrl;
-    let baseUrl = configuredBaseUrl
-      ? (configuredBaseUrl.startsWith('http') ? configuredBaseUrl : 'https://' + configuredBaseUrl)
-      : '';
-    if (!baseUrl && webhookUrl) {
+    let baseUrl = '';
+    if (webhookUrl) {
       try { baseUrl = new URL(webhookUrl).origin; } catch { baseUrl = ''; }
+    }
+    if (!baseUrl) {
+      const configuredBaseUrl = process.env.NEXT_PUBLIC_SITE_URL
+        || process.env.VERCEL_PROJECT_PRODUCTION_URL
+        || process.env.VERCEL_URL;
+      baseUrl = configuredBaseUrl
+        ? (configuredBaseUrl.startsWith('http') ? configuredBaseUrl : 'https://' + configuredBaseUrl)
+        : '';
     }
     if (!baseUrl) {
       await editorSessions.deleteOne({ _id: tokenHash });
