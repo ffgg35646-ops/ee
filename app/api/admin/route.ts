@@ -8,6 +8,8 @@ import { listCategories, sortStoreCategoriesBySourceOrder, type StoreCategory, t
 import { discoverAlBragCategoryProductUrls, discoverAlBragProductUrls, importAlBragProduct } from '@/lib/source-product-importer';
 import { isPhoneCaseProduct } from '@/lib/phone-case';
 import { STORE_THEME_FIELDS, isStoreThemeColor, normalizeStoreTheme } from '@/lib/store-theme';
+import { telegramApi } from '@/lib/telegram';
+import { encryptTelegramSecret, getTelegramRuntimeSettings, getTelegramSettingsForAdmin, normalizeTelegramAdminIds, validateTelegramWebhookUrl } from '@/lib/telegram-settings';
 import {
   getCatalogImportJob,
   startCatalogImportJob,
@@ -165,6 +167,7 @@ async function readView(db: Awaited<ReturnType<typeof getDb>>, view: string, req
     const settingsByKey = Object.fromEntries(settings.map((item) => [String(item._id), item]));
     return {
       settings: settingsByKey,
+      telegram: await getTelegramSettingsForAdmin(db),
       pages: pages.map((page) => ({ key: String(page._id), title: page.title || PAGE_KEYS[String(page._id)]?.title || String(page._id), group: page.group || PAGE_KEYS[String(page._id)]?.group || 'other', content: page.content || '' })),
       banners: banners.map((banner) => ({
         id: String(banner._id),
@@ -683,6 +686,130 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     return { message: 'تم حفظ إعدادات المتجر.' };
   }
 
+  if (action === 'save-telegram-settings') {
+    const current = await getTelegramRuntimeSettings(db);
+    const submittedToken = textValue(body.botToken, 256);
+    const botToken = submittedToken || current.botToken;
+    if (!botToken) throw new Error('أدخل توكن البوت أولًا.');
+    if (submittedToken && !/^\\d{5,20}:[A-Za-z0-9_-]{20,}$/.test(submittedToken)) {
+      throw new Error('صيغة توكن البوت غير صحيحة. انسخه كاملًا من BotFather.');
+    }
+
+    const adminIds = normalizeTelegramAdminIds(body.adminIds);
+    if (!adminIds.length) throw new Error('أدخل معرف تيليجرام واحدًا على الأقل للمدير.');
+
+    const requestedWebhookUrl = textValue(body.webhookUrl, 1200) || current.webhookUrl;
+    const webhookUrl = validateTelegramWebhookUrl(requestedWebhookUrl);
+    if (!webhookUrl) throw new Error('أدخل رابط HTTPS صحيحًا ينتهي بـ /api/telegram/webhook.');
+
+    const suppliedSecret = textValue(body.webhookSecret, 256);
+    if (suppliedSecret && !/^[A-Za-z0-9_-]{1,256}$/.test(suppliedSecret)) {
+      throw new Error('سر Webhook يجب أن يحتوي على حروف إنجليزية وأرقام وشرطة أو شرطة سفلية فقط.');
+    }
+    const webhookSecret = suppliedSecret || current.webhookSecret || randomBytes(32).toString('base64url');
+
+    await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
+      { _id: 'telegram' },
+      {
+        $set: {
+          botTokenEncrypted: encryptTelegramSecret(botToken),
+          webhookSecretEncrypted: encryptTelegramSecret(webhookSecret),
+          adminIds,
+          webhookUrl,
+          updatedAt: now,
+          updatedByAdminEmail: admin.email
+        }
+      },
+      { upsert: true }
+    );
+    return { message: 'تم حفظ إعدادات تيليجرام بشكل مشفّر. اختبر الاتصال ثم حدّث Webhook.' };
+  }
+
+  if (action === 'test-telegram-connection') {
+    const settings = await getTelegramRuntimeSettings(db);
+    if (!settings.botToken) throw new Error('لم يتم إدخال توكن البوت بعد.');
+    const profile = await telegramApi<{ id: number; username?: string; first_name?: string }>('getMe', {});
+    await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
+      { _id: 'telegram' },
+      {
+        $set: {
+          botId: profile.id,
+          botUsername: profile.username || '',
+          lastConnectionAt: now,
+          lastConnectionError: '',
+          updatedAt: now,
+          updatedByAdminEmail: admin.email
+        }
+      },
+      { upsert: true }
+    );
+    return { message: 'تم الاتصال بنجاح بالبوت' + (profile.username ? ' @' + profile.username : '') + '.' };
+  }
+
+  if (action === 'update-telegram-webhook') {
+    const settings = await getTelegramRuntimeSettings(db);
+    if (!settings.botToken) throw new Error('أدخل توكن البوت واحفظه أولًا.');
+    if (!settings.webhookSecret) throw new Error('تعذر إنشاء سر Webhook. احفظ الإعدادات مرة أخرى.');
+    if (!settings.webhookUrl) throw new Error('أدخل رابط Webhook صالحًا من إعدادات المتجر.');
+    await telegramApi<boolean>('setWebhook', {
+      url: settings.webhookUrl,
+      secret_token: settings.webhookSecret,
+      allowed_updates: ['message', 'callback_query'],
+      drop_pending_updates: false
+    });
+    await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
+      { _id: 'telegram' },
+      {
+        $set: {
+          webhookStatus: 'active',
+          webhookRegisteredUrl: settings.webhookUrl,
+          pendingUpdateCount: 0,
+          lastWebhookError: '',
+          lastWebhookCheck: now,
+          updatedAt: now,
+          updatedByAdminEmail: admin.email
+        }
+      },
+      { upsert: true }
+    );
+    return { message: 'تم تحديث Webhook وربطه بالعنوان المحدد بنجاح.' };
+  }
+
+  if (action === 'refresh-telegram-status') {
+    const settings = await getTelegramRuntimeSettings(db);
+    if (!settings.botToken) throw new Error('لم يتم إعداد توكن البوت.');
+    const info = await telegramApi<{
+      url?: string;
+      pending_update_count?: number;
+      last_error_message?: string;
+    }>('getWebhookInfo', {});
+    const status = info.url === settings.webhookUrl
+      ? (info.last_error_message ? 'error' : 'active')
+      : info.url ? 'different-url' : 'not-set';
+    await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
+      { _id: 'telegram' },
+      {
+        $set: {
+          webhookStatus: status,
+          webhookRegisteredUrl: info.url || '',
+          pendingUpdateCount: Number(info.pending_update_count || 0),
+          lastWebhookError: info.last_error_message || '',
+          lastWebhookCheck: now,
+          updatedAt: now,
+          updatedByAdminEmail: admin.email
+        }
+      },
+      { upsert: true }
+    );
+    return {
+      message: status === 'active'
+        ? 'Webhook يعمل على العنوان المحفوظ.'
+        : status === 'error'
+          ? 'Webhook مسجل لكن تيليجرام أبلغ عن خطأ في آخر محاولة.'
+          : 'تم تحديث الحالة؛ عنوان Webhook في تيليجرام لا يطابق العنوان المحفوظ أو لم يتم تسجيله.'
+    };
+  }
+
   if (action === 'save-store-theme') {
     if (!body.theme || typeof body.theme !== 'object' || Array.isArray(body.theme)) {
       throw new Error('تعذر قراءة ألوان المتجر. حدّث الصفحة وحاول مرة أخرى.');
@@ -868,7 +995,7 @@ export async function GET(request: NextRequest) {
     const session = await authorized(request);
     if (!session) return NextResponse.json({ error: 'انتهت جلسة الإدارة.' }, { status: 401, headers: NO_STORE });
     const view = request.nextUrl.searchParams.get('view') || 'dashboard';
-    if (view === 'admins' && session.admin.role !== 'super_admin') {
+    if (['admins', 'store-telegram'].includes(view) && session.admin.role !== 'super_admin') {
       return NextResponse.json({ error: 'إدارة حسابات المديرين متاحة للمدير الرئيسي فقط.' }, { status: 403, headers: NO_STORE });
     }
     const data = await readView(session.db, view, request, session.admin.email);
@@ -887,6 +1014,9 @@ export async function POST(request: NextRequest) {
     if (!session) return NextResponse.json({ error: 'انتهت جلسة الإدارة.' }, { status: 401, headers: NO_STORE });
     const body = await request.json() as Body;
     const action = textValue(body.action, 60);
+    if (['save-telegram-settings', 'test-telegram-connection', 'update-telegram-webhook', 'refresh-telegram-status'].includes(action) && session.admin.role !== 'super_admin') {
+      return NextResponse.json({ error: 'إعدادات بوت تيليجرام متاحة للمدير الرئيسي فقط.' }, { status: 403, headers: NO_STORE });
+    }
     const result = await performAction(session.db, session.admin, action, body);
     return NextResponse.json({ success: true, ...result }, { headers: NO_STORE });
   } catch (error) {
