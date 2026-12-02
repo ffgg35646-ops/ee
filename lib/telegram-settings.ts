@@ -1,3 +1,4 @@
+
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import type { Db } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
@@ -87,28 +88,22 @@ export function validateTelegramWebhookUrl(value: string) {
   }
 }
 
-const botToken = document?.botTokenEncrypted
-  ? decryptTelegramSecret(document.botTokenEncrypted)
-  : '';
-
-const webhookSecret = document?.webhookSecretEncrypted
-  ? decryptTelegramSecret(document.webhookSecretEncrypted)
-  : '';
-
-const adminIds = normalizeTelegramAdminIds(document?.adminIds || []);
-
-const webhookUrl = validateTelegramWebhookUrl(document?.webhookUrl || '');
-const database = db || await getDb();
+export async function getTelegramRuntimeSettings(db?: Db): Promise<TelegramRuntimeSettings> {
+  const database = db || await getDb();
   const document = await database.collection<TelegramSettingsDocument>('store_settings').findOne({ _id: 'telegram' });
+
   const botToken = document?.botTokenEncrypted
     ? decryptTelegramSecret(document.botTokenEncrypted)
     : process.env.TELEGRAM_BOT_TOKEN || '';
+
   const webhookSecret = document?.webhookSecretEncrypted
     ? decryptTelegramSecret(document.webhookSecretEncrypted)
     : process.env.TELEGRAM_WEBHOOK_SECRET || '';
+
   const adminIds = Array.isArray(document?.adminIds)
     ? normalizeTelegramAdminIds(document.adminIds)
     : normalizeTelegramAdminIds(process.env.TELEGRAM_ADMIN_IDS || process.env.TELEGRAM_ADMIN_ID || process.env.Id || '');
+
   const webhookUrl = validateTelegramWebhookUrl(document?.webhookUrl || '')
     || validateTelegramWebhookUrl(process.env.TELEGRAM_WEBHOOK_URL || '')
     || resolveDefaultWebhookUrl();
