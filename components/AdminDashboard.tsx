@@ -50,7 +50,7 @@ type StoreData = {
 };
 type ViewKey = 'dashboard' | 'products' | 'categories' | 'orders' | 'installments' | 'discounts'
   | 'store-data' | 'store-colors' | 'store-pages' | 'store-page-editor' | 'store-banners' | 'store-category-banners'
-  | 'reviews' | 'admins' | 'security';
+  | 'reviews' | 'admins' | 'security' | 'store-telegram';
 
 const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'dashboard', label: 'الرئيسية', icon: '⌂' },
