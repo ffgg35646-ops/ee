@@ -1200,7 +1200,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
 
           {!loading && view === 'store' ? (
             <>
-              <Panel title="بيانات المتجر والفوتر" subtitle="يتم حفظ الإعدادات في السجلات نفسها التي يستخدمها البوت.">
+              {storeSection === 'brand' ? <Panel title="بيانات المتجر والفوتر" subtitle="يتم حفظ الإعدادات في السجلات نفسها التي يستخدمها البوت.">
                 <form onSubmit={saveStoreSettings} className={styles['admin-editor-grid']}>
                   <Field label="تغيير نص أرض الجوال"><Input name="projectName" required maxLength={80} defaultValue={String(store.settings.brand?.projectName || 'أرض الجوال')}/></Field>
                   <Field label="نص الشعار"><Input name="logoText" required maxLength={80} defaultValue={String(store.settings.brand?.logoText || 'أرض الجوال')}/></Field>
@@ -1218,15 +1218,16 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   <Field label="رابط الأيقونة الثانية"><Input name="iconTwoLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconTwoLinkUrl || '')}/></Field>
                   <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>حفظ الإعدادات</Button></div>
                 </form>
-              </Panel>
-              <Panel title="محتوى صفحات السياسات وخدمة العملاء" subtitle="اختَر الصفحة وعدّل نصها الذي يظهر في واجهة المتجر.">
-                <form onSubmit={savePage}>
-                  <Field label="الصفحة"><select className={styles['admin-select']} value={selectedPage} onChange={(event) => setSelectedPage(event.target.value)}>{PAGE_OPTIONS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Field>
-                  <Field label="محتوى الصفحة"><Textarea rows={9} maxLength={3500} value={pageContent} onChange={(event) => setPageContent(event.target.value)}/></Field>
-                  <Button type="submit" disabled={busy || !pageContent.trim()}>حفظ محتوى الصفحة</Button>
-                </form>
-              </Panel>
-              <Panel title="السلايدر والعروض" subtitle="أضف رابط صورة أو احذف صورة موجودة. الحد الأقصى 12 صورة.">
+              </Panel> : null}
+              {storeSection === 'pages' ? <Panel title="السياسات وخدمة العملاء" subtitle="اختر بطاقة الصفحة التي تريد تعديل محتواها.">
+                {!editingStorePage ? <div className={styles['admin-settings-cards']}>
+                  {PAGE_OPTIONS.map(([key, label]) => <button key={key} type="button" className={styles['admin-settings-card']} onClick={() => { setSelectedPage(key); setEditingStorePage(key); }}><strong>{label}</strong><span>فتح وتعديل المحتوى ←</span></button>)}
+                </div> : <>
+                  <div className={styles['admin-actions']} style={{ marginBottom: 14 }}><Button type="button" kind="secondary" onClick={() => setEditingStorePage(null)}>رجوع إلى صفحات السياسات</Button></div>
+                  <form onSubmit={savePage}><Field label="محتوى الصفحة"><Textarea rows={12} maxLength={3500} value={pageContent} onChange={(event) => setPageContent(event.target.value)}/></Field><Button type="submit" disabled={busy || !pageContent.trim()}>حفظ محتوى الصفحة</Button></form>
+                </>}
+              </Panel> : null}
+              {storeSection === 'banners' ? <Panel title="السلايدر والعروض" subtitle="أضف رابط صورة أو احذف صورة موجودة. الحد الأقصى 12 صورة.">
                 <form onSubmit={addBanner} className={styles['admin-editor-grid']}>
                   <Field label="رابط الصورة HTTPS (اختياري عند رفع ملف)"><Input name="imageUrl" type="url" placeholder="https://..."/></Field>
                   <Field label="أو ارفع صورة من جهازك"><Input name="bannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
@@ -1240,8 +1241,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   </div>)}
                 </div>
                 {!store.banners.length ? <div className={styles['admin-empty']}>لا توجد صور سلايدر مسجلة بعد.</div> : null}
-              </Panel>
-              <Panel title="سلايدر بين أقسام المنتجات" subtitle="اختر القسم الذي تظهر الصورة بعده. إذا لم تضف صورة لقسم، لن يظهر أي سلايدر أو مساحة إضافية تحته. يمكنك إضافة حتى 12 صورة لكل قسم.">
+              </Panel> : null}
+              {storeSection === 'category-banners' ? <Panel title="سلايدر بين أقسام المنتجات" subtitle="اختر القسم الذي تظهر الصورة بعده. إذا لم تضف صورة لقسم، لن يظهر أي سلايدر أو مساحة إضافية تحته. يمكنك إضافة حتى 12 صورة لكل قسم.">
                 <form onSubmit={addCategoryBanner} className={styles['admin-editor-grid']}>
                   <Field label="إظهار السلايدر بعد قسم">
                     <select className={styles['admin-select']} name="categoryId" required defaultValue="">
@@ -1271,7 +1272,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   </div>)}
                 </div>
                 {!store.categoryBanners.length ? <div className={styles['admin-empty']}>لم تتم إضافة صور بين الأقسام بعد.</div> : null}
-              </Panel>
+              </Panel> : null}
             </>
           ) : null}
 
