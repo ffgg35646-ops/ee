@@ -216,3 +216,27 @@
 .admin-orders-table-actions{display:flex;align-items:center;gap:6px;min-width:380px;flex-wrap:wrap}
 .admin-orders-table-actions button{min-height:32px;padding:7px 9px;font-size:10px;white-space:nowrap}
 .admin-orders-table-actions button:disabled{opacity:.45;cursor:not-allowed}
+
+
+/* Collapsible store settings navigation and independent settings cards */
+.admin-nav-settings{display:grid;gap:6px;margin-top:8px}
+.admin-nav-settings-toggle{width:100%;display:flex;align-items:center;gap:11px;border:0;border-radius:11px;padding:11px 13px;background:transparent;color:#285c7c;font:inherit;font-size:13px;font-weight:800;text-align:right;cursor:pointer}
+.admin-nav-settings-toggle:hover{background:#e0f2fe;color:#0369a1}
+.admin-nav-settings-toggle.is-active{background:#bae6fd;color:#075985;box-shadow:inset -3px 0 #0284c7}
+.admin-nav-settings-toggle>span:nth-child(2){flex:1}
+.admin-nav-settings-chevron{font-size:17px;line-height:1;color:#0369a1}
+.admin-subnav{display:grid;gap:4px;margin-right:10px;padding:5px 8px 5px 0;border-right:2px solid #bae6fd}
+.admin-nav-sub-button{display:flex;align-items:center;gap:9px;width:100%;border:0;border-radius:9px;padding:9px 10px;background:transparent;color:#56809b;text-align:right;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.admin-nav-sub-button:hover{background:#e0f2fe;color:#0369a1}
+.admin-nav-sub-button.is-active{background:#e0f2fe;color:#075985;box-shadow:inset -2px 0 #0284c7}
+.admin-nav-sub-button>span:first-child{width:17px;text-align:center;font-size:13px}
+.admin-settings-card-grid{display:grid;gap:22px}
+.admin-settings-card-group{display:grid;gap:11px}
+.admin-settings-card-group h3{margin:0;color:#075985;font-size:14px;font-weight:800}
+.admin-settings-card-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admin-settings-card{position:relative;display:grid;gap:6px;min-height:82px;padding:15px 17px;border:1px solid #bae6fd;border-radius:14px;background:#fff;color:#123b59;text-align:right;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.admin-settings-card:hover{background:#f0f9ff;border-color:#7dd3fc;transform:translateY(-1px)}
+.admin-settings-card strong{font-size:13px;font-weight:800}
+.admin-settings-card small{color:#56809b;font-size:10px}
+.admin-settings-card>span{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#0284c7;font-size:19px}
+@media(max-width:760px){.admin-settings-card-list{grid-template-columns:1fr}.admin-settings-card{min-height:72px}}
