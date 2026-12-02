@@ -3,18 +3,18 @@
 .admin-login-card{width:min(100%,460px);background:#fff;border:1px solid rgba(255,255,255,.5);border-radius:26px;padding:38px;box-shadow:0 30px 90px rgba(0,0,0,.28)}
 .admin-login-brand{display:flex;align-items:center;gap:14px;margin-bottom:32px}
 .admin-brand-mark{width:54px;height:54px;border-radius:17px;background:linear-gradient(145deg,#b28b37,#80601f);display:grid;place-items:center;color:#fff;font-size:25px;font-weight:800;box-shadow:0 8px 20px rgba(178,139,55,.20)}
-.admin-login-brand strong{display:block;font-size:19px;color:#132d3b}
-.admin-login-brand small{display:block;color:#71818a;margin-top:4px}
-.admin-login-card h1{font-size:25px;margin:0 0 8px;color:#172b39}
-.admin-login-subtitle{margin:0 0 28px;color:#73828b;line-height:1.8;font-size:14px}
+.admin-login-brand strong{display:block;font-size:19px;color:#242426}
+.admin-login-brand small{display:block;color:#737781;margin-top:4px}
+.admin-login-card h1{font-size:25px;margin:0 0 8px;color:#242426}
+.admin-login-subtitle{margin:0 0 28px;color:#737781;line-height:1.8;font-size:14px}
 .admin-form-field{display:grid;gap:8px;margin:16px 0}
-.admin-form-field label{font-size:13px;font-weight:700;color:#344957}
-.admin-input,.admin-select,.admin-textarea{width:100%;border:1px solid #dbe4e8;background:#fff;border-radius:12px;padding:12px 14px;font:inherit;font-size:14px;color:#203642;outline:none;transition:border-color .18s,box-shadow .18s}
+.admin-form-field label{font-size:13px;font-weight:700;color:#34363b}
+.admin-input,.admin-select,.admin-textarea{width:100%;border:1px solid #dbe4e8;background:#fff;border-radius:12px;padding:12px 14px;font:inherit;font-size:14px;color:#34363b;outline:none;transition:border-color .18s,box-shadow .18s}
 .admin-input:focus,.admin-select:focus,.admin-textarea:focus{border-color:#b28b37;box-shadow:0 0 0 3px rgba(178,139,55,.14)}
 .admin-textarea{min-height:110px;resize:vertical;line-height:1.8}
 .admin-primary-button,.admin-secondary-button,.admin-danger-button,.admin-quiet-button{border:0;border-radius:12px;padding:11px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .15s,filter .15s}
 .admin-primary-button{background:linear-gradient(135deg,#d0b36c,#98752d);color:#fff;box-shadow:0 7px 16px rgba(178,139,55,.20)}
-.admin-secondary-button{background:#eaf2f4;color:#244454}
+.admin-secondary-button{background:#e8eaee;color:#34363b}
 .admin-danger-button{background:#fff0ef;color:#b43e38}
 .admin-quiet-button{background:transparent;color:#60747f;border:1px solid #dce5e8}
 .admin-primary-button:hover,.admin-secondary-button:hover,.admin-danger-button:hover,.admin-quiet-button:hover{filter:brightness(.97);transform:translateY(-1px)}
@@ -70,8 +70,8 @@
 .admin-muted{color:#83929a;font-size:11px}
 .admin-product-cell{display:flex;align-items:center;gap:10px;min-width:210px}
 .admin-product-thumb{width:43px;height:43px;border-radius:10px;object-fit:cover;background:#f0f4f5;flex:0 0 43px}
-.admin-pill{display:inline-flex;padding:5px 9px;border-radius:999px;background:#edf3f5;color:#667b86;font-size:10px;font-weight:700}
-.admin-pill.success{background:#e7f6ef;color:#258354}
+.admin-pill{display:inline-flex;padding:5px 9px;border-radius:999px;background:#edf3f5;color:#555963;font-size:10px;font-weight:700}
+.admin-pill.success{background:#f8f1df;color:#80601f}
 .admin-pill.warning{background:#fff5e5;color:#9b6a16}
 .admin-pill.danger{background:#fff0ef;color:#b94c43}
 .admin-row-buttons{display:flex;gap:6px;flex-wrap:wrap}
@@ -115,11 +115,11 @@
 .admin-product-groups{display:grid;gap:10px}
 .admin-product-group{border:1px solid #e3ebed;border-radius:14px;background:#fff;overflow:hidden}
 .admin-product-group-toggle{display:flex;align-items:center;gap:12px;width:100%;padding:15px 16px;border:0;background:#f8fbfb;color:#34363b;text-align:right;font:inherit;cursor:pointer}
-.admin-product-group-toggle:hover{background:#f0f7f6}
-.admin-product-group-chevron{width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:#e5f2f0;color:#80601f;display:grid;place-items:center;font-size:20px;font-weight:700}
+.admin-product-group-toggle:hover{background:#eceef2}
+.admin-product-group-chevron{width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:#eee5cf;color:#80601f;display:grid;place-items:center;font-size:20px;font-weight:700}
 .admin-product-group-title{display:grid;gap:4px;flex:1;min-width:0}
 .admin-product-group-title strong{font-size:14px}
-.admin-product-group-title small{font-size:11px;color:#7d8d94}
+.admin-product-group-title small{font-size:11px;color:#737781}
 .admin-product-group-toggle>.admin-pill{flex:0 0 auto}
 .admin-product-group .admin-table-wrap{padding:0 10px 8px}
 .admin-product-group .admin-table{min-width:720px}
