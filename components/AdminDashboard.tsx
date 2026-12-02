@@ -1394,14 +1394,32 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           ) : null}
 
           {!loading && view === 'security' ? (
-            <Panel title="تغيير كلمة المرور" subtitle="يتم تخزين كلمة المرور كقيمة مشتقة ومملحة، وليس كنص صريح.">
-              <form onSubmit={submitPassword} style={{ maxWidth: 520 }}>
-                <Field label="كلمة المرور الحالية"><Input type="password" required autoComplete="current-password" value={securityForm.currentPassword} onChange={(event) => setSecurityForm({ ...securityForm, currentPassword: event.target.value })}/></Field>
-                <Field label="كلمة المرور الجديدة (10 أحرف على الأقل)"><Input type="password" required minLength={10} autoComplete="new-password" value={securityForm.newPassword} onChange={(event) => setSecurityForm({ ...securityForm, newPassword: event.target.value })}/></Field>
-                <Button type="submit" disabled={busy}>تغيير كلمة المرور</Button>
-              </form>
-            </Panel>
+            <>
+              <Panel title="البريد الإلكتروني" subtitle="تغيير البريد يتطلب تأكيد كلمة المرور الحالية.">
+                <form onSubmit={(event) => { event.preventDefault(); setError(''); setEmailPasswordModalOpen(true); }} style={{ maxWidth: 520 }}>
+                  <Field label="البريد الإلكتروني الحالي"><Input type="email" value={currentAdminEmail} readOnly/></Field>
+                  <Field label="البريد الإلكتروني الجديد"><Input type="email" required value={emailDraft} onChange={(event) => setEmailDraft(event.target.value)} autoComplete="email"/></Field>
+                  <Button type="submit" disabled={busy || !emailDraft.trim()}>حفظ البريد الجديد</Button>
+                </form>
+              </Panel>
+              <Panel title="تغيير كلمة المرور" subtitle="يتم تخزين كلمة المرور كقيمة مشتقة ومملحة، وليس كنص صريح.">
+                <form onSubmit={submitPassword} style={{ maxWidth: 520 }}>
+                  <Field label="كلمة المرور الحالية"><Input type="password" required autoComplete="current-password" value={securityForm.currentPassword} onChange={(event) => setSecurityForm({ ...securityForm, currentPassword: event.target.value })}/></Field>
+                  <Field label="كلمة المرور الجديدة (10 أحرف على الأقل)"><Input type="password" required minLength={10} autoComplete="new-password" value={securityForm.newPassword} onChange={(event) => setSecurityForm({ ...securityForm, newPassword: event.target.value })}/></Field>
+                  <Button type="submit" disabled={busy}>تغيير كلمة المرور</Button>
+                </form>
+              </Panel>
+            </>
           ) : null}
+          {emailPasswordModalOpen ? <div className={styles['admin-modal-backdrop']} onMouseDown={(event) => { if (event.target === event.currentTarget) { setEmailPasswordModalOpen(false); setEmailCurrentPassword(''); } }}>
+            <section className={styles['admin-modal']} role="dialog" aria-modal="true" aria-labelledby="email-confirm-title" style={{ maxWidth: 460 }}>
+              <h2 id="email-confirm-title">تأكيد تغيير البريد الإلكتروني</h2><p className={styles['admin-muted']}>اكتب كلمة المرور الحالية لاعتماد البريد الجديد.</p>
+              <form onSubmit={submitEmailChange}>
+                <Field label="كلمة المرور الحالية"><Input type="password" required autoComplete="current-password" autoFocus value={emailCurrentPassword} onChange={(event) => setEmailCurrentPassword(event.target.value)}/></Field>
+                <div className={styles['admin-actions']}><Button type="submit" disabled={busy || !emailCurrentPassword}>{busy ? 'جارٍ التحقق...' : 'تأكيد وحفظ البريد'}</Button><Button type="button" kind="quiet" onClick={() => { setEmailPasswordModalOpen(false); setEmailCurrentPassword(''); }}>إلغاء</Button></div>
+              </form>
+            </section>
+          </div> : null}
         </div>
       </main>
     </div>
