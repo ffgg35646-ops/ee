@@ -29,6 +29,18 @@ type CategoryBannerRow = { id: string; categoryId: string; categoryName: string;
 type DiscountRow = AnyRow & { id: string; code: string; discountPercent: number; scope: 'all' | 'products'; productIds?: string[]; active: boolean; createdAt?: string };
 type InstallmentSettingsRow = { enabled: boolean; months: number[]; downPayments: number[] };
 type StorePage = { key: string; title: string; group: string; content: string };
+type TelegramAdminSettings = {
+  botTokenConfigured: boolean;
+  webhookSecretConfigured: boolean;
+  adminIds: string[];
+  webhookUrl: string;
+  botId: number | null;
+  botUsername: string;
+  webhookStatus: string;
+  pendingUpdateCount: number | null;
+  lastWebhookError: string;
+  lastWebhookCheck: string | null;
+};
 type StoreData = {
   settings: Record<string, AnyRow>;
   pages: StorePage[];
@@ -52,6 +64,7 @@ const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
 const SETTINGS_NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'store-data', label: 'بيانات المتجر والفوتر', icon: '▤' },
   { id: 'store-colors', label: 'ألوان المتجر', icon: '◈' },
+  { id: 'store-telegram', label: 'إعدادات بوت تيليجرام', icon: '✈' },
   { id: 'store-pages', label: 'السياسات وخدمة العملاء', icon: '▧' },
   { id: 'store-banners', label: 'السلايدر والعروض', icon: '▧' },
   { id: 'store-category-banners', label: 'سلايدر الأقسام', icon: '▦' },
@@ -197,6 +210,14 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [discountScope, setDiscountScope] = useState<'all' | 'products'>('all');
   const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [], categories: [], categoryBanners: [] });
   const [themeColors, setThemeColors] = useState<StoreThemeColors>(DEFAULT_STORE_THEME);
+  const [telegramSettings, setTelegramSettings] = useState<TelegramAdminSettings>({
+    botTokenConfigured: false, webhookSecretConfigured: false, adminIds: [], webhookUrl: '',
+    botId: null, botUsername: '', webhookStatus: 'unknown', pendingUpdateCount: null,
+    lastWebhookError: '', lastWebhookCheck: null
+  });
+  const [telegramForm, setTelegramForm] = useState({
+    botToken: '', adminIds: '', webhookUrl: '', webhookSecret: ''
+  });
   const [installmentSettings, setInstallmentSettings] = useState<InstallmentSettingsRow>({ enabled: true, months: [3, 6, 10, 12, 24], downPayments: [500, 750, 1000, 1500, 2000] });
   const [newInstallmentMonths, setNewInstallmentMonths] = useState('');
   const [newInstallmentDownPayment, setNewInstallmentDownPayment] = useState('');
@@ -258,6 +279,16 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         ]);
         setDiscounts(discountData.discounts || []);
         setProducts(productData.products || []);
+      } else if (target === 'store-telegram') {
+        const data = await apiGet<{ telegram: TelegramAdminSettings }>('store-telegram');
+        const telegram = data.telegram;
+        setTelegramSettings(telegram);
+        setTelegramForm({
+          botToken: '',
+          adminIds: telegram.adminIds.join('\n'),
+          webhookUrl: telegram.webhookUrl || '',
+          webhookSecret: ''
+        });
       } else if (target === 'store-data' || target === 'store-pages' || target === 'store-page-editor' || target === 'store-banners' || target === 'store-category-banners' || target === 'store-colors') {
         const data = await apiGet<StoreData>('store');
         setStore({ settings: data.settings || {}, pages: data.pages || [], banners: data.banners || [], categories: data.categories || [], categoryBanners: data.categoryBanners || [] });
@@ -371,7 +402,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   function changeView(target: ViewKey) {
     setError('');
     setNotice('');
-    if (target === 'admins' && !isSuperAdmin) return;
+    if ((target === 'admins' || target === 'store-telegram') && !isSuperAdmin) return;
     if (SETTINGS_NAV.some((item) => item.id === target)) setSettingsOpen(true);
     setView(target);
     setQuery('');
@@ -501,6 +532,25 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     if (saved && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('store-theme:updated'));
     }
+  }
+
+  async function saveTelegramSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const adminIds = parseLines(telegramForm.adminIds);
+    const saved = await runAction({
+      action: 'save-telegram-settings',
+      botToken: telegramForm.botToken,
+      adminIds,
+      webhookUrl: telegramForm.webhookUrl,
+      webhookSecret: telegramForm.webhookSecret
+    }, 'store-telegram');
+    if (saved) {
+      setTelegramForm((current) => ({ ...current, botToken: '', webhookSecret: '' }));
+    }
+  }
+
+  async function runTelegramAction(action: 'test-telegram-connection' | 'update-telegram-webhook' | 'refresh-telegram-status') {
+    await runAction({ action }, 'store-telegram');
   }
 
   function normalizeAdminNumber(value: string) {
@@ -781,7 +831,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
             {settingsOpen ? (
               <nav className={styles['admin-subnav']}>
                 {SETTINGS_NAV.map((item) => {
-                  if (item.id === 'admins' && !isSuperAdmin) return null;
+                  if ((item.id === 'admins' || item.id === 'store-telegram') && !isSuperAdmin) return null;
                   return <button key={item.id} type="button" onClick={() => changeView(item.id)}
                     className={cn(styles['admin-nav-sub-button'], view === item.id && styles['is-active'])}>
                     <span>{item.icon}</span><span>{item.label}</span>
@@ -1158,6 +1208,109 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                 </div>
               </div>
             </Panel>
+          ) : null}
+
+          {!loading && view === 'store-telegram' && isSuperAdmin ? (
+            <>
+              <Panel title="إعدادات بوت تيليجرام" subtitle="تحكم في البوت ومعرفات المديرين ورابط Webhook من قاعدة بيانات المتجر، دون تعديل متغيرات البيئة عند كل تغيير.">
+                <form onSubmit={saveTelegramSettings} className={styles['admin-editor-grid']}>
+                  <Field label="Bot Token">
+                    <Input
+                      type="password"
+                      autoComplete="new-password"
+                      value={telegramForm.botToken}
+                      placeholder={telegramSettings.botTokenConfigured ? 'التوكن محفوظ بالفعل — اتركه فارغًا للاحتفاظ به' : 'الصق توكن البوت من BotFather'}
+                      onChange={(event) => setTelegramForm((current) => ({ ...current, botToken: event.target.value }))}
+                    />
+                    <small className={styles['admin-muted']}>
+                      {telegramSettings.botTokenConfigured ? 'يوجد توكن محفوظ. لن يتم عرضه مرة أخرى.' : 'لم يتم حفظ توكن حتى الآن.'}
+                    </small>
+                  </Field>
+                  <Field label="معرفات المديرين (Telegram User IDs)">
+                    <Textarea
+                      rows={3}
+                      value={telegramForm.adminIds}
+                      onChange={(event) => setTelegramForm((current) => ({ ...current, adminIds: event.target.value }))}
+                      placeholder="مثال: 123456789&#10;987654321"
+                    />
+                    <small className={styles['admin-muted']}>أدخل معرف تيليجرام الرقمي لكل مدير في سطر مستقل. هذه المعرفات تسمح لهم بإدارة البوت من المحادثة الخاصة.</small>
+                  </Field>
+                  <Field label="رابط Webhook">
+                    <Input
+                      type="url"
+                      required
+                      value={telegramForm.webhookUrl}
+                      onChange={(event) => setTelegramForm((current) => ({ ...current, webhookUrl: event.target.value }))}
+                      placeholder="https://your-domain.com/api/telegram/webhook"
+                      dir="ltr"
+                    />
+                    <small className={styles['admin-muted']}>يجب أن يكون HTTPS وينتهي بـ /api/telegram/webhook.</small>
+                  </Field>
+                  <Field label="Webhook Secret">
+                    <Input
+                      type="password"
+                      autoComplete="new-password"
+                      value={telegramForm.webhookSecret}
+                      onChange={(event) => setTelegramForm((current) => ({ ...current, webhookSecret: event.target.value }))}
+                      placeholder={telegramSettings.webhookSecretConfigured ? 'السر محفوظ — اتركه فارغًا للاحتفاظ به' : 'اتركه فارغًا لإنشاء سر تلقائيًا'}
+                    />
+                    <small className={styles['admin-muted']}>يُحفظ مشفرًا. عند ترك الحقل فارغًا يُحتفظ بالسر الحالي أو يُنشأ سر آمن جديد.</small>
+                  </Field>
+                  <div className={cn(styles['admin-actions'], styles.wide)}>
+                    <Button type="submit" disabled={busy}>
+                      {busy ? 'جارٍ حفظ الإعدادات...' : 'حفظ إعدادات البوت'}
+                    </Button>
+                    <Button type="button" kind="secondary" disabled={busy || !telegramSettings.botTokenConfigured} onClick={() => void runTelegramAction('test-telegram-connection')}>
+                      اختبار اتصال البوت
+                    </Button>
+                    <small className={styles['admin-muted']}>بعد تغيير التوكن أو سر Webhook، اضغط «تحديث Webhook» لتطبيق الإعدادات الجديدة على تيليجرام.</small>
+                  </div>
+                </form>
+              </Panel>
+
+              <Panel title="حالة Webhook والاتصال" subtitle="بيانات البوت يتم قراءتها من تيليجرام مباشرة عند الاختبار أو تحديث الحالة.">
+                <div className={styles['admin-section-list']}>
+                  <div className={styles['admin-section-row']}>
+                    <div>
+                      <strong>البوت</strong>
+                      <div className={styles['admin-muted']}>
+                        {telegramSettings.botUsername ? '@' + telegramSettings.botUsername : 'لم يتم اكتشاف اسم المستخدم بعد'}
+                        {telegramSettings.botId ? ' · Bot ID: ' + telegramSettings.botId : ''}
+                      </div>
+                    </div>
+                    <span className={cn(styles['admin-pill'], telegramSettings.botTokenConfigured ? styles.success : styles.danger)}>
+                      {telegramSettings.botTokenConfigured ? 'التوكن محفوظ' : 'لا يوجد توكن'}
+                    </span>
+                  </div>
+                  <div className={styles['admin-section-row']}>
+                    <div>
+                      <strong>Webhook</strong>
+                      <div className={styles['admin-muted']}>{telegramSettings.webhookUrl || 'لم يتم تحديد الرابط'}</div>
+                      {telegramSettings.pendingUpdateCount !== null ? <small className={styles['admin-muted']}>تحديثات معلقة: {telegramSettings.pendingUpdateCount}</small> : null}
+                    </div>
+                    <span className={cn(styles['admin-pill'], telegramSettings.webhookStatus === 'active' ? styles.success : telegramSettings.webhookStatus === 'error' ? styles.danger : '')}>
+                      {telegramSettings.webhookStatus === 'active' ? 'نشط' : telegramSettings.webhookStatus === 'error' ? 'يوجد خطأ' : telegramSettings.webhookStatus === 'not-set' ? 'غير مسجل' : telegramSettings.webhookStatus === 'different-url' ? 'رابط مختلف' : 'غير مفحوص'}
+                    </span>
+                  </div>
+                  <div className={styles['admin-section-row']}>
+                    <div>
+                      <strong>سر Webhook</strong>
+                      <div className={styles['admin-muted']}>{telegramSettings.webhookSecretConfigured ? 'تم إعداده' : 'غير متوفر'}</div>
+                    </div>
+                    <strong>{telegramSettings.lastWebhookCheck ? formatDate(telegramSettings.lastWebhookCheck) : '—'}</strong>
+                  </div>
+                  {telegramSettings.lastWebhookError ? <div className={styles['admin-error']} role="alert">{telegramSettings.lastWebhookError}</div> : null}
+                </div>
+                <div className={styles['admin-actions']} style={{ marginTop: 16 }}>
+                  <Button type="button" disabled={busy || !telegramSettings.botTokenConfigured} onClick={() => void runTelegramAction('update-telegram-webhook')}>
+                    تحديث Webhook
+                  </Button>
+                  <Button type="button" kind="secondary" disabled={busy || !telegramSettings.botTokenConfigured} onClick={() => void runTelegramAction('refresh-telegram-status')}>
+                    تحديث الحالة
+                  </Button>
+                </div>
+              </Panel>
+            </>
           ) : null}
 
           {!loading && view === 'store-pages' ? (

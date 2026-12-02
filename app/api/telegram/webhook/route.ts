@@ -2,6 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { ObjectId, type Db } from 'mongodb';
 import { after, NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
+import { getTelegramRuntimeSettings } from '@/lib/telegram-settings';
 import { ensureDefaultCategories, ensureDefaultProducts, sortStoreCategoriesBySourceOrder, type StoreCategory, type StoredProduct } from '@/lib/catalog';
 import {
   adminReplyKeyboard,
@@ -233,8 +234,9 @@ async function downloadSliderImage(fileId: string) {
     throw new Error('Telegram did not return a path for the slider image');
   }
 
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token) throw new Error('TELEGRAM_BOT_TOKEN is not configured');
+  const telegramSettings = await getTelegramRuntimeSettings();
+  const token = telegramSettings.botToken;
+  if (!token) throw new Error('لم يتم إعداد توكن بوت تيليجرام في إعدادات المتجر.');
 
   const response = await fetch(
     `https://api.telegram.org/file/bot${token}/${telegramFile.file_path}`,
@@ -262,12 +264,13 @@ async function downloadSliderImage(fileId: string) {
   };
 }
 
-function isAuthorized(adminId: number) {
-  const configured = process.env.TELEGRAM_ADMIN_IDS || process.env.TELEGRAM_ADMIN_ID || process.env.Id || '';
-  const adminIds = configured
-    .split(/[,،\n]/)
-    .map((id) => id.trim())
-    .filter((id) => /^\d+$/.test(id));
+function isAuthorized(adminId: number, configuredAdminIds: string[] = []) {
+  const adminIds = configuredAdminIds.length
+    ? configuredAdminIds
+    : (process.env.TELEGRAM_ADMIN_IDS || process.env.TELEGRAM_ADMIN_ID || process.env.Id || '')
+      .split(/[,،\n]/)
+      .map((id) => id.trim())
+      .filter((id) => /^\d{5,20}$/.test(id));
   return adminIds.includes(String(adminId));
 }
 
@@ -2406,15 +2409,19 @@ async function handleCallback(db: Db, callback: TelegramCallback) {
       expiresAt
     });
 
-    const configuredBaseUrl = process.env.NEXT_PUBLIC_SITE_URL
-      || process.env.VERCEL_PROJECT_PRODUCTION_URL
-      || process.env.VERCEL_URL;
-    const webhookUrl = process.env.TELEGRAM_WEBHOOK_URL;
-    let baseUrl = configuredBaseUrl
-      ? (configuredBaseUrl.startsWith('http') ? configuredBaseUrl : 'https://' + configuredBaseUrl)
-      : '';
-    if (!baseUrl && webhookUrl) {
+    const telegramSettings = await getTelegramRuntimeSettings(db);
+    const webhookUrl = telegramSettings.webhookUrl;
+    let baseUrl = '';
+    if (webhookUrl) {
       try { baseUrl = new URL(webhookUrl).origin; } catch { baseUrl = ''; }
+    }
+    if (!baseUrl) {
+      const configuredBaseUrl = process.env.NEXT_PUBLIC_SITE_URL
+        || process.env.VERCEL_PROJECT_PRODUCTION_URL
+        || process.env.VERCEL_URL;
+      baseUrl = configuredBaseUrl
+        ? (configuredBaseUrl.startsWith('http') ? configuredBaseUrl : 'https://' + configuredBaseUrl)
+        : '';
     }
     if (!baseUrl) {
       await editorSessions.deleteOne({ _id: tokenHash });
@@ -3450,9 +3457,9 @@ async function handleFlowMessage(db: Db, session: AdminSession, message: Telegra
   }
 }
 
-async function handleUpdate(db: Db, update: TelegramUpdate) {
+async function handleUpdate(db: Db, update: TelegramUpdate, configuredAdminIds: string[]) {
   if (update.callback_query) {
-    if (!isAuthorized(update.callback_query.from.id)) return;
+    if (!isAuthorized(update.callback_query.from.id, configuredAdminIds)) return;
     await handleCallback(db, update.callback_query);
     return;
   }
@@ -3461,7 +3468,7 @@ async function handleUpdate(db: Db, update: TelegramUpdate) {
   const from = message?.from;
   const chatId = message?.chat.id;
   const value = message?.text?.trim() || '';
-  if (!message || !from || !chatId || message.chat.type !== 'private' || chatId !== from.id || !isAuthorized(from.id)) return;
+  if (!message || !from || !chatId || message.chat.type !== 'private' || chatId !== from.id || !isAuthorized(from.id, configuredAdminIds)) return;
 
   if (value === '/start' || value === '/menu' || value === MAIN_MENU_TEXT) {
     await db.collection('telegram_sessions').deleteOne({ telegramUserId: from.id });
@@ -3614,7 +3621,17 @@ async function handleUpdate(db: Db, update: TelegramUpdate) {
 }
 
 export async function POST(request: NextRequest) {
-  const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  let db: Db;
+  let telegramSettings;
+  try {
+    db = await getDb();
+    telegramSettings = await getTelegramRuntimeSettings(db);
+  } catch (error) {
+    console.error('Telegram webhook settings unavailable:', error instanceof Error ? error.message : 'Unknown error');
+    return NextResponse.json({ ok: false, error: 'Telegram settings are temporarily unavailable' }, { status: 503 });
+  }
+
+  const webhookSecret = telegramSettings.webhookSecret;
   if (!webhookSecret || !isSecretValid(request.headers.get('x-telegram-bot-api-secret-token'), webhookSecret)) {
     return NextResponse.json({ ok: false, error: 'Unauthorized webhook request' }, { status: 401 });
   }
@@ -3635,7 +3652,7 @@ export async function POST(request: NextRequest) {
     try {
       await telegramApi('answerCallbackQuery', {
         callback_query_id: update.callback_query.id,
-        ...(!isAuthorized(update.callback_query.from.id)
+        ...(!isAuthorized(update.callback_query.from.id, telegramSettings.adminIds)
           ? { text: 'غير مصرح لك بالإدارة.', show_alert: true }
           : {})
       });
@@ -3647,9 +3664,7 @@ export async function POST(request: NextRequest) {
   // Keep Telegram's webhook request short. The saved update is processed after
   // the HTTP 200 response, while the Vercel Function remains alive.
   after(async () => {
-    let db: Db | undefined;
     try {
-      db = await getDb();
       await ensureTelegramIndexesOnce(db);
       await ensureDefaultProducts(db);
       const updates = db.collection('telegram_updates');
@@ -3663,7 +3678,7 @@ export async function POST(request: NextRequest) {
         throw error;
       }
 
-      await handleUpdate(db, update);
+      await handleUpdate(db, update, telegramSettings.adminIds);
       await updates.updateOne(
         { updateId: update.update_id },
         { $set: { status: 'processed', processedAt: new Date() } }
@@ -3671,16 +3686,14 @@ export async function POST(request: NextRequest) {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       console.error('Telegram background update failed:', message);
-      if (db) {
-        await db.collection('telegram_updates').updateOne(
-          { updateId: update.update_id },
-          { $set: { status: 'failed', error: message.slice(0, 500), failedAt: new Date() } }
-        ).catch((statusError) => {
-          console.error('Could not save Telegram update failure:', statusError);
-        });
-      }
+      await db.collection('telegram_updates').updateOne(
+        { updateId: update.update_id },
+        { $set: { status: 'failed', error: message.slice(0, 500), failedAt: new Date() } }
+      ).catch((statusError) => {
+        console.error('Could not save Telegram update failure:', statusError);
+      });
       const senderId = update.callback_query?.from.id ?? update.message?.from?.id;
-      if (senderId && isAuthorized(senderId)) {
+      if (senderId && isAuthorized(senderId, telegramSettings.adminIds)) {
         await sendTelegramMessage(senderId, 'تعذر إكمال العملية. حاول مرة أخرى.').catch((notifyError) => {
           console.error('Could not notify Telegram admin:', notifyError);
         });
