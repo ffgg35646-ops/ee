@@ -172,6 +172,13 @@ function Panel({ title, subtitle, action, children }: { title: string; subtitle?
 export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUser }) {
   const router = useRouter();
   const [view, setView] = useState<ViewKey>('dashboard');
+  const [storeMenuOpen, setStoreMenuOpen] = useState(false);
+  const [storeSection, setStoreSection] = useState<'brand' | 'pages' | 'banners' | 'category-banners'>('brand');
+  const [editingStorePage, setEditingStorePage] = useState<string | null>(null);
+  const [currentAdminEmail, setCurrentAdminEmail] = useState(initialAdmin.email);
+  const [emailDraft, setEmailDraft] = useState(initialAdmin.email);
+  const [emailPasswordModalOpen, setEmailPasswordModalOpen] = useState(false);
+  const [emailCurrentPassword, setEmailCurrentPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -208,6 +215,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
 
   const isSuperAdmin = initialAdmin.role === 'super_admin';
   const activeNav = NAV.find((item) => item.id === view);
+  const storeSectionLabels = { brand: 'بيانات المتجر والفوتر', pages: 'السياسات وخدمة العملاء', banners: 'السلايدر والعروض', 'category-banners': 'سلايدر الأقسام' };
+  const activeTitle = view === 'store' ? (editingStorePage ? PAGE_OPTIONS.find(([key]) => key === editingStorePage)?.[1] || storeSectionLabels.pages : storeSectionLabels[storeSection]) : view === 'reviews' ? 'تقييمات العملاء' : view === 'admins' ? 'المديرون' : view === 'security' ? 'كلمة المرور والأمان' : activeNav?.label || 'لوحة الإدارة';
   const currentPage = useMemo(
     () => store.pages.find((page) => page.key === selectedPage),
     [store.pages, selectedPage]
