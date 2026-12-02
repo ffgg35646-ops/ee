@@ -23,10 +23,16 @@ export type TelegramButton = {
   callback_data: string;
 };
 
-export async function telegramApi<T>(method: string, payload: Record<string, unknown>): Promise<T> {
-  const settings = await getTelegramRuntimeSettings();
-  const token = settings.botToken;
-  if (!token) throw new Error('لم يتم إعداد توكن بوت تيليجرام في إعدادات المتجر.');
+export async function telegramApi<T>(
+  method: string,
+  payload: Record<string, unknown>,
+  suppliedBotToken?: string
+): Promise<T> {
+  const token = suppliedBotToken || (await getTelegramRuntimeSettings()).botToken;
+
+  if (!token) {
+    throw new Error('لم يتم إعداد توكن بوت تيليجرام في إعدادات المتجر.');
+  }
 
   const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: 'POST',
@@ -36,16 +42,19 @@ export async function telegramApi<T>(method: string, payload: Record<string, unk
   });
 
   const data = await response.json() as TelegramResponse<T>;
+
   if (!response.ok || !data.ok) {
     throw new Error(data.description || `Telegram API request failed: ${method}`);
   }
+
   return data.result as T;
 }
 
 export async function sendTelegramMessage(
   chatId: number | string,
   text: string,
-  extra: Record<string, unknown> = {}
+  extra: Record<string, unknown> = {},
+  suppliedBotToken?: string
 ) {
   const suppliedMarkup = extra.reply_markup as {
     keyboard?: Array<Array<{ text: string; [key: string]: unknown }>>;
@@ -54,6 +63,7 @@ export async function sendTelegramMessage(
   } | undefined;
 
   let replyMarkup = suppliedMarkup;
+
   if (!suppliedMarkup) {
     // Keep a menu shortcut available while the admin moves through a workflow.
     replyMarkup = {
@@ -65,16 +75,23 @@ export async function sendTelegramMessage(
   } else if (Array.isArray(suppliedMarkup.inline_keyboard)) {
     const rows = suppliedMarkup.inline_keyboard;
     const hasMainMenu = rows.some((row) => row.some((button) => button.callback_data === 'main-menu'));
+
     if (!hasMainMenu) {
       replyMarkup = {
         ...suppliedMarkup,
-        inline_keyboard: [...rows, [{ text: '↩ القائمة الرئيسية', callback_data: 'main-menu' }]]
+        inline_keyboard: [...rows, [{ text: '↩ القائمة الرئيسية', callback_data: 'main-menu' }]
       };
     }
   } else if (Array.isArray(suppliedMarkup.keyboard)) {
     const rows = suppliedMarkup.keyboard;
     const hasMenuShortcut = rows.some((row) => row.some((button) => button.text === 'رجوع إلى القائمة الرئيسية'));
-    const hasMainMenuItems = rows.some((row) => row.some((button) => ['جديد', 'تم الشحن', 'طلبات العملاء', 'إضافة طلب', 'تعديل الطلب', 'إضافة قسم', 'تعديل قسم', 'إضافة منتج', 'تعديل المنتج', 'استيراد منتج من رابط', 'استيراد كتالوج الموقع', 'تعديلات أخرى'].includes(button.text.replace(/^🔔\s*/, '').replace(/\s*\(\d+\+?\)$/, ''))));
+    const hasMainMenuItems = rows.some((row) =>
+      row.some((button) =>
+        ['جديد', 'تم الشحن', 'طلبات العملاء', 'إضافة طلب', 'تعديل الطلب', 'إضافة قسم', 'تعديل قسم', 'إضافة منتج', 'تعديل المنتج', 'استيراد منتج من رابط', 'استيراد كتالوج الموقع', 'تعديلات أخرى']
+          .includes(button.text.replace(/^🔔\s*/, '').replace(/\s*\(\d+\+?\)$/, ''))
+      )
+    );
+
     if (!hasMenuShortcut && !hasMainMenuItems) {
       replyMarkup = {
         ...suppliedMarkup,
@@ -92,7 +109,7 @@ export async function sendTelegramMessage(
     disable_web_page_preview: true,
     ...extra,
     ...(replyMarkup ? { reply_markup: replyMarkup } : {})
-  });
+  }, suppliedBotToken);
 }
 
 export function adminReplyKeyboard(openOrdersCount = 0) {
