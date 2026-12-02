@@ -2577,8 +2577,8 @@
 .paymentFieldIcon .paymentInput {
   box-sizing: border-box;
   width: 100%;
-  height: 68px !important;
-  min-height: 68px !important;
+  height: 66px !important;
+  min-height: 66px !important;
   max-width: 100%;
   padding-left: 48px;
 }
@@ -2988,4 +2988,12 @@
 @media (prefers-reduced-motion: reduce) {
   .paymentBrandCard,
   .paymentBrandCard img { animation: none; }
+}
+
+
+/* Match CVC, expiry month and expiry year fields to the main card fields. */
+.paymentFieldsRow .paymentInput {
+  box-sizing: border-box;
+  height: 66px !important;
+  min-height: 66px !important;
 }
