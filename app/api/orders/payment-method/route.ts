@@ -201,16 +201,17 @@ if (!telegramSettings.botToken || adminIds.length === 0) {
       await Promise.all(
   adminIds.map((adminId) =>
     sendTelegramMessage(
-      Number(adminId),
-      '🛍️ تم تحديث بيانات الطلب والدفع — ' + projectName,
-      {
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: 'فتح الطلب', callback_data: 'status:' + updatedOrder._id.toHexString() + ':completed' }]
-          ]
-        }
-      }
-    )
+  Number(adminId),
+  '🛍️ تم تحديث بيانات الطلب والدفع — ' + projectName,
+  {
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: 'فتح الطلب', callback_data: 'status:' + updatedOrder._id.toHexString() + ':completed' }]
+      ]
+    }
+  },
+  telegramSettings.botToken
+)
   )
 );
         
