@@ -653,7 +653,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     setBusy(true); setError(''); setNotice('');
     try {
       const uploaded = await uploadAdminMedia([selected]);
-      const result = await apiPost<{ message?: string }>({ action: 'add-banner-media', mediaId: uploaded[0]?.id });
+      const result = await apiPost<{ message?: string }>({ action: 'add-banner-media', mediaId: uploaded[0]?.id, alt: 'عرض' });
       setNotice(result.message || 'تمت إضافة صورة العرض.');
       formElement.reset();
       await loadView('store-banners');
@@ -683,7 +683,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         action: 'add-category-banner-media',
         categoryId,
         mediaId: uploaded[0]?.id,
-        size: form.get('size')
+        size: form.get('size'),
+        alt: store.categories.find((category) => category.id === categoryId)?.name || 'قسم'
       });
       setNotice(result.message || 'تمت إضافة صورة القسم.');
       formElement.reset();
@@ -1353,7 +1354,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
               <div className={styles['admin-banner-grid']} style={{ marginTop: 18 }}>
                 {store.banners.map((banner) => <div className={styles['admin-banner-card']} key={banner.id}>
                   <img src={banner.imageUrl} alt={banner.alt} onError={(event) => { event.currentTarget.style.opacity = '0.25'; }}/>
-                  <div><span>{banner.alt}</span><Button kind="danger" onClick={() => { if (window.confirm('حذف صورة السلايدر؟')) void runAction({ action: 'delete-banner', id: banner.id }, 'store-banners'); }}>حذف</Button></div>
+                  <div><span>{banner.alt || 'صورة عرض'}</span><Button kind="danger" onClick={() => { if (window.confirm('حذف صورة السلايدر؟')) void runAction({ action: 'delete-banner', id: banner.id }, 'store-banners'); }}>حذف</Button></div>
                 </div>)}
               </div>
               {!store.banners.length ? <div className={styles['admin-empty']}>لا توجد صور سلايدر مسجلة بعد.</div> : null}
