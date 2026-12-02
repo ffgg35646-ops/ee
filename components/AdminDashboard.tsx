@@ -49,7 +49,7 @@ const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'orders', label: 'طلبات العملاء', icon: '▣' },
   { id: 'installments', label: 'إعدادات التقسيط', icon: '◷' },
   { id: 'discounts', label: 'الخصومات', icon: '%' },
- ];
+];
 
 const PAGE_OPTIONS = [
   ['privacy', 'سياسة الخصوصية'], ['terms', 'الشروط والأحكام'], ['returns', 'الاستبدال والاسترجاع'],
