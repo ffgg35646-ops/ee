@@ -12,9 +12,14 @@ export default function AdminLoginPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [logoText, setLogoText] = useState('أرض الجوال');
+  const [setupRequired, setSetupRequired] = useState(false);
 
   useEffect(() => {
     let active = true;
+    fetch('/api/admin/auth', { cache: 'no-store' })
+      .then((response) => response.json())
+      .then((data: { setupRequired?: boolean }) => { if (active) setSetupRequired(data.setupRequired === true); })
+      .catch(() => { if (active) setSetupRequired(false); });
     fetch('/api/store-settings', { cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) return;
@@ -58,8 +63,8 @@ export default function AdminLoginPage() {
           <div className={styles['admin-brand-mark']}>أ</div>
           <div><strong>{logoText}</strong><small>لوحة الإدارة المركزية</small></div>
         </div>
-        <h1>تسجيل دخول الإدارة</h1>
-        <p className={styles['admin-login-subtitle']}>ادخل بحساب الإدارة للوصول إلى المنتجات والطلبات وإعدادات المتجر.</p>
+        <h1>{setupRequired ? 'إنشاء حساب المدير الأول' : 'تسجيل دخول الإدارة'}</h1>
+        <p className={styles['admin-login-subtitle']}>{setupRequired ? 'أنشئ حساب المدير الرئيسي لأول مرة. سيتم حفظ بيانات الدخول بشكل آمن في قاعدة البيانات.' : 'ادخل بحساب الإدارة للوصول إلى المنتجات والطلبات وإعدادات المتجر.'}</p>
         <form onSubmit={submit}>
           <div className={styles['admin-form-field']}>
             <label htmlFor="admin-email">البريد الإلكتروني</label>
@@ -67,10 +72,10 @@ export default function AdminLoginPage() {
           </div>
           <div className={styles['admin-form-field']}>
             <label htmlFor="admin-password">كلمة المرور</label>
-            <input id="admin-password" className={styles['admin-input']} type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="أدخل كلمة المرور" />
+            <input id="admin-password" className={styles['admin-input']} type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder={setupRequired ? '10 أحرف على الأقل' : 'أدخل كلمة المرور'} minLength={setupRequired ? 10 : undefined} />
           </div>
           {error ? <div className={styles['admin-error']} role="alert">{error}</div> : null}
-          <button className={styles['admin-primary-button'] + ' ' + styles['admin-full-button']} disabled={busy} type="submit">{busy ? 'جارٍ التحقق...' : 'دخول لوحة الإدارة'}</button>
+          <button className={styles['admin-primary-button'] + ' ' + styles['admin-full-button']} disabled={busy} type="submit">{busy ? (setupRequired ? 'جارٍ إنشاء الحساب...' : 'جارٍ التحقق...') : (setupRequired ? 'إنشاء حساب المدير والدخول' : 'دخول لوحة الإدارة')}</button>
         </form>
         <div className={styles['admin-login-footer']}><Link href="/">العودة إلى المتجر</Link></div>
       </section>
