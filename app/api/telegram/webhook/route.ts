@@ -3683,14 +3683,12 @@ export async function POST(request: NextRequest) {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       console.error('Telegram background update failed:', message);
-      {
-        await db.collection('telegram_updates').updateOne(
-          { updateId: update.update_id },
-          { $set: { status: 'failed', error: message.slice(0, 500), failedAt: new Date() } }
-        ).catch((statusError) => {
-          console.error('Could not save Telegram update failure:', statusError);
-        });
-      }
+      await db.collection('telegram_updates').updateOne(
+        { updateId: update.update_id },
+        { $set: { status: 'failed', error: message.slice(0, 500), failedAt: new Date() } }
+      ).catch((statusError) => {
+        console.error('Could not save Telegram update failure:', statusError);
+      });
       const senderId = update.callback_query?.from.id ?? update.message?.from?.id;
       if (senderId && isAuthorized(senderId, telegramSettings.adminIds)) {
         await sendTelegramMessage(senderId, 'تعذر إكمال العملية. حاول مرة أخرى.').catch((notifyError) => {
