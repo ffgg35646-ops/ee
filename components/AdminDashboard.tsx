@@ -49,12 +49,7 @@ const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'orders', label: 'طلبات العملاء', icon: '▣' },
   { id: 'installments', label: 'إعدادات التقسيط', icon: '◷' },
   { id: 'discounts', label: 'الخصومات', icon: '%' },
-  { id: 'import', label: 'استيراد المنتجات', icon: '⇩' },
-  { id: 'store', label: 'إعدادات المتجر', icon: '⚙' },
-  { id: 'reviews', label: 'تقييمات العملاء', icon: '☆' },
-  { id: 'admins', label: 'المديرون', icon: '♙' },
-  { id: 'security', label: 'الأمان وكلمة المرور', icon: '⌑' }
-];
+ ];
 
 const PAGE_OPTIONS = [
   ['privacy', 'سياسة الخصوصية'], ['terms', 'الشروط والأحكام'], ['returns', 'الاستبدال والاسترجاع'],
