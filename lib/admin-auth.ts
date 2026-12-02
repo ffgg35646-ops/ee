@@ -28,7 +28,10 @@ let indexPromise: Promise<void> | undefined;
 
 async function ensureAdminIndexes(db: Db) {
   if (!indexPromise) {
-    indexPromise = db.collection<AdminAccount>('admin_users').createIndex({ email: 1 }, { unique: true }).then(() => undefined);
+    indexPromise = Promise.all([
+      db.collection<AdminAccount>('admin_users').createIndex({ email: 1 }, { unique: true }),
+      db.collection<AdminAccount>('admin_users').createIndex({ role: 1 }, { unique: true, partialFilterExpression: { role: 'super_admin' } })
+    ]).then(() => undefined);
   }
   try {
     await indexPromise;
@@ -54,19 +57,19 @@ function safeEqual(left: string, right: string) {
 
 export async function ensureBootstrapAdmin(db: Db) {
   await ensureAdminIndexes(db);
-  const email = normalizeEmail(process.env.ADMIN_EMAIL || '');
-  const password = process.env.ADMIN_PASSWORD || '';
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 10) return null;
+  return db.collection<AdminAccount>('admin_users').findOne({ role: 'super_admin' });
+}
 
+export async function createInitialAdmin(db: Db, emailInput: string, password: string) {
+  await ensureAdminIndexes(db);
   const collection = db.collection<AdminAccount>('admin_users');
-  let account = await collection.findOne({ email });
-  if (account) return account;
-  const existingSuperAdmin = await collection.findOne({ role: 'super_admin', active: true });
-  if (existingSuperAdmin) return existingSuperAdmin;
+  const existing = await collection.findOne({ role: 'super_admin' });
+  if (existing) return null;
 
+  const email = normalizeEmail(emailInput);
   const salt = randomBytes(18).toString('hex');
   const now = new Date();
-  const newAccount: AdminAccount = {
+  const account: AdminAccount = {
     _id: new ObjectId(),
     email,
     name: 'مدير المتجر',
@@ -78,17 +81,15 @@ export async function ensureBootstrapAdmin(db: Db) {
     updatedAt: now
   };
   try {
-    await collection.insertOne(newAccount);
-    account = newAccount;
+    await collection.insertOne(account);
+    return account;
   } catch (error) {
-    if (!(error && typeof error === 'object' && 'code' in error && error.code === 11000)) throw error;
-    account = await collection.findOne({ email });
+    if (error && typeof error === 'object' && 'code' in error && error.code === 11000) return null;
+    throw error;
   }
-  return account;
 }
 
 export async function authenticateAdmin(db: Db, emailInput: string, password: string) {
-  await ensureBootstrapAdmin(db);
   const email = normalizeEmail(emailInput);
   const account = await db.collection<AdminAccount>('admin_users').findOne({ email, active: true });
   if (!account || !password || password.length > 256) return null;
