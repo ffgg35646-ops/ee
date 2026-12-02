@@ -736,6 +736,21 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     if (okay) setSecurityForm({ currentPassword: '', newPassword: '' });
   }
 
+  async function submitEmailChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nextEmail = emailDraft.trim().toLowerCase();
+    const at = nextEmail.indexOf('@');
+    if (at < 1 || nextEmail.indexOf('.', at) < at + 2 || nextEmail.includes(' ')) { setError('أدخل بريدًا إلكترونيًا صحيحًا.'); return; }
+    if (nextEmail === currentAdminEmail.toLowerCase()) { setEmailPasswordModalOpen(false); return; }
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const result = await apiPost<{ message?: string; email: string }>({ action: 'change-my-email', email: nextEmail, currentPassword: emailCurrentPassword });
+      setCurrentAdminEmail(result.email || nextEmail); setEmailDraft(result.email || nextEmail);
+      setEmailPasswordModalOpen(false); setEmailCurrentPassword(''); setNotice(result.message || 'تم تغيير البريد الإلكتروني.');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'تعذر تغيير البريد الإلكتروني.'); }
+    finally { setBusy(false); }
+  }
+
   async function createCaseMaskLink(product: ProductRow) {
     setBusy(true); setError(''); setNotice('');
     try {
@@ -790,13 +805,17 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         <div>
           <div className={styles['admin-nav-label']}>إدارة المتجر</div>
           <nav className={styles['admin-nav']}>
-            {NAV.map((item) => {
-              if (item.id === 'admins' && !isSuperAdmin) return null;
-              return <button key={item.id} type="button" onClick={() => changeView(item.id)}
-                className={cn(styles['admin-nav-button'], view === item.id && styles['is-active'])}>
-                <span>{item.icon}</span><span>{item.label}</span>
-              </button>;
-            })}
+            {NAV.map((item) => <button key={item.id} type="button" onClick={() => changeView(item.id)} className={cn(styles['admin-nav-button'], view === item.id && styles['is-active'])}><span>{item.icon}</span><span>{item.label}</span></button>)}
+            <button type="button" onClick={() => setStoreMenuOpen((open) => !open)} aria-expanded={storeMenuOpen} className={cn(styles['admin-nav-button'], (view === 'store' || view === 'reviews' || view === 'admins' || view === 'security') && styles['is-active'])}><span>⚙</span><span>إعدادات المتجر</span><span>{storeMenuOpen ? '⌃' : '⌄'}</span></button>
+            {storeMenuOpen ? <div className={styles['admin-subnav']}>
+              <button type="button" onClick={() => { setStoreSection('brand'); setEditingStorePage(null); changeView('store'); }}>بيانات المتجر والفوتر</button>
+              <button type="button" onClick={() => { setStoreSection('pages'); setEditingStorePage(null); changeView('store'); }}>السياسات وخدمة العملاء</button>
+              <button type="button" onClick={() => { setStoreSection('banners'); setEditingStorePage(null); changeView('store'); }}>السلايدر والعروض</button>
+              <button type="button" onClick={() => { setStoreSection('category-banners'); setEditingStorePage(null); changeView('store'); }}>سلايدر أقسام المنتجات</button>
+              <button type="button" onClick={() => changeView('reviews')}>تقييمات العملاء</button>
+              {isSuperAdmin ? <button type="button" onClick={() => changeView('admins')}>المديرون</button> : null}
+              <button type="button" onClick={() => changeView('security')}>كلمة المرور والأمان</button>
+            </div> : null}
           </nav>
         </div>
         <div className={styles['admin-sidebar-bottom']}>
@@ -808,12 +827,12 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       <main className={styles['admin-main']}>
         <header className={styles['admin-topbar']}>
           <div>
-            <h1>{activeNav?.label || 'لوحة الإدارة'}</h1>
+            <h1>{activeTitle}</h1>
             <p>إدارة موحدة — التغييرات محفوظة مباشرة في قاعدة بيانات المتجر</p>
           </div>
           <div className={styles['admin-user-chip']}>
             <span className={styles['admin-user-avatar']}>{initialAdmin.name.slice(0, 1) || 'م'}</span>
-            <span><strong>{initialAdmin.name}</strong><small>{initialAdmin.email}</small></span>
+            <span><strong>{initialAdmin.name}</strong><small>{currentAdminEmail}</small></span>
           </div>
         </header>
 
@@ -846,7 +865,6 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   <Button onClick={() => { setProductEditor(null); changeView('products'); }}>＋ إضافة منتج</Button>
                   <Button kind="secondary" onClick={() => { setCategoryEditor(null); changeView('categories'); }}>＋ إضافة قسم</Button>
                   <Button kind="secondary" onClick={() => changeView('orders')}>متابعة الطلبات</Button>
-                  <Button kind="secondary" onClick={() => changeView('import')}>استيراد كتالوج البرق</Button>
                 </div>
               </Panel>
               <Panel title="حالة الإدارة" subtitle="البيانات تُقرأ من MongoDB مباشرة دون قائمة منتجات محلية بديلة.">
