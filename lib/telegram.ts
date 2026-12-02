@@ -125,8 +125,6 @@ export function adminReplyKeyboard(openOrdersCount = 0) {
       [{ text: ordersLabel }],
       [{ text: 'إضافة قسم' }, { text: 'تعديل قسم' }],
       [{ text: 'إضافة منتج' }, { text: 'تعديل المنتج' }],
-      [{ text: 'استيراد منتج من رابط' }],
-      [{ text: 'استيراد كتالوج الموقع' }],
       [{ text: 'تعديلات أخرى' }]
     ],
     resize_keyboard: true,
