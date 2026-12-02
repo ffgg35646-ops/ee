@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from '@/app/admin/admin.module.css';
+import { DEFAULT_STORE_THEME, normalizeStoreTheme, STORE_THEME_FIELDS, type StoreThemeColors } from '@/lib/store-theme';
 
 type AdminUser = { id: string; email: string; name: string; role: 'super_admin' | 'admin'; active?: boolean };
 type AnyRow = Record<string, unknown>;
@@ -36,7 +37,7 @@ type StoreData = {
   categoryBanners: CategoryBannerRow[];
 };
 type ViewKey = 'dashboard' | 'products' | 'categories' | 'orders' | 'installments' | 'discounts'
-  | 'store-data' | 'store-pages' | 'store-page-editor' | 'store-banners' | 'store-category-banners'
+  | 'store-data' | 'store-colors' | 'store-pages' | 'store-page-editor' | 'store-banners' | 'store-category-banners'
   | 'reviews' | 'admins' | 'security';
 
 const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
@@ -50,6 +51,7 @@ const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
 
 const SETTINGS_NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'store-data', label: 'بيانات المتجر والفوتر', icon: '▤' },
+  { id: 'store-colors', label: 'ألوان المتجر', icon: '◈' },
   { id: 'store-pages', label: 'السياسات وخدمة العملاء', icon: '▧' },
   { id: 'store-banners', label: 'السلايدر والعروض', icon: '▧' },
   { id: 'store-category-banners', label: 'سلايدر الأقسام', icon: '▦' },
@@ -194,6 +196,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
   const [discountScope, setDiscountScope] = useState<'all' | 'products'>('all');
   const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [], categories: [], categoryBanners: [] });
+  const [themeColors, setThemeColors] = useState<StoreThemeColors>(DEFAULT_STORE_THEME);
   const [installmentSettings, setInstallmentSettings] = useState<InstallmentSettingsRow>({ enabled: true, months: [3, 6, 10, 12, 24], downPayments: [500, 750, 1000, 1500, 2000] });
   const [newInstallmentMonths, setNewInstallmentMonths] = useState('');
   const [newInstallmentDownPayment, setNewInstallmentDownPayment] = useState('');
@@ -255,9 +258,10 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         ]);
         setDiscounts(discountData.discounts || []);
         setProducts(productData.products || []);
-      } else if (target === 'store-data' || target === 'store-pages' || target === 'store-page-editor' || target === 'store-banners' || target === 'store-category-banners') {
+      } else if (target === 'store-data' || target === 'store-pages' || target === 'store-page-editor' || target === 'store-banners' || target === 'store-category-banners' || target === 'store-colors') {
         const data = await apiGet<StoreData>('store');
         setStore({ settings: data.settings || {}, pages: data.pages || [], banners: data.banners || [], categories: data.categories || [], categoryBanners: data.categoryBanners || [] });
+        setThemeColors(normalizeStoreTheme(data.settings?.theme?.colors));
       } else if (target === 'reviews') {
         const data = await apiGet<{ reviews: ReviewRow[] }>('reviews');
         setReviews(data.reviews || []);
@@ -490,6 +494,13 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذر حفظ إعدادات المتجر.');
     } finally { setBusy(false); }
+  }
+
+  async function saveStoreTheme() {
+    const saved = await runAction({ action: 'save-store-theme', theme: themeColors }, 'store-colors');
+    if (saved && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('store-theme:updated'));
+    }
   }
 
   function normalizeAdminNumber(value: string) {
@@ -1116,6 +1127,36 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                 <Field label="رابط الأيقونة الثانية"><Input name="iconTwoLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconTwoLinkUrl || '')}/></Field>
                 <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>حفظ الإعدادات</Button></div>
               </form>
+            </Panel>
+          ) : null}
+
+          {!loading && view === 'store-colors' ? (
+            <Panel title="ألوان المتجر" subtitle="اختر الألوان الأساسية لواجهة العميل من أدوات اختيار الألوان، ثم احفظ لتطبيقها على صفحات المتجر.">
+              <div className={styles['admin-editor-grid']}>
+                {STORE_THEME_FIELDS.map((field) => (
+                  <Field label={field.label} key={field.key}>
+                    <Input
+                      type="color"
+                      className={styles['admin-color-picker']}
+                      aria-label={field.label}
+                      value={themeColors[field.key]}
+                      onChange={(event) => setThemeColors((current) => ({
+                        ...current,
+                        [field.key]: event.target.value.toUpperCase()
+                      }))}
+                    />
+                    <small className={styles['admin-muted']}>{field.description}</small>
+                  </Field>
+                ))}
+                <div className={cn(styles['admin-actions'], styles.wide)}>
+                  <Button type="button" onClick={() => void saveStoreTheme()} disabled={busy}>
+                    {busy ? 'جارٍ حفظ الألوان...' : 'حفظ ألوان المتجر'}
+                  </Button>
+                  <Button type="button" kind="secondary" onClick={() => void loadView('store-colors')} disabled={busy}>
+                    إلغاء التعديلات
+                  </Button>
+                </div>
+              </div>
             </Panel>
           ) : null}
 
