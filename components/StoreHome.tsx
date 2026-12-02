@@ -624,7 +624,7 @@ function StripProductCard({ product }: { product: Product }) {
     const addedToCart = addToCart(product.id);
     if (!addedToCart) return;
     setAdded(true);
-    router.push('/checkout');
+    router.push('/products/' + product.id);
   }
 
   return (
