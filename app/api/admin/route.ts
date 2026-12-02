@@ -802,8 +802,9 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
   if (action === 'change-my-email') {
     const email = textValue(body.email, 190).toLowerCase();
     const currentPassword = textValue(body.currentPassword, 256);
-    const at = email.indexOf('@');
-    if (at < 1 || email.indexOf('.', at) < at + 2 || email.includes(' ')) throw new Error('أدخل بريدًا إلكترونيًا صحيحًا.');
+    const emailParts = email.split('@');
+    const domainParts = emailParts[1]?.split('.') || [];
+    if (emailParts.length !== 2 || !emailParts[0] || domainParts.length < 2 || domainParts.some((part) => !part) || /[\\s<>(),;:\\[\\]\\\\]/.test(email)) throw new Error('أدخل بريدًا إلكترونيًا صحيحًا.');
     const account = await db.collection('admin_users').findOne({ _id: new ObjectId(admin.id), active: true });
     if (!account || !currentPassword || hashAdminPassword(currentPassword, account.passwordSalt) !== account.passwordHash) throw new Error('كلمة المرور الحالية غير صحيحة.');
     if (email === String(account.email).toLowerCase()) return { message: 'البريد الإلكتروني لم يتغير.', email: account.email };
