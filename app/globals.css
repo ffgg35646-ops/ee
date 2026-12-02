@@ -7629,3 +7629,120 @@ body:has(.store-home) .mobile-app-shell,
   color: #073b59 !important;
   box-shadow: 0 8px 19px rgba(32,169,220,.28) !important;
 }
+
+
+/* Independent administration shell: keep storefront chrome off every /admin route. */
+body:has(.ee-admin-route) {
+  background: #f2faff;
+  color: #24465a;
+}
+body:has(.ee-admin-route) .site-header,
+body:has(.ee-admin-route) .site-footer,
+body:has(.ee-admin-route) .mobile-bottom-nav,
+body:has(.ee-admin-route) .whatsapp-support-wrap {
+  display: none !important;
+}
+body:has(.ee-admin-route) .mobile-app-shell {
+  min-height: 100vh;
+  padding-bottom: 0 !important;
+  background: #f2faff;
+}
+.ee-admin-route {
+  --ink: #24465a;
+  --ink-soft: #55798d;
+  --muted: #7896a7;
+  --green: #55add8;
+  --green-dark: #2587b8;
+  --green-pale: #e8f6fd;
+  --cream: #f4fbff;
+  --line: #dceef7;
+  min-height: 100vh;
+  background: linear-gradient(145deg, #f8fcff 0%, #edf8fe 100%);
+  color: #24465a;
+}
+.ee-admin-route .admin-layout {
+  min-height: 100vh;
+  background: transparent;
+  color: #24465a;
+}
+.ee-admin-route .admin-sidebar {
+  background: #ffffff;
+  color: #355b70;
+  border-left: 1px solid #dceef7;
+  box-shadow: 0 8px 28px rgba(63, 139, 177, .07);
+}
+.ee-admin-route .admin-sidebar-brand {
+  border-bottom-color: #e4f1f8;
+}
+.ee-admin-route .admin-sidebar-brand strong {
+  color: #24465a;
+}
+.ee-admin-route .admin-sidebar-brand small,
+.ee-admin-route .admin-nav-label {
+  color: #82a3b5;
+}
+.ee-admin-route .admin-nav-button {
+  color: #55798d;
+}
+.ee-admin-route .admin-nav-button:hover {
+  background: #f0f9fe;
+  color: #2587b8;
+}
+.ee-admin-route .admin-nav-button.is-active {
+  background: #e8f6fd;
+  color: #2587b8;
+  box-shadow: inset -3px 0 #55add8;
+}
+.ee-admin-route .admin-sidebar-bottom {
+  border-top-color: #e4f1f8;
+}
+.ee-admin-route .admin-sidebar-bottom a,
+.ee-admin-route .admin-sidebar-bottom button {
+  color: #55798d;
+}
+.ee-admin-route .admin-sidebar-bottom a:hover,
+.ee-admin-route .admin-sidebar-bottom button:hover {
+  background: #f0f9fe;
+  color: #2587b8;
+}
+.ee-admin-route .admin-main {
+  background: transparent;
+}
+.ee-admin-route .admin-topbar h1,
+.ee-admin-route .admin-stat-card strong {
+  color: #24465a;
+}
+.ee-admin-route .admin-stat-card,
+.ee-admin-route .admin-panel,
+.ee-admin-route .admin-modal,
+.ee-admin-route .admin-user-chip,
+.ee-admin-route .admin-order-card,
+.ee-admin-route .admin-review-card,
+.ee-admin-route .admin-preview-card,
+.ee-admin-route .admin-banner-card {
+  border-color: #dceef7;
+  box-shadow: 0 6px 22px rgba(63, 139, 177, .055);
+}
+.ee-admin-route .admin-stat-icon,
+.ee-admin-route .admin-user-avatar,
+.ee-admin-route .admin-progress {
+  background: #e8f6fd;
+  color: #2587b8;
+}
+.ee-admin-route .admin-primary-button {
+  background: linear-gradient(135deg, #65bce3, #3699ca);
+  box-shadow: 0 7px 16px rgba(67, 164, 211, .18);
+}
+.ee-admin-route .admin-input:focus,
+.ee-admin-route .admin-select:focus,
+.ee-admin-route .admin-textarea:focus {
+  border-color: #55add8;
+  box-shadow: 0 0 0 3px rgba(85, 173, 216, .14);
+}
+.ee-admin-route .admin-login-page {
+  background: radial-gradient(circle at 12% 14%, rgba(85, 173, 216, .16), transparent 28%), linear-gradient(140deg, #f7fcff, #eaf7fd 58%, #f4fbff);
+}
+.ee-admin-route .admin-brand-mark {
+  background: linear-gradient(145deg, #65bce3, #3699ca);
+  box-shadow: 0 8px 20px rgba(67, 164, 211, .2);
+}
