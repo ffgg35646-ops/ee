@@ -6,6 +6,7 @@ import {
   authenticateAdmin,
   createAdminSessionToken,
   ensureBootstrapAdmin,
+  createInitialAdmin,
   getAdminFromRequest
 } from '@/lib/admin-auth';
 
@@ -18,8 +19,11 @@ export async function GET(request: NextRequest) {
   try {
     const db = await getDb();
     const admin = await getAdminFromRequest(db, request);
-    if (!admin) return NextResponse.json({ authenticated: false }, { status: 401, headers: NO_STORE });
-    return NextResponse.json({ authenticated: true, admin }, { headers: NO_STORE });
+    if (!admin) {
+      const bootstrap = await ensureBootstrapAdmin(db);
+      return NextResponse.json({ authenticated: false, setupRequired: !bootstrap }, { status: 401, headers: NO_STORE });
+    }
+    return NextResponse.json({ authenticated: true, admin, setupRequired: false }, { headers: NO_STORE });
   } catch {
     return NextResponse.json({ authenticated: false }, { status: 401, headers: NO_STORE });
   }
@@ -35,16 +39,21 @@ export async function POST(request: NextRequest) {
     }
 
     const db = await getDb();
+    let account;
     const bootstrap = await ensureBootstrapAdmin(db);
     if (!bootstrap) {
-      return NextResponse.json({
-        error: 'حساب المدير الأول غير مهيأ. أضف ADMIN_EMAIL وADMIN_PASSWORD في متغيرات Vercel؛ كلمة المرور 10 أحرف على الأقل.'
-      }, { status: 503, headers: NO_STORE });
-    }
-
-    const account = await authenticateAdmin(db, email, password);
-    if (!account) {
-      return NextResponse.json({ error: 'بيانات الدخول غير صحيحة أو الحساب موقوف.' }, { status: 401, headers: NO_STORE });
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 10) {
+        return NextResponse.json({ error: 'لإنشاء حساب المدير الأول، أدخل بريدًا صحيحًا وكلمة مرور لا تقل عن 10 أحرف.' }, { status: 400, headers: NO_STORE });
+      }
+      account = await createInitialAdmin(db, email, password);
+      if (!account) {
+        return NextResponse.json({ error: 'تم إنشاء حساب المدير الأول بالفعل. سجّل الدخول بحسابك.' }, { status: 409, headers: NO_STORE });
+      }
+    } else {
+      account = await authenticateAdmin(db, email, password);
+      if (!account) {
+        return NextResponse.json({ error: 'بيانات الدخول غير صحيحة أو الحساب موقوف.' }, { status: 401, headers: NO_STORE });
+      }
     }
 
     const token = createAdminSessionToken(account);
