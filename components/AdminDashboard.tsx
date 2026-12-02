@@ -576,6 +576,44 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       .replace(/[٬,\s]/g, ''));
   }
 
+  function editInstallmentMonth(month: number) {
+    const entered = window.prompt('عدّل مدة التقسيط بالشهور:', String(month));
+    if (entered === null) return;
+    const value = normalizeAdminNumber(entered);
+    if (!Number.isInteger(value) || value < 1 || value > 120) {
+      setError('أدخل عدد شهور صحيحًا من 1 إلى 120.');
+      return;
+    }
+    if (value !== month && installmentSettings.months.includes(value)) {
+      setError('مدة التقسيط موجودة بالفعل.');
+      return;
+    }
+    setError('');
+    setInstallmentSettings((current) => ({
+      ...current,
+      months: current.months.map((item) => item === month ? value : item).sort((a, b) => a - b)
+    }));
+  }
+
+  function editInstallmentDownPayment(amount: number) {
+    const entered = window.prompt('عدّل مبلغ الدفعة المقدمة:', String(amount));
+    if (entered === null) return;
+    const value = normalizeAdminNumber(entered);
+    if (!Number.isInteger(value) || value < 1 || value > 100000000) {
+      setError('أدخل مبلغ دفعة مقدمة صحيحًا.');
+      return;
+    }
+    if (value !== amount && installmentSettings.downPayments.includes(value)) {
+      setError('مبلغ الدفعة المقدمة موجود بالفعل.');
+      return;
+    }
+    setError('');
+    setInstallmentSettings((current) => ({
+      ...current,
+      downPayments: current.downPayments.map((item) => item === amount ? value : item).sort((a, b) => a - b)
+    }));
+  }
+
   function addInstallmentMonth() {
     const value = normalizeAdminNumber(newInstallmentMonths);
     if (!Number.isInteger(value) || value < 1 || value > 120) {
@@ -1234,7 +1272,10 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   {installmentSettings.months.map((month) => (
                     <div className={styles['admin-section-row']} key={month}>
                       <strong>{month} {month === 1 ? 'شهر' : month === 2 ? 'شهران' : month >= 3 && month <= 10 ? 'أشهر' : 'شهرًا'}</strong>
-                      <Button kind="danger" disabled={busy} onClick={() => setInstallmentSettings((current) => ({ ...current, months: current.months.filter((item) => item !== month) }))}>حذف المدة</Button>
+                      <div className={styles['admin-actions']}>
+                        <Button kind="secondary" disabled={busy} onClick={() => editInstallmentMonth(month)}>تعديل</Button>
+                        <Button kind="danger" disabled={busy} onClick={() => setInstallmentSettings((current) => ({ ...current, months: current.months.filter((item) => item !== month) }))}>حذف المدة</Button>
+                      </div>
                     </div>
                   ))}
                   {!installmentSettings.months.length ? <div className={styles['admin-empty']}>لا توجد مدد تقسيط مضافة.</div> : null}
@@ -1258,7 +1299,10 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   {installmentSettings.downPayments.map((amount) => (
                     <div className={styles['admin-section-row']} key={amount}>
                       <strong>{money(amount)}</strong>
-                      <Button kind="danger" disabled={busy} onClick={() => setInstallmentSettings((current) => ({ ...current, downPayments: current.downPayments.filter((item) => item !== amount) }))}>حذف المبلغ</Button>
+                      <div className={styles['admin-actions']}>
+                        <Button kind="secondary" disabled={busy} onClick={() => editInstallmentDownPayment(amount)}>تعديل</Button>
+                        <Button kind="danger" disabled={busy} onClick={() => setInstallmentSettings((current) => ({ ...current, downPayments: current.downPayments.filter((item) => item !== amount) }))}>حذف المبلغ</Button>
+                      </div>
                     </div>
                   ))}
                   {!installmentSettings.downPayments.length ? <div className={styles['admin-empty']}>لا توجد مبالغ دفعة مقدمة مضافة.</div> : null}
