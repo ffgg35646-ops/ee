@@ -7746,3 +7746,12 @@ body:has(.ee-admin-route) .mobile-app-shell {
   background: linear-gradient(145deg, #65bce3, #3699ca);
   box-shadow: 0 8px 20px rgba(67, 164, 211, .2);
 }
+
+
+/* Fix: the actual storefront footer uses .store-site-footer. */
+body:has(.ee-admin-route) .store-site-footer,
+body:has(.ee-admin-route) footer.store-site-footer,
+body:has(.ee-admin-route) .store-footer-inner,
+body:has(.ee-admin-route) .store-footer-trust {
+  display: none !important;
+}
