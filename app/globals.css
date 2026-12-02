@@ -7631,10 +7631,10 @@ body:has(.store-home) .mobile-app-shell,
 }
 
 
-/* Independent administration shell: keep storefront chrome off every /admin route. */
+/* Independent administration shell: match the storefront's silver, charcoal and warm-gold palette. */
 body:has(.ee-admin-route) {
-  background: #f2faff;
-  color: #24465a;
+  background: #e9ebef;
+  color: #242426;
 }
 body:has(.ee-admin-route) .site-header,
 body:has(.ee-admin-route) .site-footer,
@@ -7645,72 +7645,72 @@ body:has(.ee-admin-route) .whatsapp-support-wrap {
 body:has(.ee-admin-route) .mobile-app-shell {
   min-height: 100vh;
   padding-bottom: 0 !important;
-  background: #f2faff;
+  background: #e9ebef;
 }
 .ee-admin-route {
-  --ink: #24465a;
-  --ink-soft: #55798d;
-  --muted: #7896a7;
-  --green: #55add8;
-  --green-dark: #2587b8;
-  --green-pale: #e8f6fd;
-  --cream: #f4fbff;
-  --line: #dceef7;
+  --ink: #242426;
+  --ink-soft: #555963;
+  --muted: #737781;
+  --green: #b28b37;
+  --green-dark: #80601f;
+  --green-pale: #f8f5ed;
+  --cream: #f4f5f7;
+  --line: #cbd0d8;
   min-height: 100vh;
-  background: linear-gradient(145deg, #f8fcff 0%, #edf8fe 100%);
-  color: #24465a;
+  background: linear-gradient(135deg, #e3e6eb 0%, #f4f5f7 52%, #e5e7ec 100%);
+  color: #242426;
 }
 .ee-admin-route .admin-layout {
   min-height: 100vh;
   background: transparent;
-  color: #24465a;
+  color: #242426;
 }
 .ee-admin-route .admin-sidebar {
-  background: #ffffff;
-  color: #355b70;
-  border-left: 1px solid #dceef7;
-  box-shadow: 0 8px 28px rgba(63, 139, 177, .07);
+  background: linear-gradient(180deg, #f8f9fb 0%, #e5e7ec 100%);
+  color: #34363b;
+  border-left: 1px solid #cbd0d8;
+  box-shadow: 0 8px 28px rgba(39, 42, 49, .07);
 }
 .ee-admin-route .admin-sidebar-brand {
-  border-bottom-color: #e4f1f8;
+  border-bottom-color: #cbd0d8;
 }
 .ee-admin-route .admin-sidebar-brand strong {
-  color: #24465a;
+  color: #242426;
 }
 .ee-admin-route .admin-sidebar-brand small,
 .ee-admin-route .admin-nav-label {
-  color: #82a3b5;
+  color: #737781;
 }
 .ee-admin-route .admin-nav-button {
-  color: #55798d;
+  color: #555963;
 }
 .ee-admin-route .admin-nav-button:hover {
-  background: #f0f9fe;
-  color: #2587b8;
+  background: linear-gradient(145deg, #fafbfc, #e0e3e9);
+  color: #80601f;
 }
 .ee-admin-route .admin-nav-button.is-active {
-  background: #e8f6fd;
-  color: #2587b8;
-  box-shadow: inset -3px 0 #55add8;
+  background: linear-gradient(140deg, #fffdf7, #eee5cf);
+  color: #80601f;
+  box-shadow: inset -3px 0 #b28b37;
 }
 .ee-admin-route .admin-sidebar-bottom {
-  border-top-color: #e4f1f8;
+  border-top-color: #cbd0d8;
 }
 .ee-admin-route .admin-sidebar-bottom a,
 .ee-admin-route .admin-sidebar-bottom button {
-  color: #55798d;
+  color: #555963;
 }
 .ee-admin-route .admin-sidebar-bottom a:hover,
 .ee-admin-route .admin-sidebar-bottom button:hover {
-  background: #f0f9fe;
-  color: #2587b8;
+  background: linear-gradient(145deg, #fafbfc, #e0e3e9);
+  color: #80601f;
 }
 .ee-admin-route .admin-main {
   background: transparent;
 }
 .ee-admin-route .admin-topbar h1,
 .ee-admin-route .admin-stat-card strong {
-  color: #24465a;
+  color: #242426;
 }
 .ee-admin-route .admin-stat-card,
 .ee-admin-route .admin-panel,
@@ -7720,34 +7720,37 @@ body:has(.ee-admin-route) .mobile-app-shell {
 .ee-admin-route .admin-review-card,
 .ee-admin-route .admin-preview-card,
 .ee-admin-route .admin-banner-card {
-  border-color: #dceef7;
-  box-shadow: 0 6px 22px rgba(63, 139, 177, .055);
+  border-color: #cbd0d8;
+  box-shadow: 0 6px 22px rgba(39, 42, 49, .055);
 }
 .ee-admin-route .admin-stat-icon,
 .ee-admin-route .admin-user-avatar,
 .ee-admin-route .admin-progress {
-  background: #e8f6fd;
-  color: #2587b8;
+  background: linear-gradient(145deg, #fffdf7, #e8dfc7);
+  color: #80601f;
 }
 .ee-admin-route .admin-primary-button {
-  background: linear-gradient(135deg, #65bce3, #3699ca);
-  box-shadow: 0 7px 16px rgba(67, 164, 211, .18);
+  background: linear-gradient(135deg, #d9bd75, #b28b37 58%, #98752d);
+  color: #28251d;
+  box-shadow: 0 7px 16px rgba(178, 139, 55, .2);
 }
 .ee-admin-route .admin-input:focus,
 .ee-admin-route .admin-select:focus,
 .ee-admin-route .admin-textarea:focus {
-  border-color: #55add8;
-  box-shadow: 0 0 0 3px rgba(85, 173, 216, .14);
+  border-color: #b28b37;
+  box-shadow: 0 0 0 3px rgba(178, 139, 55, .14);
 }
 .ee-admin-route .admin-login-page {
-  background: radial-gradient(circle at 12% 14%, rgba(85, 173, 216, .16), transparent 28%), linear-gradient(140deg, #f7fcff, #eaf7fd 58%, #f4fbff);
+  background: radial-gradient(circle at 12% 14%, rgba(178, 139, 55, .12), transparent 28%), linear-gradient(140deg, #f7f8fa, #e4e6eb 58%, #f7f4eb);
 }
 .ee-admin-route .admin-brand-mark {
-  background: linear-gradient(145deg, #65bce3, #3699ca);
-  box-shadow: 0 8px 20px rgba(67, 164, 211, .2);
+  background: linear-gradient(145deg, #d9bd75, #b28b37);
+  color: #28251d;
+  box-shadow: 0 8px 20px rgba(178, 139, 55, .2);
 }
 
 
+/* Fix: the actual storefront footer uses .store-site-footer. */
 /* Fix: the actual storefront footer uses .store-site-footer. */
 body:has(.ee-admin-route) .store-site-footer,
 body:has(.ee-admin-route) footer.store-site-footer,
