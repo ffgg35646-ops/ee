@@ -265,13 +265,7 @@ async function downloadSliderImage(fileId: string) {
 }
 
 function isAuthorized(adminId: number, configuredAdminIds: string[] = []) {
-  const adminIds = configuredAdminIds.length
-    ? configuredAdminIds
-    : (process.env.TELEGRAM_ADMIN_IDS || process.env.TELEGRAM_ADMIN_ID || process.env.Id || '')
-      .split(/[,،\n]/)
-      .map((id) => id.trim())
-      .filter((id) => /^\d{5,20}$/.test(id));
-  return adminIds.includes(String(adminId));
+  return configuredAdminIds.includes(String(adminId));
 }
 
 function isSecretValid(received: string | null, expected: string) {
