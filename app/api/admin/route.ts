@@ -802,7 +802,7 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
   if (action === 'change-my-email') {
     const newEmail = textValue(body.newEmail, 190).toLowerCase();
     const currentPassword = textValue(body.currentPassword, 256);
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(newEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
       throw new Error('أدخل بريدًا إلكترونيًا صحيحًا.');
     }
     if (!currentPassword) throw new Error('أدخل كلمة المرور الحالية لتأكيد تغيير البريد.');
