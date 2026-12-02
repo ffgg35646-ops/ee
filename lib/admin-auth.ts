@@ -61,6 +61,8 @@ export async function ensureBootstrapAdmin(db: Db) {
   const collection = db.collection<AdminAccount>('admin_users');
   let account = await collection.findOne({ email });
   if (account) return account;
+  const existingSuperAdmin = await collection.findOne({ role: 'super_admin' });
+  if (existingSuperAdmin) return existingSuperAdmin;
 
   const salt = randomBytes(18).toString('hex');
   const now = new Date();
