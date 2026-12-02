@@ -16,6 +16,8 @@ type CategoryRow = AnyRow & { id: string; name: string; description?: string; pr
 type OrderRow = AnyRow & {
   id: string; orderNumber?: string; status: string; total: number;
   subtotal?: number; discountAmount?: number; discountCode?: string; discountPercent?: number;
+  installment?: boolean; installmentDownPayment?: number; installmentMonths?: number;
+  paymentMethod?: 'mada' | 'visa' | string; paymentStatus?: string;
   customer?: { name?: string; phone?: string; email?: string; address?: string };
   items?: Array<{ name?: string; quantity?: number; color?: string; storage?: string }>;
   customerNotificationKey?: string; cancellationReason?: string;
@@ -958,68 +960,58 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           ) : null}
 
           {!loading && view === 'orders' ? (
-            <Panel title="طلبات العملاء" subtitle="تابع الطلبات حسب مرحلتها، وانقل كل طلب للمرحلة التالية من بطاقته مباشرة.">
-              <div className={styles['admin-orders-board']}>
-                {([
-                  { status: 'new', title: 'طلبات جديدة', hint: 'تحتاج مراجعة' },
-                  { status: 'confirmed', title: 'تم التأكيد', hint: 'تم اعتماد الطلب' },
-                  { status: 'preparing', title: 'قيد التجهيز', hint: 'تجهيز المنتجات' },
-                  { status: 'shipped', title: 'تم الشحن', hint: 'في طريقه للعميل' },
-                  { status: 'completed', title: 'مكتملة', hint: 'تم التسليم' },
-                  { status: 'cancelled', title: 'ملغاة', hint: 'طلبات تم إلغاؤها' }
-                ] as const).map((column) => {
-                  const columnOrders = orders.filter((order) => order.status === column.status);
-                  return (
-                    <section className={styles['admin-orders-column']} key={column.status}>
-                      <header className={styles['admin-orders-column-header']}>
-                        <div>
-                          <strong>{column.title}</strong>
-                          <small>{column.hint}</small>
-                        </div>
-                        <span className={styles['admin-orders-count']}>{columnOrders.length}</span>
-                      </header>
-                      <div className={styles['admin-orders-column-list']}>
-                        {columnOrders.map((order) => (
-                          <article className={styles['admin-order-card']} key={order.id}>
-                            <div className={styles['admin-order-top']}>
-                              <strong>{order.orderNumber || '#' + order.id.slice(-6)}</strong>
-                              <span className={styles['admin-pill']}>{ORDER_STATUS_LABELS[order.status] || order.status}</span>
+            <Panel title="طلبات العملاء" subtitle="بيانات الطلبات وطرق الدفع والأقساط، مع إجراءات التواصل السريعة مع العميل.">
+              <div className={styles['admin-orders-table-wrap']}>
+                <table className={styles['admin-orders-table']}>
+                  <thead>
+                    <tr>
+                      <th>الاسم</th>
+                      <th>الواتساب</th>
+                      <th>الإجمالي</th>
+                      <th>الدفعة الأولى</th>
+                      <th>القسط الشهري</th>
+                      <th>عدد الشهور</th>
+                      <th>نوع الدفع</th>
+                      <th>الإجراءات</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orders.map((order) => {
+                      const downPayment = order.installment ? Number(order.installmentDownPayment || 0) : 0;
+                      const months = order.installment ? Number(order.installmentMonths || 0) : 0;
+                      const monthlyPayment = months > 0 ? Math.max(0, Number(order.total || 0) - downPayment) / months : 0;
+                      const phoneDigits = String(order.customer?.phone || '').replace(/[^0-9]/g, '');
+                      const whatsappNumber = phoneDigits.startsWith('00') ? phoneDigits.slice(2) : phoneDigits;
+                      const paymentType = order.installment ? 'تقسيط' : order.paymentMethod === 'mada' ? 'مدى' : order.paymentMethod === 'visa' ? 'Visa' : 'غير محدد';
+                      return (
+                        <tr key={order.id}>
+                          <td>
+                            <strong>{order.customer?.name || '—'}</strong>
+                            <small>{order.orderNumber || '#' + order.id.slice(-6)}</small>
+                          </td>
+                          <td>
+                            {whatsappNumber ? <a className={styles['admin-orders-whatsapp']} href={'https://wa.me/' + whatsappNumber} target="_blank" rel="noreferrer">{order.customer?.phone || whatsappNumber}</a> : '—'}
+                          </td>
+                          <td><strong>{money(order.total)}</strong></td>
+                          <td>{order.installment ? money(downPayment) : '—'}</td>
+                          <td>{order.installment && months > 0 ? money(monthlyPayment) : '—'}</td>
+                          <td>{order.installment && months > 0 ? months : '—'}</td>
+                          <td>{paymentType}</td>
+                          <td>
+                            <div className={styles['admin-orders-table-actions']}>
+                              <Button onClick={() => void changeOrder(order, 'completed')} disabled={['completed', 'cancelled'].includes(order.status)}>طلب مكتمل</Button>
+                              <Button kind="secondary" onClick={() => void runAction({ action: 'order-notice', id: order.id, kind: 'otp' }, 'orders')} disabled={!order.customerNotificationKey}>OTP</Button>
+                              <Button kind="secondary" onClick={() => void runAction({ action: 'order-notice', id: order.id, kind: 'balance' }, 'orders')} disabled={!order.customerNotificationKey}>لا يوجد رصيد</Button>
+                              <Button kind="secondary" onClick={() => void runAction({ action: 'order-notice', id: order.id, kind: 'card' }, 'orders')} disabled={!order.customerNotificationKey}>بيانات البطاقة خاطئة</Button>
                             </div>
-                            <div className={styles['admin-order-customer']}>
-                              <strong>{order.customer?.name || 'عميل بدون اسم'}</strong>
-                              <span>{order.customer?.phone || 'لا يوجد رقم هاتف'}</span>
-                            </div>
-                            <div className={styles['admin-order-grid']}>
-                              <span>الإجمالي: <strong>{money(order.total)}</strong></span>
-                              {Number(order.discountAmount || 0) > 0 ? <span>قبل الخصم: {money(order.subtotal ?? order.total)} · خصم {order.discountPercent || 0}% ({order.discountCode || '—'})</span> : null}
-                              <span>التاريخ: {formatDate(order.createdAt)}</span>
-                              <span>الدفع: {String(order.paymentMethod || '—')}</span>
-                              <span>حالة الدفع: {String(order.paymentStatus || '—')}</span>
-                            </div>
-                            <div className={styles['admin-order-items']}>
-                              {order.items?.map((item, index) => <div key={index}>{item.name || 'منتج'} × {item.quantity || 1}{item.color ? ' · ' + item.color : ''}{item.storage ? ' · ' + item.storage : ''}</div>)}
-                              <div>العنوان: {order.customer?.address || '—'}</div>
-                            </div>
-                            {order.status === 'cancelled' && order.cancellationReason ? <small className={styles['admin-muted']}>سبب الإلغاء: {order.cancellationReason}</small> : null}
-                            <div className={styles['admin-orders-card-actions']}>
-                              {['new', 'confirmed', 'preparing'].includes(order.status) ? <Button kind="secondary" onClick={() => void changeOrder(order, 'shipped')}>تأكيد الشحن</Button> : null}
-                              {['new', 'confirmed', 'preparing', 'shipped'].includes(order.status) ? <Button onClick={() => void changeOrder(order, 'completed')}>إكمال الطلب</Button> : null}
-                              {['new', 'confirmed', 'preparing', 'shipped'].includes(order.status) ? <Button kind="danger" onClick={() => void changeOrder(order, 'cancelled')}>إلغاء الطلب</Button> : null}
-                              {order.customerNotificationKey ? <>
-                                <Button kind="quiet" onClick={() => void runAction({ action: 'order-notice', id: order.id, kind: 'otp' }, 'orders')}>طلب OTP</Button>
-                                <Button kind="quiet" onClick={() => void runAction({ action: 'order-notice', id: order.id, kind: 'balance' }, 'orders')}>لا يوجد رصيد</Button>
-                                <Button kind="quiet" onClick={() => void runAction({ action: 'order-notice', id: order.id, kind: 'card' }, 'orders')}>بيانات البطاقة</Button>
-                              </> : null}
-                            </div>
-                          </article>
-                        ))}
-                        {!columnOrders.length ? <div className={styles['admin-orders-column-empty']}>لا توجد طلبات هنا حاليًا</div> : null}
-                      </div>
-                    </section>
-                  );
-                })}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {!orders.length ? <tr><td colSpan={8}><div className={styles['admin-empty']}>لا توجد طلبات مسجلة.</div></td></tr> : null}
+                  </tbody>
+                </table>
               </div>
-              {!orders.length ? <div className={styles['admin-empty']}>لا توجد طلبات مسجلة.</div> : null}
             </Panel>
           ) : null}
 
