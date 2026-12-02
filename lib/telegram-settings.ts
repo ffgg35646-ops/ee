@@ -66,7 +66,6 @@ export function normalizeTelegramAdminIds(value: unknown): string[] {
 function resolveDefaultWebhookUrl() {
   const configured = process.env.NEXT_PUBLIC_SITE_URL
     || process.env.VERCEL_PROJECT_PRODUCTION_URL
-    || process.env.VERCEL_URL
     || '';
   if (!configured) return '';
   try {
@@ -81,7 +80,7 @@ export function validateTelegramWebhookUrl(value: string) {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username || url.password) return '';
-    if (!url.pathname.endsWith('/api/telegram/webhook')) return '';
+    if (!url.pathname.endsWith('/api/telegram/webhook') || url.search || url.hash) return '';
     return url.toString();
   } catch {
     return '';
