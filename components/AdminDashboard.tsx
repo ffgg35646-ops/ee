@@ -49,11 +49,6 @@ const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'orders', label: 'طلبات العملاء', icon: '▣' },
   { id: 'installments', label: 'إعدادات التقسيط', icon: '◷' },
   { id: 'discounts', label: 'الخصومات', icon: '%' },
-  { id: 'import', label: 'استيراد المنتجات', icon: '⇩' },
-  { id: 'store', label: 'إعدادات المتجر', icon: '⚙' },
-  { id: 'reviews', label: 'تقييمات العملاء', icon: '☆' },
-  { id: 'admins', label: 'المديرون', icon: '♙' },
-  { id: 'security', label: 'الأمان وكلمة المرور', icon: '⌑' }
 ];
 
 const PAGE_OPTIONS = [
@@ -177,6 +172,13 @@ function Panel({ title, subtitle, action, children }: { title: string; subtitle?
 export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUser }) {
   const router = useRouter();
   const [view, setView] = useState<ViewKey>('dashboard');
+  const [storeMenuOpen, setStoreMenuOpen] = useState(false);
+  const [storeSection, setStoreSection] = useState<'brand' | 'pages' | 'banners' | 'category-banners'>('brand');
+  const [editingStorePage, setEditingStorePage] = useState<string | null>(null);
+  const [currentAdminEmail, setCurrentAdminEmail] = useState(initialAdmin.email);
+  const [emailDraft, setEmailDraft] = useState(initialAdmin.email);
+  const [emailPasswordModalOpen, setEmailPasswordModalOpen] = useState(false);
+  const [emailCurrentPassword, setEmailCurrentPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -213,6 +215,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
 
   const isSuperAdmin = initialAdmin.role === 'super_admin';
   const activeNav = NAV.find((item) => item.id === view);
+  const storeSectionLabels = { brand: 'بيانات المتجر والفوتر', pages: 'السياسات وخدمة العملاء', banners: 'السلايدر والعروض', 'category-banners': 'سلايدر الأقسام' };
+  const activeTitle = view === 'store' ? (editingStorePage ? PAGE_OPTIONS.find(([key]) => key === editingStorePage)?.[1] || storeSectionLabels.pages : storeSectionLabels[storeSection]) : view === 'reviews' ? 'تقييمات العملاء' : view === 'admins' ? 'المديرون' : view === 'security' ? 'كلمة المرور والأمان' : activeNav?.label || 'لوحة الإدارة';
   const currentPage = useMemo(
     () => store.pages.find((page) => page.key === selectedPage),
     [store.pages, selectedPage]
@@ -732,6 +736,21 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     if (okay) setSecurityForm({ currentPassword: '', newPassword: '' });
   }
 
+  async function submitEmailChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nextEmail = emailDraft.trim().toLowerCase();
+    const at = nextEmail.indexOf('@');
+    if (at < 1 || nextEmail.indexOf('.', at) < at + 2 || nextEmail.includes(' ')) { setError('أدخل بريدًا إلكترونيًا صحيحًا.'); return; }
+    if (nextEmail === currentAdminEmail.toLowerCase()) { setEmailPasswordModalOpen(false); return; }
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const result = await apiPost<{ message?: string; email: string }>({ action: 'change-my-email', email: nextEmail, currentPassword: emailCurrentPassword });
+      setCurrentAdminEmail(result.email || nextEmail); setEmailDraft(result.email || nextEmail);
+      setEmailPasswordModalOpen(false); setEmailCurrentPassword(''); setNotice(result.message || 'تم تغيير البريد الإلكتروني.');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'تعذر تغيير البريد الإلكتروني.'); }
+    finally { setBusy(false); }
+  }
+
   async function createCaseMaskLink(product: ProductRow) {
     setBusy(true); setError(''); setNotice('');
     try {
@@ -785,14 +804,18 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         </div>
         <div>
           <div className={styles['admin-nav-label']}>إدارة المتجر</div>
-          <nav className={styles['admin-nav']}>
-            {NAV.map((item) => {
-              if (item.id === 'admins' && !isSuperAdmin) return null;
-              return <button key={item.id} type="button" onClick={() => changeView(item.id)}
-                className={cn(styles['admin-nav-button'], view === item.id && styles['is-active'])}>
-                <span>{item.icon}</span><span>{item.label}</span>
-              </button>;
-            })}
+          <nav className={cn(styles['admin-nav'], storeMenuOpen && styles['admin-nav-expanded'])}>
+            {NAV.map((item) => <button key={item.id} type="button" onClick={() => changeView(item.id)} className={cn(styles['admin-nav-button'], view === item.id && styles['is-active'])}><span>{item.icon}</span><span>{item.label}</span></button>)}
+            <button type="button" onClick={() => setStoreMenuOpen((open) => !open)} aria-expanded={storeMenuOpen} className={cn(styles['admin-nav-button'], (view === 'store' || view === 'reviews' || view === 'admins' || view === 'security') && styles['is-active'])}><span>⚙</span><span>إعدادات المتجر</span><span>{storeMenuOpen ? '⌃' : '⌄'}</span></button>
+            {storeMenuOpen ? <div className={styles['admin-subnav']}>
+              <button type="button" onClick={() => { setStoreSection('brand'); setEditingStorePage(null); changeView('store'); }}>بيانات المتجر والفوتر</button>
+              <button type="button" onClick={() => { setStoreSection('pages'); setEditingStorePage(null); changeView('store'); }}>السياسات وخدمة العملاء</button>
+              <button type="button" onClick={() => { setStoreSection('banners'); setEditingStorePage(null); changeView('store'); }}>السلايدر والعروض</button>
+              <button type="button" onClick={() => { setStoreSection('category-banners'); setEditingStorePage(null); changeView('store'); }}>سلايدر أقسام المنتجات</button>
+              <button type="button" onClick={() => changeView('reviews')}>تقييمات العملاء</button>
+              {isSuperAdmin ? <button type="button" onClick={() => changeView('admins')}>المديرون</button> : null}
+              <button type="button" onClick={() => changeView('security')}>كلمة المرور والأمان</button>
+            </div> : null}
           </nav>
         </div>
         <div className={styles['admin-sidebar-bottom']}>
@@ -804,12 +827,12 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       <main className={styles['admin-main']}>
         <header className={styles['admin-topbar']}>
           <div>
-            <h1>{activeNav?.label || 'لوحة الإدارة'}</h1>
+            <h1>{activeTitle}</h1>
             <p>إدارة موحدة — التغييرات محفوظة مباشرة في قاعدة بيانات المتجر</p>
           </div>
           <div className={styles['admin-user-chip']}>
             <span className={styles['admin-user-avatar']}>{initialAdmin.name.slice(0, 1) || 'م'}</span>
-            <span><strong>{initialAdmin.name}</strong><small>{initialAdmin.email}</small></span>
+            <span><strong>{initialAdmin.name}</strong><small>{currentAdminEmail}</small></span>
           </div>
         </header>
 
@@ -842,7 +865,6 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   <Button onClick={() => { setProductEditor(null); changeView('products'); }}>＋ إضافة منتج</Button>
                   <Button kind="secondary" onClick={() => { setCategoryEditor(null); changeView('categories'); }}>＋ إضافة قسم</Button>
                   <Button kind="secondary" onClick={() => changeView('orders')}>متابعة الطلبات</Button>
-                  <Button kind="secondary" onClick={() => changeView('import')}>استيراد كتالوج البرق</Button>
                 </div>
               </Panel>
               <Panel title="حالة الإدارة" subtitle="البيانات تُقرأ من MongoDB مباشرة دون قائمة منتجات محلية بديلة.">
@@ -1178,7 +1200,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
 
           {!loading && view === 'store' ? (
             <>
-              <Panel title="بيانات المتجر والفوتر" subtitle="يتم حفظ الإعدادات في السجلات نفسها التي يستخدمها البوت.">
+              {storeSection === 'brand' ? <Panel title="بيانات المتجر والفوتر" subtitle="يتم حفظ الإعدادات في السجلات نفسها التي يستخدمها البوت.">
                 <form onSubmit={saveStoreSettings} className={styles['admin-editor-grid']}>
                   <Field label="تغيير نص أرض الجوال"><Input name="projectName" required maxLength={80} defaultValue={String(store.settings.brand?.projectName || 'أرض الجوال')}/></Field>
                   <Field label="نص الشعار"><Input name="logoText" required maxLength={80} defaultValue={String(store.settings.brand?.logoText || 'أرض الجوال')}/></Field>
@@ -1196,15 +1218,16 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   <Field label="رابط الأيقونة الثانية"><Input name="iconTwoLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconTwoLinkUrl || '')}/></Field>
                   <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>حفظ الإعدادات</Button></div>
                 </form>
-              </Panel>
-              <Panel title="محتوى صفحات السياسات وخدمة العملاء" subtitle="اختَر الصفحة وعدّل نصها الذي يظهر في واجهة المتجر.">
-                <form onSubmit={savePage}>
-                  <Field label="الصفحة"><select className={styles['admin-select']} value={selectedPage} onChange={(event) => setSelectedPage(event.target.value)}>{PAGE_OPTIONS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Field>
-                  <Field label="محتوى الصفحة"><Textarea rows={9} maxLength={3500} value={pageContent} onChange={(event) => setPageContent(event.target.value)}/></Field>
-                  <Button type="submit" disabled={busy || !pageContent.trim()}>حفظ محتوى الصفحة</Button>
-                </form>
-              </Panel>
-              <Panel title="السلايدر والعروض" subtitle="أضف رابط صورة أو احذف صورة موجودة. الحد الأقصى 12 صورة.">
+              </Panel> : null}
+              {storeSection === 'pages' ? <Panel title="السياسات وخدمة العملاء" subtitle="اختر بطاقة الصفحة التي تريد تعديل محتواها.">
+                {!editingStorePage ? <div className={styles['admin-settings-cards']}>
+                  {PAGE_OPTIONS.map(([key, label]) => <button key={key} type="button" className={styles['admin-settings-card']} onClick={() => { setSelectedPage(key); setEditingStorePage(key); }}><strong>{label}</strong><span>فتح وتعديل المحتوى ←</span></button>)}
+                </div> : <>
+                  <div className={styles['admin-actions']} style={{ marginBottom: 14 }}><Button type="button" kind="secondary" onClick={() => setEditingStorePage(null)}>رجوع إلى صفحات السياسات</Button></div>
+                  <form onSubmit={savePage}><Field label="محتوى الصفحة"><Textarea rows={12} maxLength={3500} value={pageContent} onChange={(event) => setPageContent(event.target.value)}/></Field><Button type="submit" disabled={busy || !pageContent.trim()}>حفظ محتوى الصفحة</Button></form>
+                </>}
+              </Panel> : null}
+              {storeSection === 'banners' ? <Panel title="السلايدر والعروض" subtitle="أضف رابط صورة أو احذف صورة موجودة. الحد الأقصى 12 صورة.">
                 <form onSubmit={addBanner} className={styles['admin-editor-grid']}>
                   <Field label="رابط الصورة HTTPS (اختياري عند رفع ملف)"><Input name="imageUrl" type="url" placeholder="https://..."/></Field>
                   <Field label="أو ارفع صورة من جهازك"><Input name="bannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
@@ -1218,8 +1241,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   </div>)}
                 </div>
                 {!store.banners.length ? <div className={styles['admin-empty']}>لا توجد صور سلايدر مسجلة بعد.</div> : null}
-              </Panel>
-              <Panel title="سلايدر بين أقسام المنتجات" subtitle="اختر القسم الذي تظهر الصورة بعده. إذا لم تضف صورة لقسم، لن يظهر أي سلايدر أو مساحة إضافية تحته. يمكنك إضافة حتى 12 صورة لكل قسم.">
+              </Panel> : null}
+              {storeSection === 'category-banners' ? <Panel title="سلايدر بين أقسام المنتجات" subtitle="اختر القسم الذي تظهر الصورة بعده. إذا لم تضف صورة لقسم، لن يظهر أي سلايدر أو مساحة إضافية تحته. يمكنك إضافة حتى 12 صورة لكل قسم.">
                 <form onSubmit={addCategoryBanner} className={styles['admin-editor-grid']}>
                   <Field label="إظهار السلايدر بعد قسم">
                     <select className={styles['admin-select']} name="categoryId" required defaultValue="">
@@ -1249,7 +1272,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   </div>)}
                 </div>
                 {!store.categoryBanners.length ? <div className={styles['admin-empty']}>لم تتم إضافة صور بين الأقسام بعد.</div> : null}
-              </Panel>
+              </Panel> : null}
             </>
           ) : null}
 
@@ -1371,14 +1394,32 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           ) : null}
 
           {!loading && view === 'security' ? (
-            <Panel title="تغيير كلمة المرور" subtitle="يتم تخزين كلمة المرور كقيمة مشتقة ومملحة، وليس كنص صريح.">
-              <form onSubmit={submitPassword} style={{ maxWidth: 520 }}>
-                <Field label="كلمة المرور الحالية"><Input type="password" required autoComplete="current-password" value={securityForm.currentPassword} onChange={(event) => setSecurityForm({ ...securityForm, currentPassword: event.target.value })}/></Field>
-                <Field label="كلمة المرور الجديدة (10 أحرف على الأقل)"><Input type="password" required minLength={10} autoComplete="new-password" value={securityForm.newPassword} onChange={(event) => setSecurityForm({ ...securityForm, newPassword: event.target.value })}/></Field>
-                <Button type="submit" disabled={busy}>تغيير كلمة المرور</Button>
-              </form>
-            </Panel>
+            <>
+              <Panel title="البريد الإلكتروني" subtitle="تغيير البريد يتطلب تأكيد كلمة المرور الحالية.">
+                <form onSubmit={(event) => { event.preventDefault(); setError(''); setEmailPasswordModalOpen(true); }} style={{ maxWidth: 520 }}>
+                  <Field label="البريد الإلكتروني الحالي"><Input type="email" value={currentAdminEmail} readOnly/></Field>
+                  <Field label="البريد الإلكتروني الجديد"><Input type="email" required value={emailDraft} onChange={(event) => setEmailDraft(event.target.value)} autoComplete="email"/></Field>
+                  <Button type="submit" disabled={busy || !emailDraft.trim()}>حفظ البريد الجديد</Button>
+                </form>
+              </Panel>
+              <Panel title="تغيير كلمة المرور" subtitle="يتم تخزين كلمة المرور كقيمة مشتقة ومملحة، وليس كنص صريح.">
+                <form onSubmit={submitPassword} style={{ maxWidth: 520 }}>
+                  <Field label="كلمة المرور الحالية"><Input type="password" required autoComplete="current-password" value={securityForm.currentPassword} onChange={(event) => setSecurityForm({ ...securityForm, currentPassword: event.target.value })}/></Field>
+                  <Field label="كلمة المرور الجديدة (10 أحرف على الأقل)"><Input type="password" required minLength={10} autoComplete="new-password" value={securityForm.newPassword} onChange={(event) => setSecurityForm({ ...securityForm, newPassword: event.target.value })}/></Field>
+                  <Button type="submit" disabled={busy}>تغيير كلمة المرور</Button>
+                </form>
+              </Panel>
+            </>
           ) : null}
+          {emailPasswordModalOpen ? <div className={styles['admin-modal-backdrop']} onMouseDown={(event) => { if (event.target === event.currentTarget) { setEmailPasswordModalOpen(false); setEmailCurrentPassword(''); } }}>
+            <section className={styles['admin-modal']} role="dialog" aria-modal="true" aria-labelledby="email-confirm-title" style={{ maxWidth: 460 }}>
+              <h2 id="email-confirm-title">تأكيد تغيير البريد الإلكتروني</h2><p className={styles['admin-muted']}>اكتب كلمة المرور الحالية لاعتماد البريد الجديد.</p>
+              <form onSubmit={submitEmailChange}>
+                <Field label="كلمة المرور الحالية"><Input type="password" required autoComplete="current-password" autoFocus value={emailCurrentPassword} onChange={(event) => setEmailCurrentPassword(event.target.value)}/></Field>
+                <div className={styles['admin-actions']}><Button type="submit" disabled={busy || !emailCurrentPassword}>{busy ? 'جارٍ التحقق...' : 'تأكيد وحفظ البريد'}</Button><Button type="button" kind="quiet" onClick={() => { setEmailPasswordModalOpen(false); setEmailCurrentPassword(''); }}>إلغاء</Button></div>
+              </form>
+            </section>
+          </div> : null}
         </div>
       </main>
     </div>
