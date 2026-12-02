@@ -694,7 +694,7 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     const submittedToken = textValue(body.botToken, 256);
     const botToken = submittedToken || current.botToken;
     if (!botToken) throw new Error('أدخل توكن البوت أولًا.');
-    if (submittedToken && !/^\\d{5,20}:[A-Za-z0-9_-]{20,}$/.test(submittedToken)) {
+    if (submittedToken && !/^\d{5,20}:[A-Za-z0-9_-]{20,}$/.test(submittedToken)) {
       throw new Error('صيغة توكن البوت غير صحيحة. انسخه كاملًا من BotFather.');
     }
 
