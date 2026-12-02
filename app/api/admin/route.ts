@@ -760,14 +760,22 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
       allowed_updates: ['message', 'callback_query'],
       drop_pending_updates: false
     });
+    const info = await telegramApi<{
+      url?: string;
+      pending_update_count?: number;
+      last_error_message?: string;
+    }>('getWebhookInfo', {});
+    const status = info.url === settings.webhookUrl
+      ? (info.last_error_message ? 'error' : 'active')
+      : info.url ? 'different-url' : 'not-set';
     await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
       { _id: 'telegram' },
       {
         $set: {
-          webhookStatus: 'active',
-          webhookRegisteredUrl: settings.webhookUrl,
-          pendingUpdateCount: 0,
-          lastWebhookError: '',
+          webhookStatus: status,
+          webhookRegisteredUrl: info.url || '',
+          pendingUpdateCount: Number(info.pending_update_count || 0),
+          lastWebhookError: info.last_error_message || '',
           lastWebhookCheck: now,
           updatedAt: now,
           updatedByAdminEmail: admin.email
@@ -775,7 +783,9 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
       },
       { upsert: true }
     );
-    return { message: 'تم تحديث Webhook وربطه بالعنوان المحدد بنجاح.' };
+    return { message: status === 'active'
+      ? 'تم تحديث Webhook وربطه بالعنوان المحدد بنجاح.'
+      : 'تم إرسال طلب تحديث Webhook، لكن حالة تيليجرام تحتاج مراجعة من زر تحديث الحالة.' };
   }
 
   if (action === 'refresh-telegram-status') {
