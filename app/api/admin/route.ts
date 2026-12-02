@@ -799,6 +799,36 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     return { message: body.active ? 'تم تفعيل الحساب.' : 'تم إيقاف الحساب.' };
   }
 
+  if (action === 'change-my-email') {
+    const newEmail = textValue(body.newEmail, 190).toLowerCase();
+    const currentPassword = textValue(body.currentPassword, 256);
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(newEmail)) {
+      throw new Error('أدخل بريدًا إلكترونيًا صحيحًا.');
+    }
+    if (!currentPassword) throw new Error('أدخل كلمة المرور الحالية لتأكيد تغيير البريد.');
+    const collection = db.collection('admin_users');
+    const account = await collection.findOne({ _id: new ObjectId(admin.id), active: true });
+    if (!account || hashAdminPassword(currentPassword, String(account.passwordSalt)) !== account.passwordHash) {
+      throw new Error('كلمة المرور الحالية غير صحيحة.');
+    }
+    if (newEmail === String(account.email || '').toLowerCase()) {
+      return { message: 'هذا هو البريد الإلكتروني الحالي بالفعل.' };
+    }
+    try {
+      const result = await collection.updateOne(
+        { _id: account._id, active: true },
+        { $set: { email: newEmail, updatedAt: now } }
+      );
+      if (result.matchedCount !== 1) throw new Error('تعذر تحديث حساب الإدارة. حدّث الصفحة وحاول مرة أخرى.');
+    } catch (error) {
+      if (error && typeof error === 'object' && 'code' in error && error.code === 11000) {
+        throw new Error('هذا البريد الإلكتروني مستخدم بالفعل في حساب إدارة آخر.');
+      }
+      throw error;
+    }
+    return { message: 'تم تغيير البريد الإلكتروني بنجاح. استخدم البريد الجديد في تسجيل الدخول القادم.' };
+  }
+
   if (action === 'change-my-password') {
     const currentPassword = textValue(body.currentPassword, 256);
     const newPassword = textValue(body.newPassword, 256);
