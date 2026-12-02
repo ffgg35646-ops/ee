@@ -804,7 +804,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         </div>
         <div>
           <div className={styles['admin-nav-label']}>إدارة المتجر</div>
-          <nav className={styles['admin-nav']}>
+          <nav className={cn(styles['admin-nav'], storeMenuOpen && styles['admin-nav-expanded'])}>
             {NAV.map((item) => <button key={item.id} type="button" onClick={() => changeView(item.id)} className={cn(styles['admin-nav-button'], view === item.id && styles['is-active'])}><span>{item.icon}</span><span>{item.label}</span></button>)}
             <button type="button" onClick={() => setStoreMenuOpen((open) => !open)} aria-expanded={storeMenuOpen} className={cn(styles['admin-nav-button'], (view === 'store' || view === 'reviews' || view === 'admins' || view === 'security') && styles['is-active'])}><span>⚙</span><span>إعدادات المتجر</span><span>{storeMenuOpen ? '⌃' : '⌄'}</span></button>
             {storeMenuOpen ? <div className={styles['admin-subnav']}>
