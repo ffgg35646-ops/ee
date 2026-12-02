@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from '@/app/admin/admin.module.css';
+import { DEFAULT_STORE_THEME, normalizeStoreTheme, STORE_THEME_FIELDS, type StoreThemeColors } from '@/lib/store-theme';
 
 type AdminUser = { id: string; email: string; name: string; role: 'super_admin' | 'admin'; active?: boolean };
 type AnyRow = Record<string, unknown>;
@@ -22,11 +23,6 @@ type OrderRow = AnyRow & {
   items?: Array<{ name?: string; quantity?: number; color?: string; storage?: string }>;
   customerNotificationKey?: string; cancellationReason?: string;
 };
-type ImportJob = {
-  status: string; urls: string[]; cursor: number; imported: number; skipped: number; failed: number;
-  errors?: string[]; scannedSitemaps?: number; scannedPages?: number; warnings?: string[];
-  startedBy?: string; lastBatch?: Array<{ state: string; name: string; error?: string }>;
-};
 type ReviewRow = AnyRow & { id: string; name?: string; comment?: string; rating?: number; visible?: boolean; createdAt?: string; orderNumber?: string };
 type BannerRow = { id: string; imageUrl: string; alt: string };
 type CategoryBannerRow = { id: string; categoryId: string; categoryName: string; imageUrl: string; alt: string; size: 'medium' | 'large' | 'largest' };
@@ -40,7 +36,9 @@ type StoreData = {
   categories: Array<{ id: string; name: string }>;
   categoryBanners: CategoryBannerRow[];
 };
-type ViewKey = 'dashboard' | 'products' | 'categories' | 'orders' | 'installments' | 'discounts' | 'import' | 'store' | 'reviews' | 'admins' | 'security';
+type ViewKey = 'dashboard' | 'products' | 'categories' | 'orders' | 'installments' | 'discounts'
+  | 'store-data' | 'store-colors' | 'store-pages' | 'store-page-editor' | 'store-banners' | 'store-category-banners'
+  | 'reviews' | 'admins' | 'security';
 
 const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'dashboard', label: 'الرئيسية', icon: '⌂' },
@@ -48,12 +46,18 @@ const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'categories', label: 'الأقسام', icon: '▤' },
   { id: 'orders', label: 'طلبات العملاء', icon: '▣' },
   { id: 'installments', label: 'إعدادات التقسيط', icon: '◷' },
-  { id: 'discounts', label: 'الخصومات', icon: '%' },
-  { id: 'import', label: 'استيراد المنتجات', icon: '⇩' },
-  { id: 'store', label: 'إعدادات المتجر', icon: '⚙' },
+  { id: 'discounts', label: 'الخصومات', icon: '%' }
+];
+
+const SETTINGS_NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
+  { id: 'store-data', label: 'بيانات المتجر والفوتر', icon: '▤' },
+  { id: 'store-colors', label: 'ألوان المتجر', icon: '◈' },
+  { id: 'store-pages', label: 'السياسات وخدمة العملاء', icon: '▧' },
+  { id: 'store-banners', label: 'السلايدر والعروض', icon: '▧' },
+  { id: 'store-category-banners', label: 'سلايدر الأقسام', icon: '▦' },
   { id: 'reviews', label: 'تقييمات العملاء', icon: '☆' },
   { id: 'admins', label: 'المديرون', icon: '♙' },
-  { id: 'security', label: 'الأمان وكلمة المرور', icon: '⌑' }
+  { id: 'security', label: 'كلمة المرور والأمان', icon: '⌑' }
 ];
 
 const PAGE_OPTIONS = [
@@ -187,32 +191,35 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [categoryPositionDrafts, setCategoryPositionDrafts] = useState<Record<string, string>>({});
   const [expandedProductCategories, setExpandedProductCategories] = useState<string[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
-  const [job, setJob] = useState<ImportJob | null>(null);
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
   const [discountScope, setDiscountScope] = useState<'all' | 'products'>('all');
   const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [], categories: [], categoryBanners: [] });
+  const [themeColors, setThemeColors] = useState<StoreThemeColors>(DEFAULT_STORE_THEME);
   const [installmentSettings, setInstallmentSettings] = useState<InstallmentSettingsRow>({ enabled: true, months: [3, 6, 10, 12, 24], downPayments: [500, 750, 1000, 1500, 2000] });
   const [newInstallmentMonths, setNewInstallmentMonths] = useState('');
   const [newInstallmentDownPayment, setNewInstallmentDownPayment] = useState('');
   const [query, setQuery] = useState('');
   const [productEditor, setProductEditor] = useState<ProductRow | null | false>(false);
   const [categoryEditor, setCategoryEditor] = useState<CategoryRow | null | false>(false);
-  const [singleUrl, setSingleUrl] = useState('');
-  const [categoryUrl, setCategoryUrl] = useState('https://www.al-brag-ksa.store/catalog?category=Apple-iPhone-18-Pro-Max');
-  const [categorySampleUrl, setCategorySampleUrl] = useState('https://www.al-brag-ksa.store/product2/1902');
-  const [singlePreview, setSinglePreview] = useState<Record<string, unknown> | null>(null);
   const [caseMaskLinks, setCaseMaskLinks] = useState<Record<string, string>>({});
-  const [singleBusy, setSingleBusy] = useState(false);
   const [selectedPage, setSelectedPage] = useState<string>('privacy');
   const [pageContent, setPageContent] = useState('');
   const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '' });
   const [securityForm, setSecurityForm] = useState({ currentPassword: '', newPassword: '' });
+  const [adminEmail, setAdminEmail] = useState(initialAdmin.email);
+  const [emailDraft, setEmailDraft] = useState(initialAdmin.email);
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [emailCurrentPassword, setEmailCurrentPassword] = useState('');
+  const [emailConfirmError, setEmailConfirmError] = useState('');
+  const [emailConfirmOpen, setEmailConfirmOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [adminLogoText, setAdminLogoText] = useState('أرض الجوال');
 
   const isSuperAdmin = initialAdmin.role === 'super_admin';
-  const activeNav = NAV.find((item) => item.id === view);
+  const activeNav = NAV.find((item) => item.id === view) || SETTINGS_NAV.find((item) => item.id === view);
+  const selectedPageTitle = PAGE_OPTIONS.find(([key]) => key === selectedPage)?.[1] || 'صفحة المتجر';
   const currentPage = useMemo(
     () => store.pages.find((page) => page.key === selectedPage),
     [store.pages, selectedPage]
@@ -251,12 +258,10 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         ]);
         setDiscounts(discountData.discounts || []);
         setProducts(productData.products || []);
-      } else if (target === 'import') {
-        const data = await apiGet<{ job: ImportJob | null }>('import');
-        setJob(data.job || null);
-      } else if (target === 'store') {
+      } else if (target === 'store-data' || target === 'store-pages' || target === 'store-page-editor' || target === 'store-banners' || target === 'store-category-banners' || target === 'store-colors') {
         const data = await apiGet<StoreData>('store');
         setStore({ settings: data.settings || {}, pages: data.pages || [], banners: data.banners || [], categories: data.categories || [], categoryBanners: data.categoryBanners || [] });
+        setThemeColors(normalizeStoreTheme(data.settings?.theme?.colors));
       } else if (target === 'reviews') {
         const data = await apiGet<{ reviews: ReviewRow[] }>('reviews');
         setReviews(data.reviews || []);
@@ -367,6 +372,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     setError('');
     setNotice('');
     if (target === 'admins' && !isSuperAdmin) return;
+    if (SETTINGS_NAV.some((item) => item.id === target)) setSettingsOpen(true);
     setView(target);
     setQuery('');
     if (typeof window !== 'undefined' && window.innerWidth < 760) {
@@ -449,85 +455,6 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     }
   }
 
-  async function discoverCatalog() {
-    setBusy(true); setError(''); setNotice('');
-    try {
-      const result = await apiPost<{ message: string; discovery: { urls: string[]; scannedSitemaps: number; scannedPages: number; warnings: string[] }; job: ImportJob }>({ action: 'discover-catalog' });
-      setJob(result.job);
-      setNotice('اكتمل الفحص: تم العثور على ' + result.discovery.urls.length + ' رابط منتج.');
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'تعذر فحص الموقع.');
-    } finally { setBusy(false); }
-  }
-
-  async function discoverCategoryCatalog() {
-    setBusy(true); setError(''); setNotice('');
-    try {
-      const result = await apiPost<{
-        message: string;
-        job?: ImportJob;
-        discovery?: { urls?: string[]; scannedPages?: number; warnings?: string[] };
-      }>({
-        action: 'discover-category-catalog',
-        categoryUrl,
-        sampleProductUrl: categorySampleUrl
-      });
-      setJob(result.job || null);
-      const count = result.discovery?.urls?.length || 0;
-      setNotice(count
-        ? `تم اكتشاف ${count} رابط منتج في القسم. ابدأ استيراد الدفعات من نفس الصفحة.`
-        : result.message || 'لم يتم العثور على منتجات في القسم.');
-      if (!count && result.discovery?.warnings?.length) setError(result.discovery.warnings.join(' · '));
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'تعذر اكتشاف منتجات القسم.');
-    } finally { setBusy(false); }
-  }
-
-  async function processBatch() {
-    setBusy(true); setError(''); setNotice('');
-    try {
-      const result = await apiPost<{ message: string; job?: ImportJob }>({ action: 'process-catalog-batch' });
-      if (result.job) setJob(result.job);
-      setNotice(result.message || 'تمت معالجة الدفعة.');
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'تعذر استيراد الدفعة.');
-    } finally { setBusy(false); }
-  }
-
-  async function stopImport() {
-    if (!window.confirm('هل تريد إيقاف الاستيراد؟ المنتجات التي تم حفظها بالفعل ستبقى في المتجر.')) return;
-    setBusy(true); setError('');
-    try {
-      const result = await apiPost<{ message: string; job?: ImportJob }>({ action: 'stop-catalog-import' });
-      setJob(result.job || null); setNotice(result.message || 'تم إيقاف الاستيراد.');
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'تعذر إيقاف الاستيراد.');
-    } finally { setBusy(false); }
-  }
-
-  async function previewProduct() {
-    setSingleBusy(true); setSinglePreview(null); setError(''); setNotice('');
-    try {
-      const result = await apiPost<{ preview: Record<string, unknown> }>({ action: 'preview-single-product', url: singleUrl });
-      setSinglePreview(result.preview);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'تعذر قراءة صفحة المنتج.');
-    } finally { setSingleBusy(false); }
-  }
-
-  async function confirmSingleProduct() {
-    setSingleBusy(true); setError('');
-    try {
-      const result = await apiPost<{ message: string }>({ action: 'confirm-single-product', url: singleUrl });
-      setNotice(result.message || 'تم استيراد المنتج.');
-      setSinglePreview(null); setSingleUrl('');
-      await loadView('products');
-      setView('products');
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'تعذر حفظ المنتج.');
-    } finally { setSingleBusy(false); }
-  }
-
   async function saveStoreSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -563,10 +490,17 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       setNotice(result.message || 'تم حفظ الإعدادات.');
       const savedLogoText = String(form.get('logoText') || '').trim();
       if (savedLogoText) setAdminLogoText(savedLogoText);
-      await loadView('store');
+      await loadView('store-data');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذر حفظ إعدادات المتجر.');
     } finally { setBusy(false); }
+  }
+
+  async function saveStoreTheme() {
+    const saved = await runAction({ action: 'save-store-theme', theme: themeColors }, 'store-colors');
+    if (saved && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('store-theme:updated'));
+    }
   }
 
   function normalizeAdminNumber(value: string) {
@@ -655,7 +589,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
 
   async function savePage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await runAction({ action: 'save-store-page', key: selectedPage, content: pageContent }, 'store');
+    await runAction({ action: 'save-store-page', key: selectedPage, content: pageContent }, 'store-page-editor');
   }
 
   async function addBanner(event: FormEvent<HTMLFormElement>) {
@@ -676,7 +610,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         setNotice(result.message || 'تمت إضافة صورة السلايدر.');
       }
       formElement.reset();
-      await loadView('store');
+      await loadView('store-banners');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذرت إضافة صورة السلايدر.');
     } finally { setBusy(false); }
@@ -714,7 +648,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         setNotice(result.message || 'تمت إضافة صورة القسم.');
       }
       formElement.reset();
-      await loadView('store');
+      await loadView('store-category-banners');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذرت إضافة صورة القسم.');
     } finally { setBusy(false); }
@@ -730,6 +664,53 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     event.preventDefault();
     const okay = await runAction({ action: 'change-my-password', ...securityForm }, 'security');
     if (okay) setSecurityForm({ currentPassword: '', newPassword: '' });
+  }
+
+  function requestEmailChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nextEmail = emailDraft.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail) || nextEmail.length > 190) {
+      setError('أدخل بريدًا إلكترونيًا صحيحًا.');
+      return;
+    }
+    if (nextEmail === adminEmail.trim().toLowerCase()) {
+      setNotice('هذا هو البريد الإلكتروني الحالي بالفعل.');
+      setError('');
+      return;
+    }
+    setError('');
+    setNotice('');
+    setPendingEmail(nextEmail);
+    setEmailCurrentPassword('');
+    setEmailConfirmError('');
+    setEmailConfirmOpen(true);
+  }
+
+  async function confirmEmailChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    setNotice('');
+    setEmailConfirmError('');
+    try {
+      const result = await apiPost<{ message?: string }>({
+        action: 'change-my-email',
+        newEmail: pendingEmail,
+        currentPassword: emailCurrentPassword
+      });
+      setAdminEmail(pendingEmail);
+      setEmailDraft(pendingEmail);
+      setEmailConfirmOpen(false);
+      setPendingEmail('');
+      setEmailCurrentPassword('');
+      setEmailConfirmError('');
+      setNotice(result.message || 'تم تغيير البريد الإلكتروني بنجاح.');
+    } catch (reason) {
+      setEmailConfirmError(reason instanceof Error ? reason.message : 'تعذر تغيير البريد الإلكتروني.');
+      setEmailCurrentPassword('');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function createCaseMaskLink(product: ProductRow) {
@@ -773,9 +754,6 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     }
     return groups;
   }, [categories, filteredProducts, query]);
-  const activeJob = Boolean(job && ['ready', 'running'].includes(job.status));
-  const importProgress = job?.urls?.length ? Math.min(100, Math.round((job.cursor / job.urls.length) * 100)) : 0;
-
   return (
     <div className={styles['admin-layout']}>
       <aside className={styles['admin-sidebar']}>
@@ -786,14 +764,32 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         <div>
           <div className={styles['admin-nav-label']}>إدارة المتجر</div>
           <nav className={styles['admin-nav']}>
-            {NAV.map((item) => {
-              if (item.id === 'admins' && !isSuperAdmin) return null;
-              return <button key={item.id} type="button" onClick={() => changeView(item.id)}
+            {NAV.map((item) => (
+              <button key={item.id} type="button" onClick={() => changeView(item.id)}
                 className={cn(styles['admin-nav-button'], view === item.id && styles['is-active'])}>
                 <span>{item.icon}</span><span>{item.label}</span>
-              </button>;
-            })}
+              </button>
+            ))}
           </nav>
+          <div className={styles['admin-nav-settings']}>
+            <button type="button"
+              className={cn(styles['admin-nav-settings-toggle'], SETTINGS_NAV.some((item) => item.id === view) && styles['is-active'])}
+              aria-expanded={settingsOpen}
+              onClick={() => setSettingsOpen((open) => !open)}>
+              <span>⚙</span><span>إعدادات المتجر</span><span className={styles['admin-nav-settings-chevron']}>{settingsOpen ? '−' : '+'}</span>
+            </button>
+            {settingsOpen ? (
+              <nav className={styles['admin-subnav']}>
+                {SETTINGS_NAV.map((item) => {
+                  if (item.id === 'admins' && !isSuperAdmin) return null;
+                  return <button key={item.id} type="button" onClick={() => changeView(item.id)}
+                    className={cn(styles['admin-nav-sub-button'], view === item.id && styles['is-active'])}>
+                    <span>{item.icon}</span><span>{item.label}</span>
+                  </button>;
+                })}
+              </nav>
+            ) : null}
+          </div>
         </div>
         <div className={styles['admin-sidebar-bottom']}>
           <a href="/" target="_blank" rel="noreferrer">↗ فتح المتجر</a>
@@ -809,7 +805,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           </div>
           <div className={styles['admin-user-chip']}>
             <span className={styles['admin-user-avatar']}>{initialAdmin.name.slice(0, 1) || 'م'}</span>
-            <span><strong>{initialAdmin.name}</strong><small>{initialAdmin.email}</small></span>
+            <span><strong>{initialAdmin.name}</strong><small>{adminEmail}</small></span>
           </div>
         </header>
 
@@ -842,7 +838,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   <Button onClick={() => { setProductEditor(null); changeView('products'); }}>＋ إضافة منتج</Button>
                   <Button kind="secondary" onClick={() => { setCategoryEditor(null); changeView('categories'); }}>＋ إضافة قسم</Button>
                   <Button kind="secondary" onClick={() => changeView('orders')}>متابعة الطلبات</Button>
-                  <Button kind="secondary" onClick={() => changeView('import')}>استيراد كتالوج البرق</Button>
+                  <Button kind="secondary" onClick={() => changeView('store-data')}>إعدادات المتجر</Button>
                 </div>
               </Panel>
               <Panel title="حالة الإدارة" subtitle="البيانات تُقرأ من MongoDB مباشرة دون قائمة منتجات محلية بديلة.">
@@ -1059,70 +1055,6 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
             </Panel>
           ) : null}
 
-          {!loading && view === 'import' ? (
-            <>
-              <Panel title="استيراد منتجات قسم محدد" subtitle="انسخ رابط القسم من موقع البرق المضيء. يمكن إضافة رابط منتج كمثال لضمان إدخاله ضمن نفس العملية.">
-                <div className={styles['admin-editor-grid']}>
-                  <Field label="رابط القسم من الموقع" wide>
-                    <Input value={categoryUrl} onChange={(event) => setCategoryUrl(event.target.value)} placeholder="https://www.al-brag-ksa.store/catalog?category=..." />
-                  </Field>
-                  <Field label="رابط منتج من القسم (اختياري)" wide>
-                    <Input value={categorySampleUrl} onChange={(event) => setCategorySampleUrl(event.target.value)} placeholder="https://www.al-brag-ksa.store/product2/1902" />
-                  </Field>
-                </div>
-                <div className={styles['admin-actions']}>
-                  <Button onClick={() => void discoverCategoryCatalog()} disabled={busy || activeJob || !categoryUrl.trim()}>
-                    {busy ? 'جارٍ فحص القسم...' : 'اكتشاف منتجات هذا القسم'}
-                  </Button>
-                </div>
-              </Panel>
-
-              <Panel title="استيراد كتالوج البرق المضيء" subtitle="الاستيراد هنا والبوت يشتركان في سجل عملية واحد داخل MongoDB.">
-                <div className={styles['admin-actions']}>
-                  <Button onClick={() => void discoverCatalog()} disabled={busy || activeJob}>⌕ اكتشاف المنتجات من الموقع</Button>
-                  <Button kind="secondary" onClick={() => void loadView('import')} disabled={busy}>تحديث حالة الاستيراد</Button>
-                </div>
-                {job ? (
-                  <div style={{ marginTop: 20, display: 'grid', gap: 16 }}>
-                    <div className={styles['admin-order-top']}>
-                      <strong>حالة العملية: {job.status === 'completed' ? 'مكتملة' : job.status === 'stopped' ? 'متوقفة' : job.status === 'failed' ? 'فشلت' : job.status === 'running' ? 'قيد التنفيذ' : 'جاهزة'}</strong>
-                      <span className={styles['admin-pill']}>{job.cursor} / {job.urls?.length || 0}</span>
-                    </div>
-                    <div className={styles['admin-progress']}><span style={{ width: importProgress + '%' }}/></div>
-                    <div className={styles['admin-import-stats']}>
-                      <div><small>تم استيراده</small><strong>{job.imported}</strong></div>
-                      <div><small>مكرر / متخطى</small><strong>{job.skipped}</strong></div>
-                      <div><small>فشل</small><strong>{job.failed}</strong></div>
-                      <div><small>نسبة الإنجاز</small><strong>{importProgress}%</strong></div>
-                    </div>
-                    <small className={styles['admin-muted']}>خرائط الموقع: {job.scannedSitemaps || 0} · الصفحات العامة: {job.scannedPages || 0} · بدأها: {String(job.startedBy || '—')}</small>
-                    {job.lastBatch?.length ? <div className={styles['admin-section-list']}>{job.lastBatch.map((item, index) => <div key={index} className={styles['admin-section-row']}><span>{item.name}</span><span className={cn(styles['admin-pill'], item.state === 'imported' ? styles.success : item.state === 'failed' ? styles.danger : '')}>{item.state === 'imported' ? 'تم الاستيراد' : item.state === 'failed' ? 'فشل' : 'مكرر'}</span></div>)}</div> : null}
-                    {job.warnings?.length ? <div className={styles['admin-error']}>{job.warnings.slice(0, 5).join(' · ')}</div> : null}
-                    {job.errors?.length ? <details><summary>تفاصيل الأخطاء ({job.errors.length})</summary><ul>{job.errors.slice(-10).map((item, index) => <li key={index}>{item}</li>)}</ul></details> : null}
-                    <div className={styles['admin-actions']}>
-                      {activeJob ? <Button onClick={() => void processBatch()} disabled={busy}>{busy ? 'جارٍ تنفيذ الدفعة...' : 'استيراد الدفعة التالية (3 منتجات)'}</Button> : null}
-                      {activeJob ? <Button kind="danger" onClick={() => void stopImport()} disabled={busy}>إيقاف الاستيراد</Button> : null}
-                    </div>
-                  </div>
-                ) : <div className={styles['admin-empty']}>لا توجد عملية استيراد محفوظة. ابدأ باكتشاف المنتجات.</div>}
-              </Panel>
-
-              <Panel title="استيراد منتج واحد" subtitle="أدخل رابط صفحة منتج لعرض معاينته ثم أضفه إلى الكتالوج.">
-                <div className={styles['admin-toolbar']}>
-                  <Input value={singleUrl} onChange={(event) => setSingleUrl(event.target.value)} placeholder="https://www.al-brag-ksa.store/product2/1901"/>
-                  <Button onClick={() => void previewProduct()} disabled={singleBusy || !singleUrl.trim()}>{singleBusy ? 'جارٍ الفحص...' : 'معاينة الرابط'}</Button>
-                </div>
-                {singlePreview ? <div className={styles['admin-preview-card']}>
-                  <strong>{String(singlePreview.name || 'منتج بدون اسم')}</strong>
-                  <span>{money(singlePreview.price)}</span>
-                  <span className={styles['admin-muted']}>القسم: {String(singlePreview.sourceCategory || '—')} · الصور: {Array.isArray(singlePreview.images) ? singlePreview.images.length : 0}</span>
-                  <p>{String(singlePreview.shortDescription || '')}</p>
-                  <div className={styles['admin-actions']}><Button onClick={() => void confirmSingleProduct()} disabled={singleBusy}>تأكيد الاستيراد</Button><Button kind="quiet" onClick={() => setSinglePreview(null)}>إلغاء المعاينة</Button></div>
-                </div> : null}
-              </Panel>
-            </>
-          ) : null}
-
           {!loading && view === 'discounts' ? (
             <>
               <Panel title="إنشاء كود خصم" subtitle="حدد النسبة ونطاق التطبيق. ينشئ النظام الكود تلقائيًا ويكون مفعّلًا فور الحفظ.">
@@ -1176,81 +1108,150 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
             </>
           ) : null}
 
-          {!loading && view === 'store' ? (
-            <>
-              <Panel title="بيانات المتجر والفوتر" subtitle="يتم حفظ الإعدادات في السجلات نفسها التي يستخدمها البوت.">
-                <form onSubmit={saveStoreSettings} className={styles['admin-editor-grid']}>
-                  <Field label="تغيير نص أرض الجوال"><Input name="projectName" required maxLength={80} defaultValue={String(store.settings.brand?.projectName || 'أرض الجوال')}/></Field>
-                  <Field label="نص الشعار"><Input name="logoText" required maxLength={80} defaultValue={String(store.settings.brand?.logoText || 'أرض الجوال')}/></Field>
-                  <Field label="رقم واتساب الدعم"><Input name="whatsappNumber" inputMode="tel" defaultValue={String(store.settings.contact?.whatsappNumber || '')}/></Field>
-                  <Field label="الرقم الضريبي"><Input name="vatNumber" defaultValue={String(store.settings.footer?.vatNumber || '')}/></Field>
-                  <Field label="رابط صورة الشعار HTTPS"><Input name="logoImageUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.branding?.logoImageUrl || '')}/></Field>
-                  <Field label="أو ارفع صورة الشعار من جهازك"><Input name="logoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
-                  <Field label="خلفية الشعار"><select name="logoBackgroundMode" className={styles['admin-select']} defaultValue={String(store.settings.branding?.logoBackgroundMode || 'with')}><option value="with">مع الخلفية</option><option value="without">بدون خلفية</option></select></Field>
-                  <Field label="حذف الشعار الحالي"><span><input name="removeLogo" type="checkbox"/> حذف الشعار (عند عدم رفع شعار جديد)</span></Field>
-                  <Field label="صورة الأيقونة الأولى HTTPS"><Input name="iconOneImageUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconOneImageUrl || '')}/></Field>
-                  <Field label="أو ارفع صورة الأيقونة الأولى"><Input name="iconOneFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
-                  <Field label="رابط الأيقونة الأولى"><Input name="iconOneLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconOneLinkUrl || '')}/></Field>
-                  <Field label="صورة الأيقونة الثانية HTTPS"><Input name="iconTwoImageUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconTwoImageUrl || '')}/></Field>
-                  <Field label="أو ارفع صورة الأيقونة الثانية"><Input name="iconTwoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
-                  <Field label="رابط الأيقونة الثانية"><Input name="iconTwoLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconTwoLinkUrl || '')}/></Field>
-                  <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>حفظ الإعدادات</Button></div>
-                </form>
-              </Panel>
-              <Panel title="محتوى صفحات السياسات وخدمة العملاء" subtitle="اختَر الصفحة وعدّل نصها الذي يظهر في واجهة المتجر.">
-                <form onSubmit={savePage}>
-                  <Field label="الصفحة"><select className={styles['admin-select']} value={selectedPage} onChange={(event) => setSelectedPage(event.target.value)}>{PAGE_OPTIONS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Field>
-                  <Field label="محتوى الصفحة"><Textarea rows={9} maxLength={3500} value={pageContent} onChange={(event) => setPageContent(event.target.value)}/></Field>
+          {!loading && view === 'store-data' ? (
+            <Panel title="بيانات المتجر والفوتر" subtitle="إعدادات الهوية وبيانات التواصل والفوتر في صفحة واحدة.">
+              <form onSubmit={saveStoreSettings} className={styles['admin-editor-grid']}>
+                <Field label="اسم المتجر"><Input name="projectName" required maxLength={80} defaultValue={String(store.settings.brand?.projectName || 'أرض الجوال')}/></Field>
+                <Field label="نص الشعار"><Input name="logoText" required maxLength={80} defaultValue={String(store.settings.brand?.logoText || 'أرض الجوال')}/></Field>
+                <Field label="رقم واتساب الدعم"><Input name="whatsappNumber" inputMode="tel" defaultValue={String(store.settings.contact?.whatsappNumber || '')}/></Field>
+                <Field label="الرقم الضريبي"><Input name="vatNumber" defaultValue={String(store.settings.footer?.vatNumber || '')}/></Field>
+                <Field label="رابط صورة الشعار HTTPS"><Input name="logoImageUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.branding?.logoImageUrl || '')}/></Field>
+                <Field label="أو ارفع صورة الشعار من جهازك"><Input name="logoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
+                <Field label="خلفية الشعار"><select name="logoBackgroundMode" className={styles['admin-select']} defaultValue={String(store.settings.branding?.logoBackgroundMode || 'with')}><option value="with">مع الخلفية</option><option value="without">بدون خلفية</option></select></Field>
+                <Field label="حذف الشعار الحالي"><span><input name="removeLogo" type="checkbox"/> حذف الشعار (عند عدم رفع شعار جديد)</span></Field>
+                <Field label="صورة الأيقونة الأولى HTTPS"><Input name="iconOneImageUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconOneImageUrl || '')}/></Field>
+                <Field label="أو ارفع صورة الأيقونة الأولى"><Input name="iconOneFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
+                <Field label="رابط الأيقونة الأولى"><Input name="iconOneLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconOneLinkUrl || '')}/></Field>
+                <Field label="صورة الأيقونة الثانية HTTPS"><Input name="iconTwoImageUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconTwoImageUrl || '')}/></Field>
+                <Field label="أو ارفع صورة الأيقونة الثانية"><Input name="iconTwoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
+                <Field label="رابط الأيقونة الثانية"><Input name="iconTwoLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconTwoLinkUrl || '')}/></Field>
+                <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>حفظ الإعدادات</Button></div>
+              </form>
+            </Panel>
+          ) : null}
+
+          {!loading && view === 'store-colors' ? (
+            <Panel title="ألوان المتجر" subtitle="اختر الألوان الأساسية لواجهة العميل من أدوات اختيار الألوان، ثم احفظ لتطبيقها على صفحات المتجر.">
+              <div className={styles['admin-editor-grid']}>
+                {STORE_THEME_FIELDS.map((field) => (
+                  <Field label={field.label} key={field.key}>
+                    <Input
+                      type="color"
+                      className={styles['admin-color-picker']}
+                      aria-label={field.label}
+                      value={themeColors[field.key]}
+                      onChange={(event) => setThemeColors((current) => ({
+                        ...current,
+                        [field.key]: event.target.value.toUpperCase()
+                      }))}
+                    />
+                    <small className={styles['admin-muted']}>{field.description}</small>
+                  </Field>
+                ))}
+                <div className={cn(styles['admin-actions'], styles.wide)}>
+                  <Button type="button" onClick={() => void saveStoreTheme()} disabled={busy}>
+                    {busy ? 'جارٍ حفظ الألوان...' : 'حفظ ألوان المتجر'}
+                  </Button>
+                  <Button type="button" kind="secondary" onClick={() => void loadView('store-colors')} disabled={busy}>
+                    إلغاء التعديلات
+                  </Button>
+                </div>
+              </div>
+            </Panel>
+          ) : null}
+
+          {!loading && view === 'store-pages' ? (
+            <Panel title="السياسات وخدمة العملاء" subtitle="اختر بطاقة الصفحة التي تريد تعديل محتواها. كل بطاقة تفتح محررًا مستقلًا لهذه الصفحة.">
+              <div className={styles['admin-settings-card-grid']}>
+                <section className={styles['admin-settings-card-group']}>
+                  <h3>صفحات السياسات</h3>
+                  <div className={styles['admin-settings-card-list']}>
+                    {PAGE_OPTIONS.slice(0, 4).map(([key, label]) => (
+                      <button key={key} type="button" className={styles['admin-settings-card']}
+                        onClick={() => { setSelectedPage(key); changeView('store-page-editor'); }}>
+                        <strong>{label}</strong><small>فتح صفحة المحتوى والتعديل</small><span>←</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+                <section className={styles['admin-settings-card-group']}>
+                  <h3>صفحات خدمة العملاء</h3>
+                  <div className={styles['admin-settings-card-list']}>
+                    {PAGE_OPTIONS.slice(4).map(([key, label]) => (
+                      <button key={key} type="button" className={styles['admin-settings-card']}
+                        onClick={() => { setSelectedPage(key); changeView('store-page-editor'); }}>
+                        <strong>{label}</strong><small>فتح صفحة المحتوى والتعديل</small><span>←</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            </Panel>
+          ) : null}
+
+          {!loading && view === 'store-page-editor' ? (
+            <Panel title={selectedPageTitle} subtitle="عدّل محتوى هذه الصفحة فقط، ثم احفظ التغييرات."
+              action={<Button type="button" kind="secondary" onClick={() => changeView('store-pages')}>العودة إلى الصفحات</Button>}>
+              <form onSubmit={savePage}>
+                <Field label="محتوى الصفحة"><Textarea rows={12} maxLength={3500} value={pageContent} onChange={(event) => setPageContent(event.target.value)}/></Field>
+                <div className={styles['admin-actions']}>
                   <Button type="submit" disabled={busy || !pageContent.trim()}>حفظ محتوى الصفحة</Button>
-                </form>
-              </Panel>
-              <Panel title="السلايدر والعروض" subtitle="أضف رابط صورة أو احذف صورة موجودة. الحد الأقصى 12 صورة.">
-                <form onSubmit={addBanner} className={styles['admin-editor-grid']}>
-                  <Field label="رابط الصورة HTTPS (اختياري عند رفع ملف)"><Input name="imageUrl" type="url" placeholder="https://..."/></Field>
-                  <Field label="أو ارفع صورة من جهازك"><Input name="bannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
-                  <Field label="وصف الصورة"><Input name="alt" maxLength={160} placeholder="وصف العرض"/></Field>
-                  <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>إضافة صورة</Button></div>
-                </form>
-                <div className={styles['admin-banner-grid']} style={{ marginTop: 18 }}>
-                  {store.banners.map((banner) => <div className={styles['admin-banner-card']} key={banner.id}>
-                    <img src={banner.imageUrl} alt={banner.alt} onError={(event) => { event.currentTarget.style.opacity = '0.25'; }}/>
-                    <div><span>{banner.alt}</span><Button kind="danger" onClick={() => { if (window.confirm('حذف صورة السلايدر؟')) void runAction({ action: 'delete-banner', id: banner.id }, 'store'); }}>حذف</Button></div>
-                  </div>)}
+                  <Button type="button" kind="quiet" onClick={() => changeView('store-pages')}>إلغاء والعودة</Button>
                 </div>
-                {!store.banners.length ? <div className={styles['admin-empty']}>لا توجد صور سلايدر مسجلة بعد.</div> : null}
-              </Panel>
-              <Panel title="سلايدر بين أقسام المنتجات" subtitle="اختر القسم الذي تظهر الصورة بعده. إذا لم تضف صورة لقسم، لن يظهر أي سلايدر أو مساحة إضافية تحته. يمكنك إضافة حتى 12 صورة لكل قسم.">
-                <form onSubmit={addCategoryBanner} className={styles['admin-editor-grid']}>
-                  <Field label="إظهار السلايدر بعد قسم">
-                    <select className={styles['admin-select']} name="categoryId" required defaultValue="">
-                      <option value="" disabled>اختر القسم</option>
-                      {store.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-                    </select>
-                  </Field>
-                  <Field label="حجم السلايدر">
-                    <select className={styles['admin-select']} name="size" defaultValue="medium">
-                      <option value="medium">متوسط — الحجم الحالي</option>
-                      <option value="large">كبير — أكبر بنسبة 30%</option>
-                      <option value="largest">الأكبر — أكبر بنسبة 70%</option>
-                    </select>
-                  </Field>
-                  <Field label="رابط الصورة HTTPS (اختياري عند رفع ملف)"><Input name="imageUrl" type="url" placeholder="https://..."/></Field>
-                  <Field label="أو ارفع صورة من جهازك"><Input name="categoryBannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
-                  <Field label="وصف الصورة"><Input name="alt" maxLength={160} placeholder="وصف الصورة"/></Field>
-                  <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>إضافة للسلايدر</Button></div>
-                </form>
-                <div className={styles['admin-banner-grid']} style={{ marginTop: 18 }}>
-                  {store.categoryBanners.map((banner) => <div className={styles['admin-banner-card']} key={banner.id}>
-                    <img src={banner.imageUrl} alt={banner.alt} onError={(event) => { event.currentTarget.style.opacity = '0.25'; }}/>
-                    <div>
-                      <span>{banner.categoryName || store.categories.find((category) => category.id === banner.categoryId)?.name || 'قسم'} · {banner.size === 'largest' ? 'الأكبر +70%' : banner.size === 'large' ? 'كبير +30%' : 'متوسط'}</span>
-                      <Button kind="danger" onClick={() => { if (window.confirm('حذف صورة السلايدر من هذا القسم؟')) void runAction({ action: 'delete-category-banner', id: banner.id }, 'store'); }}>حذف</Button>
-                    </div>
-                  </div>)}
-                </div>
-                {!store.categoryBanners.length ? <div className={styles['admin-empty']}>لم تتم إضافة صور بين الأقسام بعد.</div> : null}
-              </Panel>
-            </>
+              </form>
+            </Panel>
+          ) : null}
+
+          {!loading && view === 'store-banners' ? (
+            <Panel title="السلايدر والعروض" subtitle="أضف رابط صورة أو ارفع صورة من جهازك، ويمكنك حذف الصور الحالية. الحد الأقصى 12 صورة.">
+              <form onSubmit={addBanner} className={styles['admin-editor-grid']}>
+                <Field label="رابط الصورة HTTPS (اختياري عند رفع ملف)"><Input name="imageUrl" type="url" placeholder="https://..."/></Field>
+                <Field label="أو ارفع صورة من جهازك"><Input name="bannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
+                <Field label="وصف الصورة"><Input name="alt" maxLength={160} placeholder="وصف العرض"/></Field>
+                <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>إضافة صورة</Button></div>
+              </form>
+              <div className={styles['admin-banner-grid']} style={{ marginTop: 18 }}>
+                {store.banners.map((banner) => <div className={styles['admin-banner-card']} key={banner.id}>
+                  <img src={banner.imageUrl} alt={banner.alt} onError={(event) => { event.currentTarget.style.opacity = '0.25'; }}/>
+                  <div><span>{banner.alt}</span><Button kind="danger" onClick={() => { if (window.confirm('حذف صورة السلايدر؟')) void runAction({ action: 'delete-banner', id: banner.id }, 'store-banners'); }}>حذف</Button></div>
+                </div>)}
+              </div>
+              {!store.banners.length ? <div className={styles['admin-empty']}>لا توجد صور سلايدر مسجلة بعد.</div> : null}
+            </Panel>
+          ) : null}
+
+          {!loading && view === 'store-category-banners' ? (
+            <Panel title="سلايدر الأقسام" subtitle="اختر القسم الذي تظهر الصورة بعده. إذا لم تضف صورة لقسم، لن يظهر أي سلايدر أو مساحة إضافية تحته. يمكنك إضافة حتى 12 صورة لكل قسم.">
+              <form onSubmit={addCategoryBanner} className={styles['admin-editor-grid']}>
+                <Field label="إظهار السلايدر بعد قسم">
+                  <select className={styles['admin-select']} name="categoryId" required defaultValue="">
+                    <option value="" disabled>اختر القسم</option>
+                    {store.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                  </select>
+                </Field>
+                <Field label="حجم السلايدر">
+                  <select className={styles['admin-select']} name="size" defaultValue="medium">
+                    <option value="medium">متوسط — الحجم الحالي</option>
+                    <option value="large">كبير — أكبر بنسبة 30%</option>
+                    <option value="largest">الأكبر — أكبر بنسبة 70%</option>
+                  </select>
+                </Field>
+                <Field label="رابط الصورة HTTPS (اختياري عند رفع ملف)"><Input name="imageUrl" type="url" placeholder="https://..."/></Field>
+                <Field label="أو ارفع صورة من جهازك"><Input name="categoryBannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
+                <Field label="وصف الصورة"><Input name="alt" maxLength={160} placeholder="وصف الصورة"/></Field>
+                <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>إضافة للسلايدر</Button></div>
+              </form>
+              <div className={styles['admin-banner-grid']} style={{ marginTop: 18 }}>
+                {store.categoryBanners.map((banner) => <div className={styles['admin-banner-card']} key={banner.id}>
+                  <img src={banner.imageUrl} alt={banner.alt} onError={(event) => { event.currentTarget.style.opacity = '0.25'; }}/>
+                  <div>
+                    <span>{banner.categoryName || store.categories.find((category) => category.id === banner.categoryId)?.name || 'قسم'} · {banner.size === 'largest' ? 'الأكبر +70%' : banner.size === 'large' ? 'كبير +30%' : 'متوسط'}</span>
+                    <Button kind="danger" onClick={() => { if (window.confirm('حذف صورة السلايدر من هذا القسم؟')) void runAction({ action: 'delete-category-banner', id: banner.id }, 'store-category-banners'); }}>حذف</Button>
+                  </div>
+                </div>)}
+              </div>
+              {!store.categoryBanners.length ? <div className={styles['admin-empty']}>لم تتم إضافة صور بين الأقسام بعد.</div> : null}
+            </Panel>
           ) : null}
 
           {!loading && view === 'installments' ? (
@@ -1371,13 +1372,39 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           ) : null}
 
           {!loading && view === 'security' ? (
-            <Panel title="تغيير كلمة المرور" subtitle="يتم تخزين كلمة المرور كقيمة مشتقة ومملحة، وليس كنص صريح.">
-              <form onSubmit={submitPassword} style={{ maxWidth: 520 }}>
-                <Field label="كلمة المرور الحالية"><Input type="password" required autoComplete="current-password" value={securityForm.currentPassword} onChange={(event) => setSecurityForm({ ...securityForm, currentPassword: event.target.value })}/></Field>
-                <Field label="كلمة المرور الجديدة (10 أحرف على الأقل)"><Input type="password" required minLength={10} autoComplete="new-password" value={securityForm.newPassword} onChange={(event) => setSecurityForm({ ...securityForm, newPassword: event.target.value })}/></Field>
-                <Button type="submit" disabled={busy}>تغيير كلمة المرور</Button>
-              </form>
-            </Panel>
+            <>
+              <Panel title="البريد الإلكتروني للحساب" subtitle="لتغيير البريد الإلكتروني، أدخل البريد الجديد ثم أكّد العملية بكلمة المرور الحالية.">
+                <form onSubmit={requestEmailChange} className={styles['admin-editor-grid']}>
+                  <Field label="البريد الإلكتروني"><Input type="email" value={emailDraft} required onChange={(event) => setEmailDraft(event.target.value)} autoComplete="email"/></Field>
+                  <div className={cn(styles['admin-actions'], styles.wide)}>
+                    <Button type="submit" disabled={busy || emailDraft.trim().toLowerCase() === adminEmail.trim().toLowerCase()}>حفظ البريد الإلكتروني</Button>
+                  </div>
+                </form>
+              </Panel>
+              <Panel title="تغيير كلمة المرور" subtitle="يتم تخزين كلمة المرور كقيمة مشتقة ومملحة، وليس كنص صريح.">
+                <form onSubmit={submitPassword} style={{ maxWidth: 520 }}>
+                  <Field label="كلمة المرور الحالية"><Input type="password" required autoComplete="current-password" value={securityForm.currentPassword} onChange={(event) => setSecurityForm({ ...securityForm, currentPassword: event.target.value })}/></Field>
+                  <Field label="كلمة المرور الجديدة (10 أحرف على الأقل)"><Input type="password" required minLength={10} autoComplete="new-password" value={securityForm.newPassword} onChange={(event) => setSecurityForm({ ...securityForm, newPassword: event.target.value })}/></Field>
+                  <Button type="submit" disabled={busy}>تغيير كلمة المرور</Button>
+                </form>
+              </Panel>
+              {emailConfirmOpen ? (
+                <div className={styles['admin-modal-backdrop']} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setEmailConfirmOpen(false); }}>
+                  <section className={styles['admin-modal']} role="dialog" aria-modal="true" aria-labelledby="admin-email-confirm-title">
+                    <h2 id="admin-email-confirm-title">تأكيد تغيير البريد الإلكتروني</h2>
+                    <p className={styles['admin-muted']}>سيتم تغيير بريد الحساب إلى: <strong>{pendingEmail}</strong></p>
+                    {emailConfirmError ? <div className={styles['admin-error']} role="alert">{emailConfirmError}</div> : null}
+                    <form onSubmit={confirmEmailChange}>
+                      <Field label="أدخل كلمة المرور الحالية"><Input type="password" required autoFocus autoComplete="current-password" value={emailCurrentPassword} onChange={(event) => setEmailCurrentPassword(event.target.value)}/></Field>
+                      <div className={styles['admin-actions']}>
+                        <Button type="submit" disabled={busy || !emailCurrentPassword}>{busy ? 'جارٍ التحقق والحفظ...' : 'تأكيد وحفظ البريد'}</Button>
+                        <Button type="button" kind="quiet" disabled={busy} onClick={() => setEmailConfirmOpen(false)}>إلغاء</Button>
+                      </div>
+                    </form>
+                  </section>
+                </div>
+              ) : null}
+            </>
           ) : null}
         </div>
       </main>

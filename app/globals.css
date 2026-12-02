@@ -7758,3 +7758,65 @@ body:has(.ee-admin-route) .store-footer-inner,
 body:has(.ee-admin-route) .store-footer-trust {
   display: none !important;
 }
+
+
+/* Dynamic customer storefront palette managed from the admin settings page. */
+:root {
+  --store-background: #ffffff;
+  --store-section-background: #f7f8fa;
+  --store-primary: #26313d;
+  --store-primary-hover: #111827;
+  --store-heading: #17212d;
+  --store-text: #4b5563;
+  --store-muted: #818b98;
+  --store-border: #e5e8ed;
+  --store-footer-background: #07549a;
+  --store-footer-text: #ffffff;
+  --ink: var(--store-heading);
+  --ink-soft: var(--store-text);
+  --muted: var(--store-muted);
+  --line: var(--store-border);
+  --page: var(--store-background);
+  --accent: var(--store-primary);
+  --green: var(--store-primary);
+  --green-dark: var(--store-primary-hover);
+  --green-pale: color-mix(in srgb, var(--store-primary) 10%, #ffffff);
+  --cream: var(--store-section-background);
+}
+
+body {
+  background: var(--store-background);
+  color: var(--store-text);
+}
+
+.mobile-app-shell {
+  background: var(--store-background);
+}
+
+.hero-section {
+  background: var(--store-section-background) !important;
+}
+
+.store-site-footer,
+.store-site-footer .store-footer-trust {
+  background: var(--store-footer-background) !important;
+  color: var(--store-footer-text) !important;
+}
+
+.store-site-footer .store-footer-brand strong,
+.store-site-footer .store-footer-brand p,
+.store-site-footer .store-footer-brand small,
+.store-site-footer .store-footer-vat,
+.store-site-footer .store-footer-vat span,
+.store-site-footer .store-footer-contact p,
+.store-site-footer .store-footer-column h2,
+.store-site-footer .store-footer-column a,
+.store-site-footer .store-footer-column button,
+.store-site-footer .store-footer-trust-item,
+.store-site-footer .store-footer-muted {
+  color: var(--store-footer-text) !important;
+}
+
+.store-site-footer .store-footer-logo {
+  color: var(--store-footer-background) !important;
+}

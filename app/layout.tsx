@@ -8,6 +8,7 @@ import StoreFooter from '@/components/StoreFooter';
 import { getDb } from '@/lib/mongodb';
 import { getStoreBrandSettings } from '@/lib/store-brand-settings';
 import MobileBottomNav from '@/components/MobileBottomNav';
+import StoreThemeProvider from '@/components/StoreThemeProvider';
 
 export async function generateMetadata(): Promise<Metadata> {
   let projectName = 'أرض الجوال';
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ar" dir="rtl">
       <body>
+        <StoreThemeProvider />
         <div className="mobile-app-shell">
           <CartProvider>
             <SiteHeader />
