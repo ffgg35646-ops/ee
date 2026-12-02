@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { sendTelegramMessage } from '@/lib/telegram';
 import type { StoreOrder } from '@/lib/orders';
+import { getTelegramRuntimeSettings } from '@/lib/telegram-settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -76,13 +77,15 @@ export async function POST(request: NextRequest) {
       }
     );
 
-    const adminId = process.env.TELEGRAM_ADMIN_ID || process.env.Id || '';
-    if (!/^\d+$/.test(adminId)) {
-      return NextResponse.json({
-        ok: false,
-        error: 'تم حفظ الرقم المرجعي، لكن إعدادات إشعار الإدارة غير مكتملة. حاول مرة أخرى لاحقًا.'
-      }, { status: 503 });
-    }
+    const telegramSettings = await getTelegramRuntimeSettings(db);
+const adminIds = telegramSettings.adminIds;
+
+if (!telegramSettings.botToken || adminIds.length === 0) {
+  return NextResponse.json({
+    ok: false,
+    error: 'تم حفظ الرقم المرجعي، لكن إعدادات إشعار الإدارة غير مكتملة. حاول مرة أخرى لاحقًا.'
+  }, { status: 503 });
+}
 
     // إرسال الكود فوراً لتليجرام بدون أي شروط معطلة
     try {
