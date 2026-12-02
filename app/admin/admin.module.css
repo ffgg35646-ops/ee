@@ -201,3 +201,18 @@
 .admin-orders-card-actions button{padding:8px 10px;font-size:10px}
 .admin-orders-column-empty{display:grid;place-items:center;min-height:100px;padding:15px;border:1px dashed #7dd3fc;border-radius:12px;background:#fff;color:#56809b;font-size:11px;text-align:center}
 @media(max-width:760px){.admin-orders-board{grid-auto-columns:minmax(260px,84vw);gap:10px}.admin-orders-column{min-width:0}.admin-order-grid{grid-template-columns:1fr 1fr}}
+
+
+/* Customer orders: requested data columns and four direct actions */
+.admin-orders-table-wrap{width:100%;overflow-x:auto;border:1px solid #bae6fd;border-radius:14px;background:#fff}
+.admin-orders-table{width:100%;min-width:1040px;border-collapse:separate;border-spacing:0;text-align:right}
+.admin-orders-table th{padding:14px 12px;background:#e0f2fe;color:#075985;font-size:12px;font-weight:800;white-space:nowrap;border-bottom:1px solid #bae6fd}
+.admin-orders-table td{padding:13px 12px;background:#fff;color:#285c7c;font-size:12px;vertical-align:middle;border-bottom:1px solid #e0f2fe;white-space:nowrap}
+.admin-orders-table tbody tr:last-child td{border-bottom:0}
+.admin-orders-table tbody tr:hover td{background:#f0f9ff}
+.admin-orders-table td strong{display:block;color:#123b59;font-weight:800}
+.admin-orders-table td small{display:block;margin-top:4px;color:#56809b;font-size:10px}
+.admin-orders-whatsapp{color:#0369a1;text-decoration:underline;text-underline-offset:3px;font-weight:700;direction:ltr;display:inline-block}
+.admin-orders-table-actions{display:flex;align-items:center;gap:6px;min-width:380px;flex-wrap:wrap}
+.admin-orders-table-actions button{min-height:32px;padding:7px 9px;font-size:10px;white-space:nowrap}
+.admin-orders-table-actions button:disabled{opacity:.45;cursor:not-allowed}
