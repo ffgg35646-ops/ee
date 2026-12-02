@@ -77,11 +77,14 @@ export async function sendTelegramMessage(
     const hasMainMenu = rows.some((row) => row.some((button) => button.callback_data === 'main-menu'));
 
     if (!hasMainMenu) {
-      replyMarkup = {
-        ...suppliedMarkup,
-        inline_keyboard: [...rows, [{ text: '↩ القائمة الرئيسية', callback_data: 'main-menu' }]
-      };
-    }
+  replyMarkup = {
+    ...suppliedMarkup,
+    inline_keyboard: [
+      ...rows,
+      [{ text: '↩ القائمة الرئيسية', callback_data: 'main-menu' }]
+    ]
+  };
+}
   } else if (Array.isArray(suppliedMarkup.keyboard)) {
     const rows = suppliedMarkup.keyboard;
     const hasMenuShortcut = rows.some((row) => row.some((button) => button.text === 'رجوع إلى القائمة الرئيسية'));
