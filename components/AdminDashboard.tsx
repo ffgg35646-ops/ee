@@ -981,7 +981,13 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                       const months = order.installment ? Number(order.installmentMonths || 0) : 0;
                       const monthlyPayment = months > 0 ? Math.max(0, Number(order.total || 0) - downPayment) / months : 0;
                       const phoneDigits = String(order.customer?.phone || '').replace(/[^0-9]/g, '');
-                      const whatsappNumber = phoneDigits.startsWith('00') ? phoneDigits.slice(2) : phoneDigits;
+                      const whatsappNumber = phoneDigits.startsWith('00')
+                        ? phoneDigits.slice(2)
+                        : phoneDigits.startsWith('05')
+                          ? '966' + phoneDigits.slice(1)
+                          : phoneDigits.startsWith('5')
+                            ? '966' + phoneDigits
+                            : phoneDigits;
                       const paymentType = order.installment ? 'تقسيط' : order.paymentMethod === 'mada' ? 'مدى' : order.paymentMethod === 'visa' ? 'Visa' : 'غير محدد';
                       return (
                         <tr key={order.id}>
