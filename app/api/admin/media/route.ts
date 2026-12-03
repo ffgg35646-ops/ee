@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     const db = await getDb();
     const admin = await getAdminFromRequest(db, request);
     if (!admin) return NextResponse.json({ error: 'انتهت جلسة الإدارة.' }, { status: 401 });
-    if (admin.role !== 'super_admin' && !['products', 'store-banners', 'store-category-banners'].some((permission) => admin.permissions.includes(permission))) {
+    if (admin.role !== 'super_admin' && !['products', 'store-data', 'store-banners', 'store-category-banners'].some((permission) => admin.permissions.includes(permission))) {
       return NextResponse.json({ error: 'ليس لديك صلاحية رفع الصور.' }, { status: 403 });
     }
 
