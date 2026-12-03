@@ -505,9 +505,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         whatsappNumber: form.get('whatsappNumber'),
         vatNumber: form.get('vatNumber'),
         logoBackgroundMode: form.get('logoBackgroundMode'),
-        iconOneImageUrl: form.get('iconOneImageUrl'),
         iconOneLinkUrl: form.get('iconOneLinkUrl'),
-        iconTwoImageUrl: form.get('iconTwoImageUrl'),
         iconTwoLinkUrl: form.get('iconTwoLinkUrl'),
         ...(uploadedLogo.length ? { logoMediaId: uploadedLogo[0].id } : {}),
         ...(uploadedIconOne.length ? { iconOneMediaId: uploadedIconOne[0].id } : {}),
@@ -1166,10 +1164,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                 <Field label="أو ارفع صورة الشعار من جهازك"><Input name="logoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
                 <Field label="خلفية الشعار"><select name="logoBackgroundMode" className={styles['admin-select']} defaultValue={String(store.settings.branding?.logoBackgroundMode || 'with')}><option value="with">مع الخلفية</option><option value="without">بدون خلفية</option></select></Field>
                 <Field label="حذف الشعار الحالي"><span><input name="removeLogo" type="checkbox"/> حذف الشعار (عند عدم رفع شعار جديد)</span></Field>
-                <Field label="صورة الأيقونة الأولى HTTPS"><Input name="iconOneImageUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconOneImageUrl || '')}/></Field>
                 <Field label="أو ارفع صورة الأيقونة الأولى"><Input name="iconOneFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
                 <Field label="رابط الأيقونة الأولى"><Input name="iconOneLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconOneLinkUrl || '')}/></Field>
-                <Field label="صورة الأيقونة الثانية HTTPS"><Input name="iconTwoImageUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconTwoImageUrl || '')}/></Field>
                 <Field label="أو ارفع صورة الأيقونة الثانية"><Input name="iconTwoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
                 <Field label="رابط الأيقونة الثانية"><Input name="iconTwoLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconTwoLinkUrl || '')}/></Field>
                 <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>حفظ الإعدادات</Button></div>
