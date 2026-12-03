@@ -174,7 +174,7 @@ export async function GET(
       '<button class="print-btn" type="button" onclick="window.print()">طباعة / حفظ PDF</button>',
       '<main class="invoice">',
       '<header class="head">',
-      '<div class="brand"><div class="logo">' + logoTextHtml + '</div><div><h1>' + projectNameHtml + '</h1><p>متجر الجوالات والأجهزة الذكية</p><p>' + projectNameHtml + ' — Mobile &amp; Smart Devices Store</p></div></div>',
+      '<div class="brand"><div class="logo">' + logoTextHtml + '</div><div><h1>' + projectNameHtml + '</h1><p>متجر الجوالات والأجهزة الذكية</p></div></div>',
       '<div class="title"><h2>فاتورة بيع</h2><p>رقم الفاتورة: ' + escapeHtml(orderNumber) + '</p><p>فاتورة نقدية / شراء عادي</p></div>',
       '</header>',
       '<section class="content">',
