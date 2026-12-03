@@ -160,7 +160,7 @@ export async function GET(
   <header class="header">
     <div class="side"><b>${projectNameHtml}</b>متجر إلكتروني للجوالات والأجهزة الذكية</div>
     <div class="logo">${logoTextHtml}</div>
-    <div class="side"><b>${projectNameHtml}</b>Mobile &amp; Smart Devices Store</div>
+    <div class="side"><b>${projectNameHtml}</b></div>
   </header>
 
   <h1>عقد بيع بالتقسيط</h1>
