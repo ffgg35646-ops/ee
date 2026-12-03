@@ -4,12 +4,19 @@ import { ObjectId, type Db } from 'mongodb';
 
 export const ADMIN_COOKIE_NAME = 'ee_admin_session';
 const SESSION_SECONDS = 60 * 60 * 12;
+export const ADMIN_PERMISSION_KEYS = [
+  'dashboard', 'products', 'categories', 'orders', 'installments', 'discounts',
+  'store-data', 'store-colors', 'store-pages', 'store-page-editor', 'store-banners',
+  'store-category-banners', 'reviews', 'admins', 'security', 'store-telegram'
+] as const;
+const LEGACY_ADMIN_PERMISSIONS = ADMIN_PERMISSION_KEYS.filter((key) => key !== 'admins' && key !== 'store-telegram');
 
 export type AdminPrincipal = {
   id: string;
   email: string;
   name: string;
   role: 'super_admin' | 'admin';
+  permissions: string[];
 };
 
 type AdminAccount = {
@@ -19,6 +26,7 @@ type AdminAccount = {
   passwordHash: string;
   passwordSalt: string;
   role: 'super_admin' | 'admin';
+  permissions?: string[];
   active: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -143,7 +151,12 @@ export async function getAdminFromToken(db: Db, token: string): Promise<AdminPri
       id: account._id.toHexString(),
       email: account.email,
       name: account.name,
-      role: account.role
+      role: account.role,
+      permissions: account.role === 'super_admin'
+        ? [...ADMIN_PERMISSION_KEYS]
+        : Array.isArray(account.permissions)
+          ? account.permissions.filter((key): key is typeof ADMIN_PERMISSION_KEYS[number] => ADMIN_PERMISSION_KEYS.includes(key as typeof ADMIN_PERMISSION_KEYS[number]))
+          : [...LEGACY_ADMIN_PERMISSIONS]
     };
   } catch {
     return null;
