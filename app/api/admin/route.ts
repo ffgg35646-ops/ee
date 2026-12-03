@@ -1053,7 +1053,19 @@ export async function GET(request: NextRequest) {
     const view = request.nextUrl.searchParams.get('view') || 'dashboard';
     const accessFor = request.nextUrl.searchParams.get('accessFor') || '';
     const section = request.nextUrl.searchParams.get('section') || '';
-    const permissionView = view === 'store' ? section : (view === 'import' ? 'products' : (view === 'categories' && accessFor ? accessFor : (view === 'products' && accessFor ? accessFor : view)));
+    let permissionView = view;
+    if (view === 'store') {
+      permissionView = section;
+      if (!['store-data', 'store-colors', 'store-pages', 'store-page-editor', 'store-banners', 'store-category-banners'].includes(section)) {
+        return NextResponse.json({ error: 'القسم غير موجود.' }, { status: 404, headers: NO_STORE });
+      }
+    } else if (view === 'import') {
+      permissionView = 'products';
+    } else if (view === 'categories' && accessFor === 'products') {
+      permissionView = 'products';
+    } else if (view === 'products' && accessFor === 'discounts') {
+      permissionView = 'discounts';
+    }
     if (!ADMIN_PERMISSION_KEYS.includes(permissionView as typeof ADMIN_PERMISSION_KEYS[number]) || !hasAdminPermission(session.admin, permissionView)) {
       return NextResponse.json({ error: 'ليس لديك صلاحية الدخول إلى هذه الصفحة.' }, { status: 403, headers: NO_STORE });
     }
