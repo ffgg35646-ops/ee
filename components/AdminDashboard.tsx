@@ -510,7 +510,6 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         ...(uploadedLogo.length ? { logoMediaId: uploadedLogo[0].id } : {}),
         ...(uploadedIconOne.length ? { iconOneMediaId: uploadedIconOne[0].id } : {}),
         ...(uploadedIconTwo.length ? { iconTwoMediaId: uploadedIconTwo[0].id } : {}),
-        ...(form.get('removeLogo') === 'on' && !uploadedLogo.length ? { removeLogo: true } : {})
       };
       const result = await apiPost<{ message?: string }>(payload);
       setNotice(result.message || 'تم حفظ الإعدادات.');
@@ -1162,7 +1161,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                 <Field label="رقم واتساب الدعم"><Input name="whatsappNumber" inputMode="tel" defaultValue={String(store.settings.contact?.whatsappNumber || '')}/></Field>
                 <Field label="الرقم الضريبي"><Input name="vatNumber" defaultValue={String(store.settings.footer?.vatNumber || '')}/></Field>
                 <Field label="أو ارفع صورة الشعار من جهازك"><Input name="logoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
-                <Field label="خيارات الشعار"><span style={{display:'flex',alignItems:'center',gap:18,flexWrap:'wrap'}}><label style={{display:'inline-flex',alignItems:'center',gap:7}}><input name="removeLogoBackground" type="checkbox" defaultChecked={String(store.settings.branding?.logoBackgroundMode || 'with') === 'without'}/> حذف خلفية الشعار</label><label style={{display:'inline-flex',alignItems:'center',gap:7}}><input name="removeLogo" type="checkbox"/> حذف الشعار الحالي (عند عدم رفع شعار جديد)</label></span></Field>
+                <div style={{display:'flex',alignItems:'center',marginTop:8,marginBottom:12}}><label style={{display:'inline-flex',alignItems:'center',gap:12,fontSize:19,fontWeight:700,cursor:'pointer'}}><input name="removeLogoBackground" type="checkbox" defaultChecked={String(store.settings.branding?.logoBackgroundMode || 'with') === 'without'} style={{width:24,height:24,accentColor:'#38a9e8',cursor:'pointer'}}/> حذف خلفية الشعار</label></div>
                 <Field label="أو ارفع صورة الأيقونة الأولى"><Input name="iconOneFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
                 <Field label="رابط الأيقونة الأولى"><Input name="iconOneLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconOneLinkUrl || '')}/></Field>
                 <Field label="أو ارفع صورة الأيقونة الثانية"><Input name="iconTwoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
