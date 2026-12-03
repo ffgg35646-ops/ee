@@ -723,7 +723,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       });
       setNotice(result.message || 'تمت إضافة صورة القسم.');
       formElement.reset();
-      await loadView('store-banners');
+      await loadView('store-category-banners');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذرت إضافة صورة القسم.');
     } finally { setBusy(false); }
