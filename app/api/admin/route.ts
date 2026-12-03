@@ -997,7 +997,7 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     if (!hasAdminPermission(admin, 'admins')) throw new Error('ليس لديك صلاحية إدارة حسابات المديرين.');
     const id = textValue(body.id, 40);
     if (!ObjectId.isValid(id) || id === admin.id || typeof body.active !== 'boolean') throw new Error('بيانات الحساب غير صالحة.');
-    const result = await db.collection('admin_users').updateOne({ _id: new ObjectId(id) }, { $set: { active: body.active, updatedAt: now } });
+    const result = await db.collection('admin_users').updateOne({ _id: new ObjectId(id), role: 'admin' }, { $set: { active: body.active, updatedAt: now } });
     if (!result.matchedCount) throw new Error('الحساب غير موجود.');
     return { message: body.active ? 'تم تفعيل الحساب.' : 'تم إيقاف الحساب.' };
   }
