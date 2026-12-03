@@ -504,7 +504,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         logoText: form.get('logoText'),
         whatsappNumber: form.get('whatsappNumber'),
         vatNumber: form.get('vatNumber'),
-        logoBackgroundMode: form.get('logoBackgroundMode'),
+        logoBackgroundMode: form.get('removeLogoBackground') === 'on' ? 'without' : 'with',
         iconOneLinkUrl: form.get('iconOneLinkUrl'),
         iconTwoLinkUrl: form.get('iconTwoLinkUrl'),
         ...(uploadedLogo.length ? { logoMediaId: uploadedLogo[0].id } : {}),
@@ -1162,7 +1162,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                 <Field label="رقم واتساب الدعم"><Input name="whatsappNumber" inputMode="tel" defaultValue={String(store.settings.contact?.whatsappNumber || '')}/></Field>
                 <Field label="الرقم الضريبي"><Input name="vatNumber" defaultValue={String(store.settings.footer?.vatNumber || '')}/></Field>
                 <Field label="أو ارفع صورة الشعار من جهازك"><Input name="logoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
-                <Field label="خلفية الشعار"><select name="logoBackgroundMode" className={styles['admin-select']} defaultValue={String(store.settings.branding?.logoBackgroundMode || 'with')}><option value="with">مع الخلفية</option><option value="without">بدون خلفية</option></select></Field>
+                <Field label="حذف خلفية الشعار"><input name="removeLogoBackground" type="checkbox" defaultChecked={String(store.settings.branding?.logoBackgroundMode || 'with') === 'without'}/></Field>
                 <Field label="حذف الشعار الحالي"><span><input name="removeLogo" type="checkbox"/> حذف الشعار (عند عدم رفع شعار جديد)</span></Field>
                 <Field label="أو ارفع صورة الأيقونة الأولى"><Input name="iconOneFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
                 <Field label="رابط الأيقونة الأولى"><Input name="iconOneLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconOneLinkUrl || '')}/></Field>
