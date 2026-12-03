@@ -498,7 +498,6 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         iconOneFiles.length ? uploadAdminMedia(iconOneFiles.slice(0, 1)) : Promise.resolve([]),
         iconTwoFiles.length ? uploadAdminMedia(iconTwoFiles.slice(0, 1)) : Promise.resolve([])
       ]);
-      const logoUrl = String(form.get('logoImageUrl') || '').trim();
       const payload: Record<string, unknown> = {
         action: 'save-store-settings',
         projectName: form.get('projectName'),
@@ -513,8 +512,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         ...(uploadedLogo.length ? { logoMediaId: uploadedLogo[0].id } : {}),
         ...(uploadedIconOne.length ? { iconOneMediaId: uploadedIconOne[0].id } : {}),
         ...(uploadedIconTwo.length ? { iconTwoMediaId: uploadedIconTwo[0].id } : {}),
-        ...(!uploadedLogo.length && logoUrl ? { logoImageUrl: logoUrl } : {}),
-        ...(form.get('removeLogo') === 'on' && !uploadedLogo.length && !logoUrl ? { removeLogo: true } : {})
+        ...(form.get('removeLogo') === 'on' && !uploadedLogo.length ? { removeLogo: true } : {})
       };
       const result = await apiPost<{ message?: string }>(payload);
       setNotice(result.message || 'تم حفظ الإعدادات.');
@@ -1165,7 +1163,6 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                 <Field label="نص الشعار"><Input name="logoText" required maxLength={80} defaultValue={String(store.settings.brand?.logoText || 'أرض الجوال')}/></Field>
                 <Field label="رقم واتساب الدعم"><Input name="whatsappNumber" inputMode="tel" defaultValue={String(store.settings.contact?.whatsappNumber || '')}/></Field>
                 <Field label="الرقم الضريبي"><Input name="vatNumber" defaultValue={String(store.settings.footer?.vatNumber || '')}/></Field>
-                <Field label="رابط صورة الشعار HTTPS"><Input name="logoImageUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.branding?.logoImageUrl || '')}/></Field>
                 <Field label="أو ارفع صورة الشعار من جهازك"><Input name="logoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
                 <Field label="خلفية الشعار"><select name="logoBackgroundMode" className={styles['admin-select']} defaultValue={String(store.settings.branding?.logoBackgroundMode || 'with')}><option value="with">مع الخلفية</option><option value="without">بدون خلفية</option></select></Field>
                 <Field label="حذف الشعار الحالي"><span><input name="removeLogo" type="checkbox"/> حذف الشعار (عند عدم رفع شعار جديد)</span></Field>
