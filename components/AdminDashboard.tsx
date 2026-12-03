@@ -7,6 +7,20 @@ import { DEFAULT_STORE_THEME, normalizeStoreTheme, STORE_THEME_FIELDS, type Stor
 
 type AdminUser = { id: string; email: string; name: string; role: 'super_admin' | 'admin'; permissions?: string[]; active?: boolean };
 type AnyRow = Record<string, unknown>;
+
+const PRODUCT_COLOR_OPTIONS = [
+  { name: 'أسود', hex: '#111827' }, { name: 'أبيض', hex: '#ffffff' },
+  { name: 'أزرق', hex: '#2563eb' }, { name: 'أزرق سماوي', hex: '#38bdf8' },
+  { name: 'أحمر', hex: '#dc2626' }, { name: 'أصفر', hex: '#facc15' },
+  { name: 'أخضر', hex: '#16a34a' }, { name: 'بنفسجي', hex: '#9333ea' },
+  { name: 'وردي', hex: '#ec4899' }, { name: 'ذهبي', hex: '#d4a017' },
+  { name: 'فضي', hex: '#c0c0c0' }, { name: 'رمادي', hex: '#9ca3af' },
+  { name: 'برتقالي', hex: '#f97316' }, { name: 'بني', hex: '#92400e' },
+  { name: 'بيج', hex: '#d6c2a1' }, { name: 'تيتانيوم طبيعي', hex: '#8b8d8f' },
+  { name: 'تيتانيوم أزرق', hex: '#536b83' }, { name: 'تيتانيوم أسود', hex: '#34383d' },
+  { name: 'تيتانيوم أبيض', hex: '#d9d9d6' }
+];
+
 type ProductRow = AnyRow & {
   id: string; name: string; category: string; categoryId: string; price: number;
   oldPrice?: number; details: string; shortDescription?: string; colors?: string[]; colorImages?: Record<string, string>;
@@ -236,6 +250,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [query, setQuery] = useState('');
   const [productEditor, setProductEditor] = useState<ProductRow | null | false>(false);
   const [selectedProductImages, setSelectedProductImages] = useState<Array<{ file: File; color: string }>>([]);
+  const [productColorPickerIndex, setProductColorPickerIndex] = useState<number | null>(null);
   const [categoryEditor, setCategoryEditor] = useState<CategoryRow | null | false>(false);
   const [caseMaskLinks, setCaseMaskLinks] = useState<Record<string, string>>({});
   const [selectedPage, setSelectedPage] = useState<string>('privacy');
@@ -996,8 +1011,9 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                     <form onSubmit={submitProduct} className={styles['admin-product-editor-grid']}>
                       <Field label="اسم المنتج"><Input name="name" required minLength={2} maxLength={120} defaultValue={productEditor?.name || ''}/></Field>
                       <Field label="القسم"><select name="categoryId" required className={styles['admin-select']} defaultValue={productEditor?.categoryId || categories[0]?.id || ''}><option value="" disabled>اختر القسم</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></Field>
-                      <Field label="سعر كل مساحة (أول سعر هو السعر الافتراضي/الحالي): 512GB=999"><Textarea name="storagePrices" rows={3} required defaultValue={Object.entries(productEditor?.storagePrices || {}).map(([key, value]) => key + '=' + value).join('\n')} placeholder={'512GB=999\n1TB=1199'}/></Field>
+                      <Field label="سعر"><Textarea name="storagePrices" rows={3} required defaultValue={Object.entries(productEditor?.storagePrices || {}).map(([key, value]) => key + '=' + value).join('\n')} placeholder={'512GB=999\n1TB=1199'}/></Field>
                       <Field label="المواصفات (كل مواصفة في سطر)"><Textarea name="specifications" rows={4} defaultValue={lines(productEditor?.specifications)}/></Field>
+                      <Field label="الوصف والتفاصيل"><Textarea name="details" rows={6} required minLength={2} maxLength={3000} defaultValue={productEditor?.details || ''}/></Field>
                       <Field label="رفع صور من جهازك (حتى 10 صور، 4 ميجابايت إجمالي الرفع)" wide>
                         <Input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple onChange={(event) => {
                           const files = Array.from(event.target.files || []);
@@ -1007,15 +1023,40 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                         {selectedProductImages.length ? <div style={{display:'grid',gap:10,marginTop:12}}>
                           {selectedProductImages.map((item,index) => <div key={index} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(150px,220px) auto',gap:10,alignItems:'center',padding:10,border:'1px solid #dbeafe',borderRadius:10}}>
                             <span style={{overflowWrap:'anywhere'}}>{item.file.name}</span>
-                            <select className={styles['admin-select']} required value={item.color} onChange={(event) => setSelectedProductImages((current) => current.map((entry,i) => i === index ? {...entry,color:event.target.value} : entry))}>
-                              <option value="">اختر لون الصورة</option>
-                              {['أسود','أبيض','أزرق','أزرق سماوي','أحمر','أصفر','أخضر','بنفسجي','وردي','ذهبي','فضي','رمادي','برتقالي','بني','بيج','تيتانيوم طبيعي','تيتانيوم أزرق','تيتانيوم أسود','تيتانيوم أبيض'].map((color) => <option key={color} value={color}>{color}</option>)}
-                            </select>
+                            <div style={{ position: 'relative', minWidth: 0 }}>
+                              <select className={styles['admin-select']} required value={item.color} onChange={(event) => {
+                                if (event.target.value === '__other__') { setProductColorPickerIndex(index); return; }
+                                setSelectedProductImages((current) => current.map((entry,i) => i === index ? {...entry,color:event.target.value} : entry));
+                              }}>
+                                <option value="">اختر لون الصورة</option>
+                                {PRODUCT_COLOR_OPTIONS.map((color) => <option key={color.name} value={color.name}>{color.name}</option>)}
+                                <option value="__other__">لون آخر...</option>
+                              </select>
+                              {productColorPickerIndex === index ? (
+                                <div style={{ position: 'absolute', zIndex: 30, top: 'calc(100% + 6px)', insetInlineEnd: 0, width: 'min(320px, 85vw)', padding: 12, background: '#fff', border: '1px solid #bae6fd', borderRadius: 12, boxShadow: '0 12px 30px rgba(15,23,42,.18)' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                                    <strong style={{ color: '#075985', fontSize: 12 }}>مكتبة الألوان</strong>
+                                    <button type="button" onClick={() => setProductColorPickerIndex(null)} style={{ border: 0, background: 'transparent', color: '#64748b', cursor: 'pointer', fontSize: 18 }}>×</button>
+                                  </div>
+                                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 8 }}>
+                                    {PRODUCT_COLOR_OPTIONS.map((color) => (
+                                      <button key={color.name} type="button" title={color.name} onClick={() => {
+                                        setSelectedProductImages((current) => current.map((entry,i) => i === index ? {...entry,color:color.name} : entry));
+                                        setProductColorPickerIndex(null);
+                                      }} style={{ display: 'grid', justifyItems: 'center', gap: 4, padding: 5, border: item.color === color.name ? '2px solid #0284c7' : '1px solid #dbeafe', borderRadius: 8, background: '#fff', cursor: 'pointer', color: '#334155', fontSize: 10 }}>
+                                        <span style={{ width: 25, height: 25, borderRadius: '50%', background: color.hex, border: '1px solid #cbd5e1' }}/>
+                                        <span>{color.name}</span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              ) : null}
+                            </div>
                             <Button type="button" kind="quiet" onClick={() => setSelectedProductImages((current) => current.filter((_,i) => i !== index))}>إزالة</Button>
                           </div>)}
                         </div> : null}
                       </Field>
-                      <Field label="الوصف والتفاصيل" wide><Textarea name="details" rows={6} required minLength={2} maxLength={3000} defaultValue={productEditor?.details || ''}/></Field>
+                      
                       <div className={cn(styles['admin-actions'], styles.wide)}>
                         <Button type="submit" disabled={busy}>{busy ? 'جارٍ الحفظ...' : 'حفظ المنتج'}</Button>
                         <Button type="button" kind="quiet" onClick={() => setProductEditor(false)}>إلغاء</Button>
