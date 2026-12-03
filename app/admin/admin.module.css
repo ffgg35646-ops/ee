@@ -261,3 +261,69 @@
 .admin-banner-card>div>span{color:#123b59;font-weight:800;font-size:12px}
 .admin-banner-card .admin-danger-button{padding:8px 13px;border:1px solid #bae6fd;background:#e0f2fe;color:#075985}
 @media(max-width:760px){.admin-slider-upload{grid-template-columns:1fr}.admin-slider-upload .admin-primary-button{width:100%}.admin-banner-card img{height:125px}}
+
+
+/* Compact, consistent product editor fields in the admin dashboard. */
+.admin-product-modal {
+  width: min(920px, 100%);
+}
+.admin-product-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px 12px;
+}
+.admin-product-editor-grid .admin-form-field {
+  min-width: 0;
+  margin: 0;
+  gap: 5px;
+}
+.admin-product-editor-grid .admin-form-field > span {
+  min-width: 0;
+  overflow: hidden;
+  color: #285c7c;
+  font-size: 11px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-product-editor-grid .admin-input,
+.admin-product-editor-grid .admin-select {
+  width: 100%;
+  height: 38px;
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.admin-product-editor-grid .admin-textarea {
+  width: 100%;
+  height: 76px;
+  min-height: 76px;
+  max-height: 110px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.admin-product-editor-grid input[type="file"] {
+  padding: 5px;
+  font-size: 11px;
+}
+.admin-product-editor-grid .wide {
+  grid-column: 1 / -1;
+}
+@media (max-width: 900px) {
+  .admin-product-editor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .admin-product-editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .admin-product-editor-grid .admin-form-field {
+    margin: 0;
+  }
+}

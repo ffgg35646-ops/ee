@@ -419,7 +419,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     const storageOptions = parseLines(String(form.get('storageOptions') || ''));
     const storagePrices = parseStoragePrices(String(form.get('storagePrices') || ''));
     const colors = parseLines(String(form.get('colors') || ''));
-    const existingImages = parseLines(String(form.get('images') || ''));
+    const existingImages = productEditor?.images || parseLines(String(form.get('images') || ''));
     try {
       const selectedImages = form.getAll('imageFiles').filter((file): file is File => file instanceof File && file.size > 0);
       let images = existingImages;
@@ -437,8 +437,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         name: form.get('name'),
         categoryId,
         price: Number(form.get('price')),
-        oldPrice: form.get('oldPrice') ? Number(form.get('oldPrice')) : undefined,
-        shortDescription: form.get('shortDescription'),
+        ...(productEditor && Number(productEditor.oldPrice) > Number(form.get('price')) ? { oldPrice: productEditor.oldPrice } : {}),
         details: form.get('details'),
         colors,
         storageOptions,
@@ -953,7 +952,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                                         <Button kind="danger" onClick={() => { if (window.confirm('حذف المنتج «' + product.name + '»؟')) void runAction({ action: 'delete-product', id: product.id }, 'products'); }}>حذف</Button>
                                       </div></td>
                                       <td>{product.category}</td>
-                                      <td><strong>{money(product.price)}</strong>{product.oldPrice ? <><br/><small className={styles['admin-muted']}>قبل {money(product.oldPrice)}</small></> : null}</td>
+                                      <td><strong>{money(product.price)}</strong></td>
                                       <td>{product.storageOptions?.join('، ') || '—'}</td>
                                       <td>{product.sourceProductUrl ? <span className={styles['admin-pill']}>مستورد</span> : <span className={styles['admin-pill']}>يدوي</span>}</td>
                                     </tr>
@@ -971,19 +970,16 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
               </Panel>
               {productEditor !== false ? (
                 <div className={styles['admin-modal-backdrop']} onMouseDown={(event) => { if (event.target === event.currentTarget) setProductEditor(false); }}>
-                  <section className={styles['admin-modal']}>
+                  <section className={cn(styles['admin-modal'], styles['admin-product-modal'])}>
                     <div className={styles['admin-panel-header']}><div><h2>{productEditor ? 'تعديل المنتج' : 'إضافة منتج جديد'}</h2><p>حفظ مباشر في كتالوج المتجر.</p></div><Button kind="quiet" onClick={() => setProductEditor(false)}>إغلاق ✕</Button></div>
-                    <form onSubmit={submitProduct} className={styles['admin-editor-grid']}>
+                    <form onSubmit={submitProduct} className={styles['admin-product-editor-grid']}>
                       <Field label="اسم المنتج"><Input name="name" required minLength={2} maxLength={120} defaultValue={productEditor?.name || ''}/></Field>
                       <Field label="القسم"><select name="categoryId" required className={styles['admin-select']} defaultValue={productEditor?.categoryId || categories[0]?.id || ''}><option value="" disabled>اختر القسم</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></Field>
                       <Field label="السعر الحالي (ر.س)"><Input name="price" type="number" min="0.01" step="0.01" required defaultValue={productEditor?.price ?? ''}/></Field>
-                      <Field label="السعر السابق (اختياري)"><Input name="oldPrice" type="number" min="0" step="0.01" defaultValue={productEditor?.oldPrice ?? ''}/></Field>
-                      <Field label="وصف مختصر"><Input name="shortDescription" maxLength={300} defaultValue={productEditor?.shortDescription || ''}/></Field>
                       <Field label="الألوان (كل لون في سطر)"><Textarea name="colors" rows={3} defaultValue={lines(productEditor?.colors)}/></Field>
                       <Field label="مساحات التخزين (كل مساحة في سطر)"><Textarea name="storageOptions" rows={3} defaultValue={lines(productEditor?.storageOptions)}/></Field>
                       <Field label="سعر كل مساحة: 512GB=999"><Textarea name="storagePrices" rows={3} defaultValue={Object.entries(productEditor?.storagePrices || {}).map(([key, value]) => key + '=' + value).join('\n')}/></Field>
                       <Field label="المواصفات (كل مواصفة في سطر)"><Textarea name="specifications" rows={4} defaultValue={lines(productEditor?.specifications)}/></Field>
-                      <Field label="روابط الصور أو معرّفات صور البوت (كل رابط في سطر)" wide><Textarea name="images" rows={4} defaultValue={lines(productEditor?.images)}/></Field>
                       <Field label="رفع صور من جهازك (حتى 10 صور، 4 ميجابايت إجمالي الرفع)" wide><Input name="imageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple/></Field>
                       <Field label="صور الألوان: اللون=رابط الصورة" wide><Textarea name="colorImages" rows={3} defaultValue={Object.entries(productEditor?.colorImages || {}).map(([color, image]) => color + '=' + image).join('\n')}/></Field>
                       <Field label="الوصف والتفاصيل" wide><Textarea name="details" rows={6} required minLength={2} maxLength={3000} defaultValue={productEditor?.details || ''}/></Field>
