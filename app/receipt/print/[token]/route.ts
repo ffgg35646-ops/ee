@@ -219,7 +219,7 @@ export async function GET(
     <header class="header">
       <div class="side"><b>${projectNameHtml}</b>متجر الجوالات والأجهزة الذكية</div>
       <div class="logo">${logoTextHtml}</div>
-      <div class="side"><b>ERD AL JAWAL</b>Mobile &amp; Smart Devices Store</div>
+      <div class="side"><b>${projectNameHtml}</b></div>
     </header>
     <div class="meta">
       <span>تاريخ السند: ${escapeHtml(dateText)}</span>

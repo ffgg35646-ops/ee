@@ -223,6 +223,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [newInstallmentDownPayment, setNewInstallmentDownPayment] = useState('');
   const [query, setQuery] = useState('');
   const [productEditor, setProductEditor] = useState<ProductRow | null | false>(false);
+  const [selectedProductImages, setSelectedProductImages] = useState<Array<{ file: File; color: string }>>([]);
   const [categoryEditor, setCategoryEditor] = useState<CategoryRow | null | false>(false);
   const [caseMaskLinks, setCaseMaskLinks] = useState<Record<string, string>>({});
   const [selectedPage, setSelectedPage] = useState<string>('privacy');
@@ -342,6 +343,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     else setPageContent('');
   }, [currentPage]);
 
+  useEffect(() => { setSelectedProductImages([]); }, [productEditor]);
+
   async function runAction(payload: Record<string, unknown>, refreshView: ViewKey = view) {
     setBusy(true);
     setError('');
@@ -416,34 +419,42 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     setError('');
     const form = new FormData(event.currentTarget);
     const categoryId = String(form.get('categoryId') || '');
-    const storageOptions = parseLines(String(form.get('storageOptions') || ''));
     const storagePrices = parseStoragePrices(String(form.get('storagePrices') || ''));
-    const colors = parseLines(String(form.get('colors') || ''));
+    const storageOptions = Object.keys(storagePrices);
+    const price = Number(Object.values(storagePrices)[0] ?? productEditor?.price ?? 0);
     const existingImages = productEditor && productEditor.images ? productEditor.images : parseLines(String(form.get('images') || ''));
     try {
-      const selectedImages = form.getAll('imageFiles').filter((file): file is File => file instanceof File && file.size > 0);
       let images = existingImages;
-      if (selectedImages.length) {
-        const uploaded = await uploadAdminMedia(selectedImages);
+      const colorImages: Record<string, string> = { ...(productEditor?.colorImages || {}) };
+      if (selectedProductImages.length) {
+        if (selectedProductImages.some((item) => !item.color)) {
+          setError('اختر لونًا لكل صورة قبل الحفظ.');
+          return;
+        }
+        const uploaded = await uploadAdminMedia(selectedProductImages.map((item) => item.file));
         images = [...images, ...uploaded.map((item) => item.ref)];
+        selectedProductImages.forEach((item, index) => {
+          if (uploaded[index]) colorImages[item.color] = uploaded[index].ref;
+        });
       }
       if (images.length > 10) {
-        setError('الحد الأقصى 10 صور للمنتج. احذف بعض الروابط قبل إضافة صور أخرى.');
+        setError('الحد الأقصى 10 صور للمنتج. احذف بعض الصور قبل إضافة صور أخرى.');
         return;
       }
+      const colors = [...new Set([...(productEditor?.colors || []), ...Object.keys(colorImages)])];
       const payload: Record<string, unknown> = {
         action: 'save-product',
         ...(productEditor ? { id: productEditor.id } : {}),
         name: form.get('name'),
         categoryId,
-        price: Number(form.get('price')),
-        ...(productEditor && Number(productEditor.oldPrice) > Number(form.get('price')) ? { oldPrice: productEditor.oldPrice } : {}),
+        price,
+        ...(productEditor && Number(productEditor.oldPrice) > price ? { oldPrice: productEditor.oldPrice } : {}),
         details: form.get('details'),
         colors,
         storageOptions,
         storagePrices,
         specifications: parseLines(String(form.get('specifications') || '')),
-        colorImages: parsePairLines(String(form.get('colorImages') || '')),
+        colorImages,
         images
       };
       await runAction(payload, 'products');
@@ -971,13 +982,25 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                     <form onSubmit={submitProduct} className={styles['admin-product-editor-grid']}>
                       <Field label="اسم المنتج"><Input name="name" required minLength={2} maxLength={120} defaultValue={productEditor?.name || ''}/></Field>
                       <Field label="القسم"><select name="categoryId" required className={styles['admin-select']} defaultValue={productEditor?.categoryId || categories[0]?.id || ''}><option value="" disabled>اختر القسم</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></Field>
-                      <Field label="السعر الحالي (ر.س)"><Input name="price" type="number" min="0.01" step="0.01" required defaultValue={productEditor?.price ?? ''}/></Field>
-                      <Field label="الألوان (كل لون في سطر)"><Textarea name="colors" rows={3} defaultValue={lines(productEditor?.colors)}/></Field>
-                      <Field label="مساحات التخزين (كل مساحة في سطر)"><Textarea name="storageOptions" rows={3} defaultValue={lines(productEditor?.storageOptions)}/></Field>
-                      <Field label="سعر كل مساحة: 512GB=999"><Textarea name="storagePrices" rows={3} defaultValue={Object.entries(productEditor?.storagePrices || {}).map(([key, value]) => key + '=' + value).join('\n')}/></Field>
+                      <Field label="سعر كل مساحة (أول سعر هو السعر الافتراضي/الحالي): 512GB=999"><Textarea name="storagePrices" rows={3} required defaultValue={Object.entries(productEditor?.storagePrices || {}).map(([key, value]) => key + '=' + value).join('\n')} placeholder={'512GB=999\n1TB=1199'}/></Field>
                       <Field label="المواصفات (كل مواصفة في سطر)"><Textarea name="specifications" rows={4} defaultValue={lines(productEditor?.specifications)}/></Field>
-                      <Field label="رفع صور من جهازك (حتى 10 صور، 4 ميجابايت إجمالي الرفع)" wide><Input name="imageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple/></Field>
-                      <Field label="صور الألوان: اللون=رابط الصورة" wide><Textarea name="colorImages" rows={3} defaultValue={Object.entries(productEditor?.colorImages || {}).map(([color, image]) => color + '=' + image).join('\n')}/></Field>
+                      <Field label="رفع صور من جهازك (حتى 10 صور، 4 ميجابايت إجمالي الرفع)" wide>
+                        <Input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple onChange={(event) => {
+                          const files = Array.from(event.target.files || []);
+                          setSelectedProductImages((current) => [...current, ...files.map((file) => ({ file, color: '' }))]);
+                          event.target.value = '';
+                        }}/>
+                        {selectedProductImages.length ? <div style={{display:'grid',gap:10,marginTop:12}}>
+                          {selectedProductImages.map((item,index) => <div key={index} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(150px,220px) auto',gap:10,alignItems:'center',padding:10,border:'1px solid #dbeafe',borderRadius:10}}>
+                            <span style={{overflowWrap:'anywhere'}}>{item.file.name}</span>
+                            <select className={styles['admin-select']} required value={item.color} onChange={(event) => setSelectedProductImages((current) => current.map((entry,i) => i === index ? {...entry,color:event.target.value} : entry))}>
+                              <option value="">اختر لون الصورة</option>
+                              {['أسود','أبيض','أزرق','أزرق سماوي','أحمر','أصفر','أخضر','بنفسجي','وردي','ذهبي','فضي','رمادي','برتقالي','بني','بيج','تيتانيوم طبيعي','تيتانيوم أزرق','تيتانيوم أسود','تيتانيوم أبيض'].map((color) => <option key={color} value={color}>{color}</option>)}
+                            </select>
+                            <Button type="button" kind="quiet" onClick={() => setSelectedProductImages((current) => current.filter((_,i) => i !== index))}>إزالة</Button>
+                          </div>)}
+                        </div> : null}
+                      </Field>
                       <Field label="الوصف والتفاصيل" wide><Textarea name="details" rows={6} required minLength={2} maxLength={3000} defaultValue={productEditor?.details || ''}/></Field>
                       <div className={cn(styles['admin-actions'], styles.wide)}>
                         <Button type="submit" disabled={busy}>{busy ? 'جارٍ الحفظ...' : 'حفظ المنتج'}</Button>
