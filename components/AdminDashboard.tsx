@@ -418,14 +418,15 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     event.preventDefault();
     setError('');
     const form = new FormData(event.currentTarget);
+    const editingProduct = productEditor && typeof productEditor === 'object' ? productEditor : null;
     const categoryId = String(form.get('categoryId') || '');
     const storagePrices = parseStoragePrices(String(form.get('storagePrices') || ''));
     const storageOptions = Object.keys(storagePrices);
-    const price = Number(Object.values(storagePrices)[0] ?? productEditor?.price ?? 0);
-    const existingImages = productEditor && productEditor.images ? productEditor.images : parseLines(String(form.get('images') || ''));
+    const price = Number(Object.values(storagePrices)[0] ?? editingProduct?.price ?? 0);
+    const existingImages = editingProduct?.images || parseLines(String(form.get('images') || ''));
     try {
       let images = existingImages;
-      const colorImages: Record<string, string> = { ...(productEditor?.colorImages || {}) };
+      const colorImages: Record<string, string> = { ...(editingProduct?.colorImages || {}) };
       if (selectedProductImages.length) {
         if (selectedProductImages.some((item) => !item.color)) {
           setError('اختر لونًا لكل صورة قبل الحفظ.');
@@ -441,14 +442,14 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         setError('الحد الأقصى 10 صور للمنتج. احذف بعض الصور قبل إضافة صور أخرى.');
         return;
       }
-      const colors = [...new Set([...(productEditor?.colors || []), ...Object.keys(colorImages)])];
+      const colors = [...new Set([...(editingProduct?.colors || []), ...Object.keys(colorImages)])];
       const payload: Record<string, unknown> = {
         action: 'save-product',
-        ...(productEditor ? { id: productEditor.id } : {}),
+        ...(editingProduct ? { id: editingProduct.id } : {}),
         name: form.get('name'),
         categoryId,
         price,
-        ...(productEditor && Number(productEditor.oldPrice) > price ? { oldPrice: productEditor.oldPrice } : {}),
+        ...(editingProduct && Number(editingProduct.oldPrice) > price ? { oldPrice: editingProduct.oldPrice } : {}),
         details: form.get('details'),
         colors,
         storageOptions,
