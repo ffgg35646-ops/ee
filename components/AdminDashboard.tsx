@@ -419,7 +419,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     const storageOptions = parseLines(String(form.get('storageOptions') || ''));
     const storagePrices = parseStoragePrices(String(form.get('storagePrices') || ''));
     const colors = parseLines(String(form.get('colors') || ''));
-    const existingImages = productEditor?.images || parseLines(String(form.get('images') || ''));
+    const existingImages = productEditor && productEditor.images ? productEditor.images : parseLines(String(form.get('images') || ''));
     try {
       const selectedImages = form.getAll('imageFiles').filter((file): file is File => file instanceof File && file.size > 0);
       let images = existingImages;
@@ -504,7 +504,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         logoText: form.get('logoText'),
         whatsappNumber: form.get('whatsappNumber'),
         vatNumber: form.get('vatNumber'),
-        logoBackgroundMode: form.get('logoBackgroundMode'),
+        logoBackgroundMode: form.get('removeLogoBackground') === 'on' ? 'without' : 'with',
         iconOneLinkUrl: form.get('iconOneLinkUrl'),
         iconTwoLinkUrl: form.get('iconTwoLinkUrl'),
         ...(uploadedLogo.length ? { logoMediaId: uploadedLogo[0].id } : {}),
@@ -1162,8 +1162,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                 <Field label="رقم واتساب الدعم"><Input name="whatsappNumber" inputMode="tel" defaultValue={String(store.settings.contact?.whatsappNumber || '')}/></Field>
                 <Field label="الرقم الضريبي"><Input name="vatNumber" defaultValue={String(store.settings.footer?.vatNumber || '')}/></Field>
                 <Field label="أو ارفع صورة الشعار من جهازك"><Input name="logoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
-                <Field label="خلفية الشعار"><select name="logoBackgroundMode" className={styles['admin-select']} defaultValue={String(store.settings.branding?.logoBackgroundMode || 'with')}><option value="with">مع الخلفية</option><option value="without">بدون خلفية</option></select></Field>
-                <Field label="حذف الشعار الحالي"><span><input name="removeLogo" type="checkbox"/> حذف الشعار (عند عدم رفع شعار جديد)</span></Field>
+                <Field label="خيارات الشعار"><span style={{display:'flex',alignItems:'center',gap:18,flexWrap:'wrap'}}><label style={{display:'inline-flex',alignItems:'center',gap:7}}><input name="removeLogoBackground" type="checkbox" defaultChecked={String(store.settings.branding?.logoBackgroundMode || 'with') === 'without'}/> حذف خلفية الشعار</label><label style={{display:'inline-flex',alignItems:'center',gap:7}}><input name="removeLogo" type="checkbox"/> حذف الشعار الحالي (عند عدم رفع شعار جديد)</label></span></Field>
                 <Field label="أو ارفع صورة الأيقونة الأولى"><Input name="iconOneFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
                 <Field label="رابط الأيقونة الأولى"><Input name="iconOneLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconOneLinkUrl || '')}/></Field>
                 <Field label="أو ارفع صورة الأيقونة الثانية"><Input name="iconTwoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
