@@ -448,7 +448,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         name: form.get('name'),
         categoryId,
         price,
-        ...(productEditor && Number(productEditor.oldPrice) > Number(form.get('price')) ? { oldPrice: productEditor.oldPrice } : {}),
+        ...(productEditor && Number(productEditor.oldPrice) > price ? { oldPrice: productEditor.oldPrice } : {}),
         details: form.get('details'),
         colors,
         storageOptions,
@@ -982,7 +982,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                     <form onSubmit={submitProduct} className={styles['admin-product-editor-grid']}>
                       <Field label="اسم المنتج"><Input name="name" required minLength={2} maxLength={120} defaultValue={productEditor?.name || ''}/></Field>
                       <Field label="القسم"><select name="categoryId" required className={styles['admin-select']} defaultValue={productEditor?.categoryId || categories[0]?.id || ''}><option value="" disabled>اختر القسم</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></Field>
-                      <Field label="سعر كل مساحة: 512GB=999"><Textarea name="storagePrices" rows={3} required defaultValue={Object.entries(productEditor?.storagePrices || {}).map(([key, value]) => key + '=' + value).join('\n')} placeholder={'512GB=999\n1TB=1199'}/></Field>
+                      <Field label="سعر كل مساحة (أول سعر هو السعر الافتراضي/الحالي): 512GB=999"><Textarea name="storagePrices" rows={3} required defaultValue={Object.entries(productEditor?.storagePrices || {}).map(([key, value]) => key + '=' + value).join('\n')} placeholder={'512GB=999\n1TB=1199'}/></Field>
                       <Field label="المواصفات (كل مواصفة في سطر)"><Textarea name="specifications" rows={4} defaultValue={lines(productEditor?.specifications)}/></Field>
                       <Field label="رفع صور من جهازك (حتى 10 صور، 4 ميجابايت إجمالي الرفع)" wide>
                         <Input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple onChange={(event) => {
