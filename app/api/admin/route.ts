@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
 import { getInstallmentSettings } from '@/lib/installment-settings';
-import { getAdminFromRequest, ensureBootstrapAdmin, hashAdminPassword } from '@/lib/admin-auth';
+import { getAdminFromRequest, ensureBootstrapAdmin, hashAdminPassword, ADMIN_PERMISSION_KEYS } from '@/lib/admin-auth';
 import { listCategories, sortStoreCategoriesBySourceOrder, type StoreCategory, type StoredProduct } from '@/lib/catalog';
 import { discoverAlBragCategoryProductUrls, discoverAlBragProductUrls, importAlBragProduct } from '@/lib/source-product-importer';
 import { isPhoneCaseProduct } from '@/lib/phone-case';
@@ -82,6 +82,28 @@ async function authorized(request: NextRequest) {
   const db = await getDb();
   const admin = await getAdminFromRequest(db, request);
   return admin ? { db, admin } : null;
+}
+
+function hasAdminPermission(admin: { role: string; permissions?: string[] }, permission: string) {
+  return admin.role === 'super_admin' || Boolean(admin.permissions?.includes(permission));
+}
+
+function permissionForAction(action: string): string | null {
+  if (action === 'save-installment-settings') return 'installments';
+  if (['create-discount', 'toggle-discount'].includes(action)) return 'discounts';
+  if (['save-product', 'delete-product', 'discover-category-catalog', 'discover-catalog', 'process-catalog-batch', 'stop-catalog-import', 'create-case-mask-session', 'preview-single-product', 'confirm-single-product'].includes(action)) return 'products';
+  if (['save-category', 'delete-category', 'reorder-categories'].includes(action)) return 'categories';
+  if (['update-order', 'order-notice'].includes(action)) return 'orders';
+  if (action === 'save-store-settings') return 'store-data';
+  if (action === 'save-store-theme') return 'store-colors';
+  if (action === 'save-store-page') return 'store-page-editor';
+  if (['add-banner', 'add-banner-media', 'delete-banner'].includes(action)) return 'store-banners';
+  if (['add-category-banner', 'add-category-banner-media', 'delete-category-banner'].includes(action)) return 'store-category-banners';
+  if (['set-review-visibility', 'delete-review'].includes(action)) return 'reviews';
+  if (['create-admin', 'toggle-admin'].includes(action)) return 'admins';
+  if (['change-my-email', 'change-my-password'].includes(action)) return 'security';
+  if (['save-telegram-settings', 'test-telegram-connection', 'update-telegram-webhook', 'refresh-telegram-status'].includes(action)) return 'store-telegram';
+  return null;
 }
 
 async function readView(db: Awaited<ReturnType<typeof getDb>>, view: string, request: NextRequest, adminEmail: string) {
@@ -266,7 +288,7 @@ function readProductPayload(body: Body) {
   return { name, categoryId, price, details, colors, storageOptions, storagePrices, specifications, images, colorImages, oldPrice };
 }
 
-async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id: string; email: string; role: string }, action: string, body: Body) {
+async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id: string; email: string; role: string; permissions?: string[] }, action: string, body: Body) {
   const now = new Date();
 
   if (action === 'save-installment-settings') {
@@ -948,15 +970,23 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
   }
 
   if (action === 'create-admin') {
-    if (admin.role !== 'super_admin') throw new Error('هذه العملية متاحة للمدير الرئيسي فقط.');
+    if (!hasAdminPermission(admin, 'admins')) throw new Error('ليس لديك صلاحية إدارة حسابات المديرين.');
     const email = textValue(body.email, 190).toLowerCase();
     const password = textValue(body.password, 256);
     const name = textValue(body.name, 80) || 'مدير';
+    const requestedPermissions = stringList(body.permissions, ADMIN_PERMISSION_KEYS.length, 60);
+    const permissions = requestedPermissions.filter((key): key is typeof ADMIN_PERMISSION_KEYS[number] =>
+      ADMIN_PERMISSION_KEYS.includes(key as typeof ADMIN_PERMISSION_KEYS[number])
+    );
+    if (!permissions.length || permissions.length !== requestedPermissions.length) throw new Error('اختر صفحة واحدة على الأقل من الصلاحيات المتاحة.');
+    if (admin.role !== 'super_admin' && permissions.some((permission) => !hasAdminPermission(admin, permission))) {
+      throw new Error('لا يمكنك منح صلاحيات لا تملكها.');
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 10) throw new Error('أدخل بريدًا صالحًا وكلمة مرور لا تقل عن 10 أحرف.');
     const collection = db.collection('admin_users');
     const salt = randomBytes(18).toString('hex');
     try {
-      await collection.insertOne({ _id: new ObjectId(), email, name, passwordSalt: salt, passwordHash: hashAdminPassword(password, salt), role: 'admin', active: true, createdAt: now, updatedAt: now });
+      await collection.insertOne({ _id: new ObjectId(), email, name, passwordSalt: salt, passwordHash: hashAdminPassword(password, salt), role: 'admin', permissions, active: true, createdAt: now, updatedAt: now });
     } catch (error) {
       if (error && typeof error === 'object' && 'code' in error && error.code === 11000) throw new Error('هذا البريد مسجل بالفعل.');
       throw error;
@@ -964,10 +994,10 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     return { message: 'تم إنشاء حساب المدير.' };
   }
   if (action === 'toggle-admin') {
-    if (admin.role !== 'super_admin') throw new Error('هذه العملية متاحة للمدير الرئيسي فقط.');
+    if (!hasAdminPermission(admin, 'admins')) throw new Error('ليس لديك صلاحية إدارة حسابات المديرين.');
     const id = textValue(body.id, 40);
     if (!ObjectId.isValid(id) || id === admin.id || typeof body.active !== 'boolean') throw new Error('بيانات الحساب غير صالحة.');
-    const result = await db.collection('admin_users').updateOne({ _id: new ObjectId(id) }, { $set: { active: body.active, updatedAt: now } });
+    const result = await db.collection('admin_users').updateOne({ _id: new ObjectId(id), role: 'admin' }, { $set: { active: body.active, updatedAt: now } });
     if (!result.matchedCount) throw new Error('الحساب غير موجود.');
     return { message: body.active ? 'تم تفعيل الحساب.' : 'تم إيقاف الحساب.' };
   }
@@ -1021,11 +1051,36 @@ export async function GET(request: NextRequest) {
     const session = await authorized(request);
     if (!session) return NextResponse.json({ error: 'انتهت جلسة الإدارة.' }, { status: 401, headers: NO_STORE });
     const view = request.nextUrl.searchParams.get('view') || 'dashboard';
-    if (['admins', 'store-telegram'].includes(view) && session.admin.role !== 'super_admin') {
-      return NextResponse.json({ error: 'إدارة حسابات المديرين متاحة للمدير الرئيسي فقط.' }, { status: 403, headers: NO_STORE });
+    const accessFor = request.nextUrl.searchParams.get('accessFor') || '';
+    const section = request.nextUrl.searchParams.get('section') || '';
+    let permissionView = view;
+    if (view === 'store') {
+      permissionView = section;
+      if (!['store-data', 'store-colors', 'store-pages', 'store-page-editor', 'store-banners', 'store-category-banners'].includes(section)) {
+        return NextResponse.json({ error: 'القسم غير موجود.' }, { status: 404, headers: NO_STORE });
+      }
+    } else if (view === 'import') {
+      permissionView = 'products';
+    } else if (view === 'categories' && accessFor === 'products') {
+      permissionView = 'products';
+    } else if (view === 'products' && accessFor === 'discounts') {
+      permissionView = 'discounts';
+    }
+    if (!ADMIN_PERMISSION_KEYS.includes(permissionView as typeof ADMIN_PERMISSION_KEYS[number]) || !hasAdminPermission(session.admin, permissionView)) {
+      return NextResponse.json({ error: 'ليس لديك صلاحية الدخول إلى هذه الصفحة.' }, { status: 403, headers: NO_STORE });
     }
     const data = await readView(session.db, view, request, session.admin.email);
     if (!data) return NextResponse.json({ error: 'القسم غير موجود.' }, { status: 404, headers: NO_STORE });
+    if (view === 'store') {
+      const storeData = data as { settings?: Record<string, unknown>; pages?: unknown[]; banners?: unknown[]; categories?: unknown[]; categoryBanners?: unknown[] };
+      return NextResponse.json({
+        settings: hasAdminPermission(session.admin, 'store-data') ? storeData.settings || {} : (hasAdminPermission(session.admin, 'store-colors') && storeData.settings?.theme ? { theme: storeData.settings.theme } : {}),
+        pages: hasAdminPermission(session.admin, 'store-pages') || hasAdminPermission(session.admin, 'store-page-editor') ? storeData.pages || [] : [],
+        banners: hasAdminPermission(session.admin, 'store-banners') ? storeData.banners || [] : [],
+        categories: hasAdminPermission(session.admin, 'store-category-banners') ? storeData.categories || [] : [],
+        categoryBanners: hasAdminPermission(session.admin, 'store-category-banners') ? storeData.categoryBanners || [] : []
+      }, { headers: NO_STORE });
+    }
     return NextResponse.json(data, { headers: NO_STORE });
   } catch (error) {
     console.error('Admin read failed:', error instanceof Error ? error.message : 'Unknown error');
@@ -1040,8 +1095,9 @@ export async function POST(request: NextRequest) {
     if (!session) return NextResponse.json({ error: 'انتهت جلسة الإدارة.' }, { status: 401, headers: NO_STORE });
     const body = await request.json() as Body;
     const action = textValue(body.action, 60);
-    if (['save-telegram-settings', 'test-telegram-connection', 'update-telegram-webhook', 'refresh-telegram-status'].includes(action) && session.admin.role !== 'super_admin') {
-      return NextResponse.json({ error: 'إعدادات بوت تيليجرام متاحة للمدير الرئيسي فقط.' }, { status: 403, headers: NO_STORE });
+    const requiredPermission = permissionForAction(action);
+    if (!requiredPermission || !hasAdminPermission(session.admin, requiredPermission)) {
+      return NextResponse.json({ error: 'ليس لديك صلاحية تنفيذ هذه العملية.' }, { status: 403, headers: NO_STORE });
     }
     const result = await performAction(session.db, session.admin, action, body);
     return NextResponse.json({ success: true, ...result }, { headers: NO_STORE });

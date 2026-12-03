@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import styles from '@/app/admin/admin.module.css';
 import { DEFAULT_STORE_THEME, normalizeStoreTheme, STORE_THEME_FIELDS, type StoreThemeColors } from '@/lib/store-theme';
 
-type AdminUser = { id: string; email: string; name: string; role: 'super_admin' | 'admin'; active?: boolean };
+type AdminUser = { id: string; email: string; name: string; role: 'super_admin' | 'admin'; permissions?: string[]; active?: boolean };
 type AnyRow = Record<string, unknown>;
 type ProductRow = AnyRow & {
   id: string; name: string; category: string; categoryId: string; price: number;
@@ -67,9 +67,21 @@ const SETTINGS_NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'store-telegram', label: 'إعدادات بوت تيليجرام', icon: '✈' },
   { id: 'store-pages', label: 'السياسات وخدمة العملاء', icon: '▧' },
   { id: 'store-banners', label: 'السلايدر والعروض', icon: '▧' },
+  { id: 'store-category-banners', label: 'سلايدر الأقسام', icon: '▧' },
   { id: 'reviews', label: 'تقييمات العملاء', icon: '☆' },
   { id: 'admins', label: 'المديرون', icon: '♙' },
   { id: 'security', label: 'كلمة المرور والأمان', icon: '⌑' }
+];
+
+const ADMIN_PERMISSION_OPTIONS: Array<{ id: ViewKey; label: string }> = [
+  { id: 'dashboard', label: 'الرئيسية' }, { id: 'products', label: 'المنتجات' },
+  { id: 'categories', label: 'الأقسام' }, { id: 'orders', label: 'طلبات العملاء' },
+  { id: 'installments', label: 'إعدادات التقسيط' }, { id: 'discounts', label: 'الخصومات' },
+  { id: 'store-data', label: 'بيانات المتجر والفوتر' }, { id: 'store-colors', label: 'ألوان المتجر' },
+  { id: 'store-pages', label: 'السياسات وخدمة العملاء' }, { id: 'store-page-editor', label: 'تعديل صفحات المتجر' },
+  { id: 'store-banners', label: 'السلايدر والعروض' }, { id: 'store-category-banners', label: 'سلايدر الأقسام' },
+  { id: 'reviews', label: 'تقييمات العملاء' }, { id: 'admins', label: 'المديرون' },
+  { id: 'security', label: 'كلمة المرور والأمان' }, { id: 'store-telegram', label: 'إعدادات بوت تيليجرام' }
 ];
 
 const PAGE_OPTIONS = [
@@ -192,7 +204,7 @@ function Panel({ title, subtitle, action, children }: { title: string; subtitle?
 
 export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUser }) {
   const router = useRouter();
-  const [view, setView] = useState<ViewKey>('dashboard');
+  const [view, setView] = useState<ViewKey>(() => initialAdmin.role === 'super_admin' || initialAdmin.permissions?.includes('dashboard') ? 'dashboard' : (ADMIN_PERMISSION_OPTIONS.find((item) => initialAdmin.permissions?.includes(item.id))?.id || 'dashboard'));
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -228,7 +240,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [caseMaskLinks, setCaseMaskLinks] = useState<Record<string, string>>({});
   const [selectedPage, setSelectedPage] = useState<string>('privacy');
   const [pageContent, setPageContent] = useState('');
-  const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '' });
+  const [adminForm, setAdminForm] = useState<{ name: string; email: string; password: string; permissions: string[] }>({ name: '', email: '', password: '', permissions: [] });
+  const [permissionPickerOpen, setPermissionPickerOpen] = useState(false);
   const [securityForm, setSecurityForm] = useState({ currentPassword: '', newPassword: '' });
   const [adminEmail, setAdminEmail] = useState(initialAdmin.email);
   const [emailDraft, setEmailDraft] = useState(initialAdmin.email);
@@ -240,6 +253,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [adminLogoText, setAdminLogoText] = useState('أرض الجوال');
 
   const isSuperAdmin = initialAdmin.role === 'super_admin';
+  const canAccessView = (target: ViewKey) => isSuperAdmin || Boolean(initialAdmin.permissions?.includes(target));
   const activeNav = NAV.find((item) => item.id === view) || SETTINGS_NAV.find((item) => item.id === view);
   const selectedPageTitle = PAGE_OPTIONS.find(([key]) => key === selectedPage)?.[1] || 'صفحة المتجر';
   const currentPage = useMemo(
@@ -258,7 +272,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         const suffix = query.trim() ? '&q=' + encodeURIComponent(query.trim()) : '';
         const [data, categoryData] = await Promise.all([
           apiGet<{ products: ProductRow[] }>('products', query.trim() ? { q: query.trim() } : undefined),
-          apiGet<{ categories: CategoryRow[] }>('categories')
+          apiGet<{ categories: CategoryRow[] }>('categories', { accessFor: 'products' })
         ]);
         setProducts(data.products || []);
         setCategories(categoryData.categories || []);
@@ -276,7 +290,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       } else if (target === 'discounts') {
         const [discountData, productData] = await Promise.all([
           apiGet<{ discounts: DiscountRow[] }>('discounts'),
-          apiGet<{ products: ProductRow[] }>('products')
+          apiGet<{ products: ProductRow[] }>('products', { accessFor: 'discounts' })
         ]);
         setDiscounts(discountData.discounts || []);
         setProducts(productData.products || []);
@@ -291,14 +305,13 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           webhookSecret: ''
         });
       } else if (target === 'store-data' || target === 'store-pages' || target === 'store-page-editor' || target === 'store-banners' || target === 'store-category-banners' || target === 'store-colors') {
-        const data = await apiGet<StoreData>('store');
+        const data = await apiGet<StoreData>('store', { section: target });
         setStore({ settings: data.settings || {}, pages: data.pages || [], banners: data.banners || [], categories: data.categories || [], categoryBanners: data.categoryBanners || [] });
         setThemeColors(normalizeStoreTheme(data.settings?.theme?.colors));
       } else if (target === 'reviews') {
         const data = await apiGet<{ reviews: ReviewRow[] }>('reviews');
         setReviews(data.reviews || []);
       } else if (target === 'admins') {
-        if (!isSuperAdmin) throw new Error('إدارة الحسابات متاحة للمدير الرئيسي فقط.');
         const data = await apiGet<{ admins: AdminUser[] }>('admins');
         setAdmins(data.admins || []);
       }
@@ -405,7 +418,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   function changeView(target: ViewKey) {
     setError('');
     setNotice('');
-    if ((target === 'admins' || target === 'store-telegram') && !isSuperAdmin) return;
+    if (!canAccessView(target)) { setError('ليس لديك صلاحية الدخول إلى هذه الصفحة.'); return; }
     if (SETTINGS_NAV.some((item) => item.id === target)) setSettingsOpen(true);
     setView(target);
     setQuery('');
@@ -709,7 +722,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       });
       setNotice(result.message || 'تمت إضافة صورة القسم.');
       formElement.reset();
-      await loadView('store-banners');
+      await loadView('store-category-banners');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذرت إضافة صورة القسم.');
     } finally { setBusy(false); }
@@ -717,8 +730,9 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
 
   async function submitAdmin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!adminForm.permissions.length) { setError('اختر صفحة واحدة على الأقل ضمن صلاحيات الأدمن.'); return; }
     const okay = await runAction({ action: 'create-admin', ...adminForm }, 'admins');
-    if (okay) setAdminForm({ name: '', email: '', password: '' });
+    if (okay) { setAdminForm({ name: '', email: '', password: '', permissions: [] }); setPermissionPickerOpen(false); }
   }
 
   async function submitPassword(event: FormEvent<HTMLFormElement>) {
@@ -825,7 +839,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         <div>
           <div className={styles['admin-nav-label']}>إدارة المتجر</div>
           <nav className={styles['admin-nav']}>
-            {NAV.map((item) => (
+            {NAV.filter((item) => canAccessView(item.id)).map((item) => (
               <button key={item.id} type="button" onClick={() => changeView(item.id)}
                 className={cn(styles['admin-nav-button'], view === item.id && styles['is-active'])}>
                 <span>{item.icon}</span><span>{item.label}</span>
@@ -841,8 +855,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
             </button>
             {settingsOpen ? (
               <nav className={styles['admin-subnav']}>
-                {SETTINGS_NAV.map((item) => {
-                  if ((item.id === 'admins' || item.id === 'store-telegram') && !isSuperAdmin) return null;
+                {SETTINGS_NAV.filter((item) => canAccessView(item.id)).map((item) => {
                   return <button key={item.id} type="button" onClick={() => changeView(item.id)}
                     className={cn(styles['admin-nav-sub-button'], view === item.id && styles['is-active'])}>
                     <span>{item.icon}</span><span>{item.label}</span>
@@ -1226,7 +1239,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
             </Panel>
           ) : null}
 
-          {!loading && view === 'store-telegram' && isSuperAdmin ? (
+          {!loading && view === 'store-telegram' && canAccessView('store-telegram') ? (
             <Panel title="إعدادات بوت تيليجرام">
               <form onSubmit={saveTelegramSettings} style={{ width: 'min(100%, 520px)', margin: '0 auto', display: 'grid', gap: 15 }}>
                 <Field label="Token">
@@ -1338,7 +1351,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
             </Panel>
           ) : null}
 
-          {!loading && view === 'store-banners' ? (
+          {!loading && view === 'store-category-banners' ? (
             <Panel title="سلايدر الأقسام" subtitle="حدد القسم وحجم الصورة، ثم ارفع الصورة مباشرة.">
               <form onSubmit={addCategoryBanner} className={styles['admin-slider-upload']}>
                 <Field label="القسم">
@@ -1463,14 +1476,17 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
             </Panel>
           ) : null}
 
-          {!loading && view === 'admins' && isSuperAdmin ? (
+          {!loading && view === 'admins' && canAccessView('admins') ? (
             <>
-              <Panel title="إنشاء حساب مدير" subtitle="الحسابات الإضافية بصلاحية مدير، أما حسابك الحالي فهو المدير الرئيسي.">
+              <Panel title="إنشاء حساب مدير" subtitle="حدد صفحات لوحة الإدارة التي يُسمح للحساب الجديد بالدخول إليها.">
                 <form onSubmit={submitAdmin} className={styles['admin-editor-grid']}>
                   <Field label="اسم المدير"><Input value={adminForm.name} onChange={(event) => setAdminForm({ ...adminForm, name: event.target.value })} placeholder="اسم المدير"/></Field>
                   <Field label="البريد الإلكتروني"><Input type="email" required value={adminForm.email} onChange={(event) => setAdminForm({ ...adminForm, email: event.target.value })}/></Field>
                   <Field label="كلمة المرور (10 أحرف على الأقل)"><Input type="password" required minLength={10} value={adminForm.password} onChange={(event) => setAdminForm({ ...adminForm, password: event.target.value })}/></Field>
-                  <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>إنشاء الحساب</Button></div>
+                  <div className={cn(styles['admin-actions'], styles.wide)}>
+                    <Button type="button" kind="secondary" onClick={() => setPermissionPickerOpen(true)}>صلاحيات الأدمن ({adminForm.permissions.length} صفحة محددة)</Button>
+                    <Button type="submit" disabled={busy || !adminForm.permissions.length}>إنشاء الحساب</Button>
+                  </div>
                 </form>
               </Panel>
               <Panel title="حسابات الإدارة">
@@ -1485,6 +1501,28 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                 </div>
               </Panel>
             </>
+          ) : null}
+
+          {permissionPickerOpen ? (
+            <div className={styles['admin-modal-backdrop']} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPermissionPickerOpen(false); }}>
+              <section className={styles['admin-modal']} role="dialog" aria-modal="true" aria-labelledby="admin-permissions-title">
+                <h2 id="admin-permissions-title">صلاحيات الأدمن</h2>
+                <p className={styles['admin-muted']}>حدد صفحات لوحة الإدارة المسموح لهذا الحساب بالدخول إليها.</p>
+                <div className={styles['admin-editor-grid']}>
+                  {ADMIN_PERMISSION_OPTIONS.map((option) => (
+                    <label key={option.id} className={styles['admin-form-field']} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <input type="checkbox" checked={adminForm.permissions.includes(option.id)}
+                        onChange={(event) => setAdminForm((current) => ({ ...current, permissions: event.target.checked ? [...current.permissions, option.id] : current.permissions.filter((permission) => permission !== option.id) }))}/>
+                      <span>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className={styles['admin-actions']}>
+                  <Button type="button" onClick={() => setPermissionPickerOpen(false)}>تم</Button>
+                  <Button type="button" kind="quiet" onClick={() => setAdminForm((current) => ({ ...current, permissions: [] }))}>إلغاء تحديد الكل</Button>
+                </div>
+              </section>
+            </div>
           ) : null}
 
           {!loading && view === 'security' ? (
