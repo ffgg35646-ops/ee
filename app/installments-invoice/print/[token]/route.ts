@@ -246,7 +246,7 @@ export async function GET(
       '<header class="header">',
       '<div class="side"><b>' + projectNameHtml + '</b>متجر إلكتروني للجوالات والأجهزة الذكية</div>',
       '<div class="logo">' + logoTextHtml + '</div>',
-      '<div class="side"><b>' + projectNameHtml + '</b>Mobile &amp; Smart Devices Store</div>',
+      '<div class="side"><b>' + projectNameHtml + '</b></div>',
       '</header>',
       '<div class="dateno"><div class="no">No. ' + escapeHtml(orderNumber) + '</div><div class="date">' + escapeHtml(dateText) + '</div></div>',
       '<section class="welcome">',
