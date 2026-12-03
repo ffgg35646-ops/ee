@@ -288,7 +288,7 @@ function readProductPayload(body: Body) {
   return { name, categoryId, price, details, colors, storageOptions, storagePrices, specifications, images, colorImages, oldPrice };
 }
 
-async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id: string; email: string; role: string }, action: string, body: Body) {
+async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id: string; email: string; role: string; permissions?: string[] }, action: string, body: Body) {
   const now = new Date();
 
   if (action === 'save-installment-settings') {
