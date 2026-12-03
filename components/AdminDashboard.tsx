@@ -419,7 +419,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     const storageOptions = parseLines(String(form.get('storageOptions') || ''));
     const storagePrices = parseStoragePrices(String(form.get('storagePrices') || ''));
     const colors = parseLines(String(form.get('colors') || ''));
-    const existingImages = productEditor?.images || parseLines(String(form.get('images') || ''));
+    const existingImages = productEditor && productEditor.images ? productEditor.images : parseLines(String(form.get('images') || ''));
     try {
       const selectedImages = form.getAll('imageFiles').filter((file): file is File => file instanceof File && file.size > 0);
       let images = existingImages;
