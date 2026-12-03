@@ -21,6 +21,26 @@ const PRODUCT_COLOR_OPTIONS = [
   { name: 'تيتانيوم أبيض', hex: '#d9d9d6' }
 ];
 
+// مكتبة الألوان تحتفظ بكل الألوان الحالية وتضيف درجات وألوانًا جديدة.
+const PRODUCT_COLOR_LIBRARY = [
+  ...PRODUCT_COLOR_OPTIONS,
+  { name: 'كحلي', hex: '#172554' }, { name: 'أزرق ملكي', hex: '#1d4ed8' },
+  { name: 'أزرق داكن', hex: '#1e40af' }, { name: 'تركواز', hex: '#0d9488' },
+  { name: 'سماوي فاتح', hex: '#7dd3fc' }, { name: 'أخضر زيتوني', hex: '#65743a' },
+  { name: 'أخضر فاتح', hex: '#86efac' }, { name: 'نعناعي', hex: '#a7f3d0' },
+  { name: 'أخضر زمردي', hex: '#047857' }, { name: 'نبيتي', hex: '#881337' },
+  { name: 'خمري', hex: '#7f1d1d' }, { name: 'مرجاني', hex: '#fb7185' },
+  { name: 'موف', hex: '#c084fc' }, { name: 'ليلكي', hex: '#d8b4fe' },
+  { name: 'لافندر', hex: '#a78bfa' }, { name: 'وردي فاتح', hex: '#f9a8d4' },
+  { name: 'خوخي', hex: '#fdba9a' }, { name: 'كريمي', hex: '#fff1d6' },
+  { name: 'عاجي', hex: '#f5f0dc' }, { name: 'شامبين', hex: '#e7d3a8' },
+  { name: 'نحاسي', hex: '#b87333' }, { name: 'برونزي', hex: '#cd7f32' },
+  { name: 'رصاصي داكن', hex: '#4b5563' }, { name: 'رمادي فاتح', hex: '#e5e7eb' },
+  { name: 'جرافيت', hex: '#374151' }, { name: 'تيتانيوم صحراوي', hex: '#a99b83' },
+  { name: 'تيتانيوم أزرق فاتح', hex: '#829bb3' }, { name: 'تيتانيوم بنفسجي', hex: '#77708c' },
+  { name: 'أصفر خردلي', hex: '#ca8a04' }, { name: 'ليموني', hex: '#d9f99d' }
+];
+
 type ProductRow = AnyRow & {
   id: string; name: string; category: string; categoryId: string; price: number;
   oldPrice?: number; details: string; shortDescription?: string; colors?: string[]; colorImages?: Record<string, string>;
@@ -1039,7 +1059,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                                     <button type="button" onClick={() => setProductColorPickerIndex(null)} style={{ border: 0, background: 'transparent', color: '#64748b', cursor: 'pointer', fontSize: 18 }}>×</button>
                                   </div>
                                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 8 }}>
-                                    {PRODUCT_COLOR_OPTIONS.map((color) => (
+                                    {PRODUCT_COLOR_LIBRARY.map((color) => (
                                       <button key={color.name} type="button" title={color.name} onClick={() => {
                                         setSelectedProductImages((current) => current.map((entry,i) => i === index ? {...entry,color:color.name} : entry));
                                         setProductColorPickerIndex(null);
