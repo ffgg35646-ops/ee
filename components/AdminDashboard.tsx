@@ -952,7 +952,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                                         <Button kind="danger" onClick={() => { if (window.confirm('حذف المنتج «' + product.name + '»؟')) void runAction({ action: 'delete-product', id: product.id }, 'products'); }}>حذف</Button>
                                       </div></td>
                                       <td>{product.category}</td>
-                                      <td><strong>{money(product.price)}</strong>{product.oldPrice ? <><br/><small className={styles['admin-muted']}>قبل {money(product.oldPrice)}</small></> : null}</td>
+                                      <td><strong>{money(product.price)}</strong></td>
                                       <td>{product.storageOptions?.join('، ') || '—'}</td>
                                       <td>{product.sourceProductUrl ? <span className={styles['admin-pill']}>مستورد</span> : <span className={styles['admin-pill']}>يدوي</span>}</td>
                                     </tr>
