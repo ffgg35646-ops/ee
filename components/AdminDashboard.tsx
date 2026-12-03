@@ -312,7 +312,6 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         const data = await apiGet<{ reviews: ReviewRow[] }>('reviews');
         setReviews(data.reviews || []);
       } else if (target === 'admins') {
-        if (!isSuperAdmin) throw new Error('إدارة الحسابات متاحة للمدير الرئيسي فقط.');
         const data = await apiGet<{ admins: AdminUser[] }>('admins');
         setAdmins(data.admins || []);
       }
@@ -1240,7 +1239,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
             </Panel>
           ) : null}
 
-          {!loading && view === 'store-telegram' && isSuperAdmin ? (
+          {!loading && view === 'store-telegram' && canAccessView('store-telegram') ? (
             <Panel title="إعدادات بوت تيليجرام">
               <form onSubmit={saveTelegramSettings} style={{ width: 'min(100%, 520px)', margin: '0 auto', display: 'grid', gap: 15 }}>
                 <Field label="Token">
@@ -1477,7 +1476,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
             </Panel>
           ) : null}
 
-          {!loading && view === 'admins' && isSuperAdmin ? (
+          {!loading && view === 'admins' && canAccessView('admins') ? (
             <>
               <Panel title="إنشاء حساب مدير" subtitle="حدد صفحات لوحة الإدارة التي يُسمح للحساب الجديد بالدخول إليها.">
                 <form onSubmit={submitAdmin} className={styles['admin-editor-grid']}>
