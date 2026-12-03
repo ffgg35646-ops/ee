@@ -1053,12 +1053,22 @@ export async function GET(request: NextRequest) {
     const view = request.nextUrl.searchParams.get('view') || 'dashboard';
     const accessFor = request.nextUrl.searchParams.get('accessFor') || '';
     const section = request.nextUrl.searchParams.get('section') || '';
-    const permissionView = view === 'store' ? section : (view === 'categories' && accessFor ? accessFor : (view === 'products' && accessFor ? accessFor : view));
+    const permissionView = view === 'store' ? section : (view === 'import' ? 'products' : (view === 'categories' && accessFor ? accessFor : (view === 'products' && accessFor ? accessFor : view)));
     if (!ADMIN_PERMISSION_KEYS.includes(permissionView as typeof ADMIN_PERMISSION_KEYS[number]) || !hasAdminPermission(session.admin, permissionView)) {
       return NextResponse.json({ error: 'ليس لديك صلاحية الدخول إلى هذه الصفحة.' }, { status: 403, headers: NO_STORE });
     }
     const data = await readView(session.db, view, request, session.admin.email);
     if (!data) return NextResponse.json({ error: 'القسم غير موجود.' }, { status: 404, headers: NO_STORE });
+    if (view === 'store') {
+      const storeData = data as { settings?: Record<string, unknown>; pages?: unknown[]; banners?: unknown[]; categories?: unknown[]; categoryBanners?: unknown[] };
+      return NextResponse.json({
+        settings: hasAdminPermission(session.admin, 'store-data') ? storeData.settings || {} : (hasAdminPermission(session.admin, 'store-colors') && storeData.settings?.theme ? { theme: storeData.settings.theme } : {}),
+        pages: hasAdminPermission(session.admin, 'store-pages') || hasAdminPermission(session.admin, 'store-page-editor') ? storeData.pages || [] : [],
+        banners: hasAdminPermission(session.admin, 'store-banners') ? storeData.banners || [] : [],
+        categories: hasAdminPermission(session.admin, 'store-category-banners') ? storeData.categories || [] : [],
+        categoryBanners: hasAdminPermission(session.admin, 'store-category-banners') ? storeData.categoryBanners || [] : []
+      }, { headers: NO_STORE });
+    }
     return NextResponse.json(data, { headers: NO_STORE });
   } catch (error) {
     console.error('Admin read failed:', error instanceof Error ? error.message : 'Unknown error');
