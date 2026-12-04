@@ -8347,3 +8347,31 @@ body .product-detail-content .product-detail-current-price-card .product-detail-
   background: color-mix(in srgb, var(--store-accent-text, #073B59) 12%, #FFFFFF) !important;
   color: var(--store-accent-text, #073B59) !important;
 }
+
+/* Product detail text contrast: darken prices, quantity controls, and selected color names. */
+body .product-detail-content .product-storage-choice-capacity,
+body .product-detail-content .product-storage-choice-price,
+body .product-detail-content .product-detail-current-price-card .product-detail-price-label,
+body .product-detail-content .product-detail-current-price-card .product-detail-price-line strong,
+body .product-detail-content .product-detail-current-price-card > small {
+  color: #111111 !important;
+  font-weight: 900 !important;
+}
+body .product-detail-content .product-detail-current-price-card .product-detail-price-line del {
+  color: #292929 !important;
+  font-weight: 750 !important;
+}
+body .product-detail-content .product-detail-quantity button {
+  color: #111111 !important;
+  font-weight: 950 !important;
+  text-shadow: none !important;
+}
+body .product-detail-content .product-detail-quantity span {
+  color: #111111 !important;
+  font-weight: 900 !important;
+}
+body .product-detail-content .product-detail-option-heading > span,
+body .product-detail-content .product-detail-color > span:not(.product-detail-color-dot) {
+  color: #111111 !important;
+  font-weight: 850 !important;
+}
