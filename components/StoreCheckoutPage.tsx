@@ -413,6 +413,7 @@ export default function StoreCheckoutPage() {
         discountAmount: appliedDiscount?.discountAmount ?? 0,
         discountCode: appliedDiscount?.code || '',
         discountPercent: appliedDiscount?.discountPercent ?? 0,
+        discountType: appliedDiscount?.discountType || 'percentage',
         total: payableTotal,
         currency: 'SAR',
         submissionId,
