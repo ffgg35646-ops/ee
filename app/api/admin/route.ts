@@ -298,7 +298,7 @@ async function deactivateSupersededDiscounts(
   adminEmail: string,
   exceptId?: ObjectId
 ) {
-  const collection = db.collection('store_discounts');
+  const collection = db.collection<{ _id?: ObjectId; active?: boolean; scope?: 'all' | 'products'; productIds?: string[]; updatedAt?: Date; updatedByAdminEmail?: string }>('store_discounts');
   const exclude = exceptId ? { _id: { $ne: exceptId } } : {};
   const audit = { updatedAt: now, updatedByAdminEmail: adminEmail };
 
