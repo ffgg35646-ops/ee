@@ -203,7 +203,8 @@ export default function StoreCheckoutPage() {
 
   const cartLines = useMemo(() => Object.entries(cart).map(([cartKey, quantity]) => {
     const { productId, color, storage } = parseCartItemKey(cartKey);
-    return { cartKey, color, storage, product: products.find((item) => item.id === productId), quantity };
+    const product = products.find((item) => item.id === productId || Object.values(item.storageProductIds || {}).includes(productId));
+    return { cartKey, productId, color, storage, product, quantity };
   }).filter((line) => Boolean(line.product)), [cart, products]);
 
   const total = cartLines.reduce((sum, line) => sum + (line.product ? getProductPrice(line.product, line.storage) : 0) * line.quantity, 0);
@@ -211,8 +212,8 @@ export default function StoreCheckoutPage() {
 
   useEffect(() => {
     let active = true;
-    const items: DiscountItemInput[] = cartLines.map(({ product, quantity, storage }) => ({
-      productId: product!.id,
+    const items: DiscountItemInput[] = cartLines.map(({ product, productId, quantity, storage }) => ({
+      productId,
       quantity,
       ...(storage ? { storage } : {})
     }));
@@ -345,8 +346,8 @@ export default function StoreCheckoutPage() {
       return;
     }
 
-    const items = cartLines.map(({ product, quantity, color, storage }) => ({
-      productId: product!.id,
+    const items = cartLines.map(({ product, productId, quantity, color, storage }) => ({
+      productId,
       quantity,
       ...(color ? { color } : {}),
       ...(storage ? { storage } : {})
@@ -401,8 +402,8 @@ export default function StoreCheckoutPage() {
       const checkoutDraft = {
         ...form,
         ...payload,
-        items: cartLines.map(({ product, quantity, color, storage }) => ({
-          productId: product!.id,
+        items: cartLines.map(({ product, productId, quantity, color, storage }) => ({
+          productId,
           name: product!.name,
           unitPrice: getProductPrice(product!, storage),
           quantity,
