@@ -328,7 +328,7 @@ export default function VerifyPhonePage() {
              
             </button>
           </div>
-
+              طلب كلمه سر جديده
           <div style={{ borderTop: '1px solid #eaeaea', paddingTop: '15px', marginTop: '10px' }}>
             <span style={{ fontSize: '13px', color: '#555' }}>Terms of Use | ?Need help</span>
           </div>
