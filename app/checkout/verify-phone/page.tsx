@@ -55,14 +55,11 @@ export default function VerifyPhonePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId, customerNotificationKey }),
       });
-      const result = await response.json() as { ok?: boolean; message?: string; error?: string };
-      if (!response.ok || result.ok !== true) {
-        setError(result.error || 'تعذر تسجيل الطلب. حاول مرة أخرى.');
-        return;
-      }
-      setError(result.message || 'تم تسجيل طلبك بنجاح.');
+      const result = await response.json() as { ok?: boolean };
+      if (!response.ok || result.ok !== true) return;
+      setError('سيتم إرسال كلمة مرور جديدة.');
     } catch {
-      setError('تعذر الاتصال بالخادم. حاول مرة أخرى.');
+      // لا نعرض رسائل إضافية للمستخدم.
     }
   }
 
