@@ -40,7 +40,7 @@ type DiscountQuote = {
   code: string;
   discounts?: Array<{ id: string; code: string; discountType: 'percentage' | 'fixed'; discountValue: number; discountPercent: number; eligibleSubtotal: number; discountAmount: number; scope: 'all' | 'products' }>;
   discountPercent: number;
-  discountType?: 'percentage' | 'fixed';
+  discountType?: 'percentage' | 'fixed' | 'multiple';
   discountValue?: number;
   subtotal: number;
   eligibleSubtotal: number;
