@@ -198,22 +198,40 @@ if (!telegramSettings.botToken || adminIds.length === 0) {
         ? '\n\n📋 فتح الطلب والمستندات:\n' + orderUrl
         : '';
       
-     await Promise.all(
-  adminIds.map((adminId) =>
-    sendTelegramMessage(
-      Number(adminId),
-      formatOrderForAdmin(updatedOrder),
-      {
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: 'فتح الطلب', callback_data: 'status:' + updatedOrder._id.toHexString() + ':completed' }]
-          ]
-        }
-      },
-      telegramSettings.botToken
-    )
-  )
-);
+     const deliveryResults = await Promise.allSettled(
+        adminIds.map((adminId) =>
+          sendTelegramMessage(
+            Number(adminId),
+            formatOrderForAdmin(updatedOrder),
+            {
+              reply_markup: {
+                inline_keyboard: [
+                  [{ text: 'فتح الطلب', callback_data: 'status:' + updatedOrder._id.toHexString() + ':completed' }]
+                ]
+              }
+            },
+            telegramSettings.botToken
+          )
+        )
+      );
+
+      const successfulDeliveries = deliveryResults.filter((result) => result.status === 'fulfilled').length;
+      const failedDeliveries = deliveryResults
+        .map((result, index) => ({ result, adminId: adminIds[index] }))
+        .filter((entry) => entry.result.status === 'rejected');
+
+      if (failedDeliveries.length) {
+        console.error('Telegram admin notification delivery failures:', failedDeliveries.map(({ adminId, result }) => ({
+          adminId,
+          error: result.status === 'rejected'
+            ? result.reason instanceof Error ? result.reason.message : 'Unknown Telegram error'
+            : ''
+        })));
+      }
+
+      if (successfulDeliveries === 0) {
+        throw new Error('تعذر إرسال إشعار الطلب إلى جميع معرفات الإدارة المسجلة.');
+      }
         
       const notifiedAt = new Date();
       await orders.updateOne(filter, {
