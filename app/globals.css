@@ -8295,3 +8295,83 @@ body .product-detail-content .product-detail-current-price-card > small {
     width: 100% !important;
   }
 }
+
+/* Product storage and current price: use the colors configured in Admin > Store Colors. */
+body .product-detail-content .product-storage-choice-grid > button.product-storage-choice,
+body .product-detail-content .product-detail-purchase .product-detail-current-price-card {
+  border-color: var(--store-accent-border, #0B638E) !important;
+  background: linear-gradient(
+    135deg,
+    var(--store-accent-start, #8FD8FF) 0%,
+    var(--store-accent-middle, #56C9F2) 52%,
+    var(--store-accent-end, #35B9E8) 100%
+  ) !important;
+  color: var(--store-accent-text, #073B59) !important;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--store-accent-middle, #56C9F2) 18%, transparent) !important;
+  transition: filter .18s ease, box-shadow .18s ease !important;
+}
+body .product-detail-content .product-storage-choice-grid > button.product-storage-choice:hover,
+body .product-detail-content .product-storage-choice-grid > button.product-storage-choice:focus-visible {
+  border-color: var(--store-accent-border, #0B638E) !important;
+  background: linear-gradient(
+    135deg,
+    var(--store-accent-start, #8FD8FF) 0%,
+    var(--store-accent-middle, #56C9F2) 52%,
+    var(--store-accent-end, #35B9E8) 100%
+  ) !important;
+  color: var(--store-accent-text, #073B59) !important;
+  filter: brightness(.96);
+}
+body .product-detail-content .product-storage-choice-grid > button.product-storage-choice.is-selected {
+  border: 2px solid var(--store-accent-border, #0B638E) !important;
+  background: linear-gradient(
+    135deg,
+    var(--store-accent-start, #8FD8FF) 0%,
+    var(--store-accent-middle, #56C9F2) 52%,
+    var(--store-accent-end, #35B9E8) 100%
+  ) !important;
+  color: var(--store-accent-text, #073B59) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--store-accent-middle, #56C9F2) 24%, transparent),
+    0 5px 14px color-mix(in srgb, var(--store-accent-middle, #56C9F2) 24%, transparent) !important;
+}
+body .product-detail-content .product-detail-current-price-card .product-detail-price-label,
+body .product-detail-content .product-detail-current-price-card .product-detail-price-line,
+body .product-detail-content .product-detail-current-price-card .product-detail-price-line strong,
+body .product-detail-content .product-detail-current-price-card > small {
+  color: var(--store-accent-text, #073B59) !important;
+}
+body .product-detail-content .product-detail-current-price-card .product-detail-price-line del {
+  color: color-mix(in srgb, var(--store-accent-text, #073B59) 72%, transparent) !important;
+}
+body .product-detail-content .product-detail-current-price-card .product-detail-discount {
+  background: color-mix(in srgb, var(--store-accent-text, #073B59) 12%, #FFFFFF) !important;
+  color: var(--store-accent-text, #073B59) !important;
+}
+
+/* Product detail text contrast: darken prices, quantity controls, and selected color names. */
+body .product-detail-content .product-storage-choice-capacity,
+body .product-detail-content .product-storage-choice-price,
+body .product-detail-content .product-detail-current-price-card .product-detail-price-label,
+body .product-detail-content .product-detail-current-price-card .product-detail-price-line strong,
+body .product-detail-content .product-detail-current-price-card > small {
+  color: #111111 !important;
+  font-weight: 900 !important;
+}
+body .product-detail-content .product-detail-current-price-card .product-detail-price-line del {
+  color: #292929 !important;
+  font-weight: 750 !important;
+}
+body .product-detail-content .product-detail-quantity button {
+  color: #111111 !important;
+  font-weight: 950 !important;
+  text-shadow: none !important;
+}
+body .product-detail-content .product-detail-quantity span {
+  color: #111111 !important;
+  font-weight: 900 !important;
+}
+body .product-detail-content .product-detail-option-heading > span,
+body .product-detail-content .product-detail-color > span:not(.product-detail-color-dot) {
+  color: #111111 !important;
+  font-weight: 850 !important;
+}
