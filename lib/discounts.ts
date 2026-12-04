@@ -9,7 +9,11 @@ export type DiscountLine = {
 type StoredDiscount = {
   _id: ObjectId;
   code: string;
-  discountPercent: number;
+  discountPercent?: number;
+  discountType?: 'percentage' | 'fixed';
+  discountValue?: number;
+  startAt?: Date | string;
+  endAt?: Date | string;
   scope: 'all' | 'products';
   productIds?: string[];
   active: boolean;
@@ -20,6 +24,8 @@ export type DiscountQuote = {
   id: string;
   code: string;
   discountPercent: number;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
   scope: 'all' | 'products';
   subtotal: number;
   eligibleSubtotal: number;
@@ -32,8 +38,15 @@ function roundMoney(value: number) {
 }
 
 function quoteForDiscount(discount: StoredDiscount, lines: DiscountLine[]): DiscountQuote | null {
+  const discountType = discount.discountType === 'fixed' ? 'fixed' : 'percentage';
   const discountPercent = Number(discount.discountPercent);
-  if (!discount.active || !Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 99) return null;
+  const discountValue = discountType === 'fixed' ? Number(discount.discountValue) : discountPercent;
+  const now = Date.now();
+  const startAt = discount.startAt ? new Date(discount.startAt).getTime() : NaN;
+  const endAt = discount.endAt ? new Date(discount.endAt).getTime() : NaN;
+  if (!discount.active || (discount.startAt && (!Number.isFinite(startAt) || now < startAt)) || (discount.endAt && (!Number.isFinite(endAt) || now > endAt))) return null;
+  if (discountType === 'percentage' && (!Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 99)) return null;
+  if (discountType === 'fixed' && (!Number.isFinite(discountValue) || discountValue <= 0)) return null;
   if (discount.scope !== 'all' && discount.scope !== 'products') return null;
 
   const subtotal = roundMoney(lines.reduce((sum, line) => sum + Math.max(0, Number(line.lineTotal) || 0), 0));
@@ -43,11 +56,13 @@ function quoteForDiscount(discount: StoredDiscount, lines: DiscountLine[]): Disc
     : lines.reduce((sum, line) => productIds.has(line.productId) ? sum + Math.max(0, Number(line.lineTotal) || 0) : sum, 0));
   if (subtotal <= 0 || eligibleSubtotal <= 0) return null;
 
-  const discountAmount = Math.min(eligibleSubtotal, roundMoney(eligibleSubtotal * discountPercent / 100));
+  const discountAmount = Math.min(eligibleSubtotal, discountType === 'fixed' ? roundMoney(discountValue) : roundMoney(eligibleSubtotal * discountPercent / 100));
   return {
     id: discount._id.toHexString(),
     code: discount.code,
-    discountPercent,
+    discountPercent: discountType === 'percentage' ? discountPercent : 0,
+    discountType,
+    discountValue,
     scope: discount.scope,
     subtotal,
     eligibleSubtotal,
