@@ -199,7 +199,7 @@ export default function ProductDetails({ product }: { product: Product }) {
 
             {availableStorage.length ? (
               <section className="product-detail-option">
-                <div className="product-detail-option-heading"><h2>مساحة التخزين</h2><span>{selectedStorage}</span></div>
+                <div className="product-detail-option-heading"><h2>مساحة التخزين</h2></div>
                 <div className="product-detail-storage-options">
                   {availableStorage.map((storage) => (
                     <button type="button" key={storage} className={selectedStorage === storage ? 'is-selected' : ''} onClick={() => setSelectedStorage(storage)} aria-pressed={selectedStorage === storage}>
