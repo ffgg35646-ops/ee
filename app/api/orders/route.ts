@@ -66,7 +66,7 @@ async function sendInitialAdminOrderNotification(db: Awaited<ReturnType<typeof g
       )
     ));
     await db.collection('orders').updateOne(
-      { _id: order._id, checkoutRequestId: order.checkoutRequestId },
+      { _id: order._id },
       { $set: { initialAdminNotificationSentAt: new Date(), initialAdminNotificationSent: true } }
     );
     return true;
@@ -239,7 +239,7 @@ export async function POST(request: NextRequest) {
     const previous = await orders.findOne({ checkoutRequestId: submissionId });
     if (previous) {
       await orders.updateOne({ _id: previous._id }, { $set: { customerNotificationKey } });
-      const notificationSent = previous.initialAdminNotificationSent === true
+      const notificationSent = (previous as StoreOrder & { initialAdminNotificationSent?: boolean }).initialAdminNotificationSent === true
         ? true
         : await sendInitialAdminOrderNotification(db, previous);
       return NextResponse.json({
