@@ -655,7 +655,7 @@ function productStoragePriceLines(product: ProductRow | null) {
   const prices = product.storagePrices || {};
   const options = [...new Set([...(product.storageOptions || []), ...Object.keys(prices)])];
   return options.length
-    ? options.map((storage) => storage + '=' + (prices[storage] ?? product.price)).join('\\n')
+    ? options.map((storage) => storage + '=' + (prices[storage] ?? product.price)).join('\n')
     : String(product.price);
 }
 
