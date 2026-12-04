@@ -96,7 +96,8 @@ export default function ProductDetails({ product }: { product: Product }) {
 
   function handleAdd() {
     if (isAddAnimating) return;
-    const added = addToCart(product.id, quantity, selectedColor || undefined, selectedStorage || undefined);
+    const selectedVariantProductId = (selectedStorage && product.storageProductIds?.[selectedStorage]) || product.id;
+    const added = addToCart(selectedVariantProductId, quantity, selectedColor || undefined, selectedStorage || undefined);
     if (added) {
       setIsAddAnimating(true);
       window.setTimeout(() => router.push('/cart'), 850);
