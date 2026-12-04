@@ -6,7 +6,7 @@ export const ADMIN_COOKIE_NAME = 'ee_admin_session';
 const SESSION_SECONDS = 60 * 60 * 12;
 export const ADMIN_PERMISSION_KEYS = [
   'dashboard', 'products', 'categories', 'orders', 'installments', 'discounts',
-  'store-data', 'store-colors', 'store-pages', 'store-page-editor', 'store-banners',
+  'store-data', 'store-contact', 'store-colors', 'store-pages', 'store-page-editor', 'store-banners',
   'store-category-banners', 'reviews', 'admins', 'security', 'store-telegram'
 ] as const;
 const LEGACY_ADMIN_PERMISSIONS = ADMIN_PERMISSION_KEYS.filter((key) => key !== 'admins' && key !== 'store-telegram');

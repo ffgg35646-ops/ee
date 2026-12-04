@@ -8,6 +8,7 @@ import { listCategories, sortStoreCategoriesBySourceOrder, type StoreCategory, t
 import { discoverAlBragCategoryProductUrls, discoverAlBragProductUrls, importAlBragProduct } from '@/lib/source-product-importer';
 import { isPhoneCaseProduct } from '@/lib/phone-case';
 import { STORE_THEME_FIELDS, isStoreThemeColor, normalizeStoreTheme } from '@/lib/store-theme';
+import { normalizeCustomerContactFields } from '@/lib/customer-contact-fields';
 import { telegramApi } from '@/lib/telegram';
 import { encryptTelegramSecret, getTelegramRuntimeSettings, getTelegramSettingsForAdmin, normalizeTelegramAdminIds, validateTelegramWebhookUrl } from '@/lib/telegram-settings';
 import {
@@ -95,6 +96,7 @@ function permissionForAction(action: string): string | null {
   if (['save-category', 'delete-category', 'reorder-categories'].includes(action)) return 'categories';
   if (['update-order', 'order-notice'].includes(action)) return 'orders';
   if (action === 'save-store-settings') return 'store-data';
+  if (action === 'save-customer-contact-fields') return 'store-contact';
   if (action === 'save-store-theme') return 'store-colors';
   if (action === 'save-store-page') return 'store-page-editor';
   if (['add-banner', 'add-banner-media', 'delete-banner'].includes(action)) return 'store-banners';
@@ -179,7 +181,7 @@ async function readView(db: Awaited<ReturnType<typeof getDb>>, view: string, req
 
   if (view === 'store') {
     const [settings, pages, banners, categories, categoryBanners] = await Promise.all([
-      db.collection<{ _id: string; [key: string]: any }>('store_settings').find({ _id: { $in: ['brand', 'contact', 'footer', 'branding', 'theme'] } })
+      db.collection<{ _id: string; [key: string]: any }>('store_settings').find({ _id: { $in: ['brand', 'contact', 'footer', 'branding', 'theme', 'customer-contact'] } })
         .project({ iconOneImageDataBase64: 0, iconTwoImageDataBase64: 0, iconOneImageSize: 0, iconTwoImageSize: 0 }).toArray(),
       db.collection<{ _id: string; [key: string]: any }>('store_pages').find({}).sort({ _id: 1 }).toArray(),
       db.collection('store_banners').find({ createdBySystem: { $ne: true } }).sort({ createdAt: 1, _id: 1 }).limit(12).toArray(),
@@ -711,6 +713,20 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     return { message: 'تم حفظ إعدادات المتجر.' };
   }
 
+  if (action === 'save-customer-contact-fields') {
+    if (!Array.isArray(body.fields) || body.fields.length > 20) {
+      throw new Error('قائمة خانات التواصل غير صالحة.');
+    }
+    const fields = normalizeCustomerContactFields(body.fields);
+    if (fields.length < 2) throw new Error('يجب الإبقاء على الاسم ورقم الجوال.');
+    await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
+      { _id: 'customer-contact' },
+      { $set: { fields, updatedAt: now, updatedByAdminEmail: admin.email } },
+      { upsert: true }
+    );
+    return { message: 'تم حفظ خانات بيانات تواصل العميل.' };
+  }
+
   if (action === 'save-telegram-settings') {
     const current = await getTelegramRuntimeSettings(db);
     const submittedToken = textValue(body.botToken, 256);
@@ -1056,7 +1072,7 @@ export async function GET(request: NextRequest) {
     let permissionView = view;
     if (view === 'store') {
       permissionView = section;
-      if (!['store-data', 'store-colors', 'store-pages', 'store-page-editor', 'store-banners', 'store-category-banners'].includes(section)) {
+      if (!['store-data', 'store-contact', 'store-colors', 'store-pages', 'store-page-editor', 'store-banners', 'store-category-banners'].includes(section)) {
         return NextResponse.json({ error: 'القسم غير موجود.' }, { status: 404, headers: NO_STORE });
       }
     } else if (view === 'import') {
