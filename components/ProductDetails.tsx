@@ -79,10 +79,6 @@ export default function ProductDetails({ product }: { product: Product }) {
   const colorsSignature = availableColors.join('|');
   const storageSignature = availableStorage.join('|');
   const selectedPrice = getProductPrice(product, selectedStorage);
-  const hasStoragePrice = Boolean(selectedStorage && product.storagePrices?.[selectedStorage]);
-  const comparableOldPrice = hasStoragePrice ? undefined : product.oldPrice;
-  const savings = comparableOldPrice && comparableOldPrice > selectedPrice ? comparableOldPrice - selectedPrice : 0;
-  const discount = savings && comparableOldPrice ? Math.round((savings / comparableOldPrice) * 100) : 0;
 
   useEffect(() => {
     setSelectedColor(initialColor);
@@ -212,14 +208,8 @@ export default function ProductDetails({ product }: { product: Product }) {
             ) : null}
 
             <section className="product-detail-purchase">
-              <div className="product-detail-price product-detail-current-price-card">
-                <span className="product-detail-price-label">السعر الحالي</span>
-                <div className="product-detail-price-line">
-                  <strong>{formatPrice(selectedPrice)}</strong>
-                  {comparableOldPrice && comparableOldPrice > selectedPrice ? <del>{formatPrice(comparableOldPrice)}</del> : null}
-                  {discount > 0 ? <span className="product-detail-discount">خصم {discount}%</span> : null}
-                </div>
-                {savings > 0 ? <small>وفّر {formatPrice(savings)} عند الشراء الآن</small> : null}
+              <div className="product-detail-price product-detail-current-price-card" aria-label="سعر المنتج">
+                <strong className="product-detail-price-only">{formatPrice(selectedPrice)}</strong>
               </div>
               <div className="product-detail-quantity" aria-label="الكمية">
                 <button type="button" onClick={() => setQuantity((current) => Math.max(1, current - 1))} aria-label="تقليل الكمية">−</button>

@@ -8385,3 +8385,33 @@ body .product-detail-content .product-storage-choice-grid > button.product-stora
 body .product-detail-content .product-detail-purchase .product-detail-current-price-card {
   background: #FFFFFF !important;
 }
+
+
+/* Product price: compact price-only surface; keep discount messaging outside this box. */
+body .product-detail-content .product-detail-purchase .product-detail-current-price-card {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  width: fit-content !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 8px 14px !important;
+  gap: 0 !important;
+  background: #FFFFFF !important;
+}
+body .product-detail-content .product-detail-current-price-card .product-detail-price-only {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #111111 !important;
+  font-size: clamp(17px, 1.5vw, 21px) !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+@media (max-width: 760px) {
+  body .product-detail-content .product-detail-purchase .product-detail-current-price-card {
+    width: fit-content !important;
+  }
+}
