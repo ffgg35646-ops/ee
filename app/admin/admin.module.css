@@ -360,7 +360,7 @@
 .admin-brand-mark,.admin-primary-button,.admin-danger-button,.admin-orders-count {
   border-color: var(--store-accent-border, #a91f35) !important;
   background: linear-gradient(110deg, var(--store-accent-start, #d96b72), var(--store-accent-middle, #c94b55) 52%, var(--store-accent-end, #a91f35)) !important;
-  color: var(--store-accent-text, #fff) !important;
+  color: #fff !important;
   box-shadow: 0 5px 14px color-mix(in srgb, var(--store-accent-middle, #c94b55) 20%, transparent) !important;
 }
 .admin-primary-button:hover,.admin-danger-button:hover {
