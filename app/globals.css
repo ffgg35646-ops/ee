@@ -7924,13 +7924,13 @@ body {
 }
 
 
-/* Admin-configurable blue/cyan accent palette for the remaining storefront controls. */
+/* Accent fallbacks stay neutral-red; saved MongoDB theme values are injected into the HTML before first paint. */
 :root {
-  --store-accent-start: #8fd8ff;
-  --store-accent-middle: #56c9f2;
-  --store-accent-end: #35b9e8;
-  --store-accent-text: #073b59;
-  --store-accent-border: #0b638e;
+  --store-accent-start: #d96b72;
+  --store-accent-middle: #c94b55;
+  --store-accent-end: #a91f35;
+  --store-accent-text: #8f2030;
+  --store-accent-border: #a91f35;
 }
 .product-detail-add {
   border: 2px solid var(--store-accent-border, #0b638e) !important;
