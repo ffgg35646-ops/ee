@@ -203,7 +203,8 @@ export default function ProductDetails({ product }: { product: Product }) {
                 <div className="product-detail-storage-options">
                   {availableStorage.map((storage) => (
                     <button type="button" key={storage} className={selectedStorage === storage ? 'is-selected' : ''} onClick={() => setSelectedStorage(storage)} aria-pressed={selectedStorage === storage}>
-                      <span>{storage}</span>
+                      <span className="product-detail-storage-capacity">{storage}</span>
+                      <span className="product-detail-storage-price">{formatPrice(getProductPrice(product, storage))}</span>
                     </button>
                   ))}
                 </div>
