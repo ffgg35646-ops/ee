@@ -145,7 +145,7 @@ export default function Cart2CheckoutPage() {
       discountAmount: Number(saved.discountAmount || 0),
       discountCode: typeof saved.discountCode === 'string' ? saved.discountCode : '',
       discountPercent: Number(saved.discountPercent || 0),
-      discountType: saved.discountType === 'fixed' ? 'fixed' : 'percentage',
+      discountType: saved.discountType === 'multiple' ? 'multiple' : saved.discountType === 'fixed' ? 'fixed' : 'percentage',
       total: Number(saved.total || 0)
     });
     setMethod(saved.installment === 'yes' ? 'installment' : 'cash');
