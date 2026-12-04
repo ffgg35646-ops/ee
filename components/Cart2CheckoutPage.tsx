@@ -25,6 +25,7 @@ type CheckoutDraft = {
   discountAmount?: number;
   discountCode?: string;
   discountPercent?: number;
+  discountType?: 'percentage' | 'fixed';
   currency?: string;
   installment?: 'yes' | 'no';
   installmentDownPayment?: number | string | null;
@@ -38,6 +39,8 @@ type DiscountQuote = {
   id: string;
   code: string;
   discountPercent: number;
+  discountType?: 'percentage' | 'fixed';
+  discountValue?: number;
   subtotal: number;
   eligibleSubtotal: number;
   discountAmount: number;
@@ -49,6 +52,7 @@ type OrderTotals = {
   discountAmount: number;
   discountCode: string;
   discountPercent: number;
+  discountType?: 'percentage' | 'fixed';
   total: number;
 };
 
@@ -108,6 +112,7 @@ export default function Cart2CheckoutPage() {
     discountAmount: 0,
     discountCode: '',
     discountPercent: 0,
+    discountType: 'percentage',
     total: 0
   });
   const [availableDiscount, setAvailableDiscount] = useState<DiscountQuote | null>(null);
@@ -139,6 +144,7 @@ export default function Cart2CheckoutPage() {
       discountAmount: Number(saved.discountAmount || 0),
       discountCode: typeof saved.discountCode === 'string' ? saved.discountCode : '',
       discountPercent: Number(saved.discountPercent || 0),
+      discountType: saved.discountType === 'fixed' ? 'fixed' : 'percentage',
       total: Number(saved.total || 0)
     });
     setMethod(saved.installment === 'yes' ? 'installment' : 'cash');
@@ -283,6 +289,7 @@ export default function Cart2CheckoutPage() {
         discountAmount?: number;
         discountCode?: string;
         discountPercent?: number;
+        discountType?: 'percentage' | 'fixed';
       };
       if (!response.ok || !result.ok || typeof result.total !== 'number' || typeof result.subtotal !== 'number') {
         throw new Error(result.error || 'تعذر تطبيق كود الخصم.');
@@ -293,7 +300,8 @@ export default function Cart2CheckoutPage() {
         total: result.total,
         discountAmount: Number(result.discountAmount || 0),
         discountCode: result.discountCode || availableDiscount.code,
-        discountPercent: Number(result.discountPercent || availableDiscount.discountPercent)
+        discountPercent: Number(result.discountPercent || 0),
+        discountType: result.discountType === 'fixed' || availableDiscount.discountType === 'fixed' ? 'fixed' : 'percentage'
       };
       setTotals(nextTotals);
       const updatedDraft: CheckoutDraft = {
@@ -302,7 +310,8 @@ export default function Cart2CheckoutPage() {
         total: nextTotals.total,
         discountAmount: nextTotals.discountAmount,
         discountCode: nextTotals.discountCode,
-        discountPercent: nextTotals.discountPercent
+        discountPercent: nextTotals.discountPercent,
+        discountType: nextTotals.discountType
       };
       setDraft(updatedDraft);
       try {
@@ -500,7 +509,7 @@ export default function Cart2CheckoutPage() {
                 {discountApplying ? 'جارٍ التطبيق...' : couponAlreadyApplied ? 'تم التطبيق' : totals.discountCode ? 'استبدال الكود' : 'تطبيق'}
               </button>
             </div>
-            {totals.discountCode ? <p className={styles.successMessage}>الكود المطبق: <b dir="ltr">{totals.discountCode}</b> — خصم {totals.discountPercent}٪</p> : null}
+            {totals.discountCode ? <p className={styles.successMessage}>الكود المطبق: <b dir="ltr">{totals.discountCode}</b> — {totals.discountType === 'fixed' ? 'خصم ثابت' : 'خصم ' + totals.discountPercent + '٪'}</p> : null}
             {!totals.discountCode && !availableDiscount && !discountLoading ? <p className={styles.mutedMessage}>لا يوجد كود خصم فعّال ينطبق على منتجات هذه السلة حاليًا.</p> : null}
             {discountMessage ? <p className={styles.successMessage} role="status">{discountMessage}</p> : null}
             {discountError ? <p className={styles.errorMessage} role="alert">{discountError}</p> : null}
