@@ -822,8 +822,12 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     if (suppliedSecret && !/^[A-Za-z0-9_-]{1,256}$/.test(suppliedSecret)) {
       throw new Error('سر Webhook يجب أن يحتوي على حروف إنجليزية وأرقام وشرطة أو شرطة سفلية فقط.');
     }
-    const webhookSecret = suppliedSecret || current.webhookSecret || randomBytes(32).toString('base64url');
     const botTokenChanged = Boolean(submittedToken && submittedToken !== current.botToken);
+    // Rotate the webhook secret with the bot token so the previous bot can no longer
+    // submit updates to this webhook after the bot is replaced.
+    const webhookSecret = suppliedSecret || (botTokenChanged
+      ? randomBytes(32).toString('base64url')
+      : current.webhookSecret || randomBytes(32).toString('base64url'));
     const adminIds = botTokenChanged ? [] : current.adminIds;
     const webhookConfigurationChanged = botTokenChanged
       || webhookUrl !== current.webhookUrl
