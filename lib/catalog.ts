@@ -297,7 +297,7 @@ export function serializeStoredProduct(product: StoredProduct, options: { includ
 }
 
 function isStorageNameSegment(value: string) {
-  return /^(?:\d+(?:\\.\d+)?\s*(?:gb|tb|جيجا(?:بايت)?|تيرا(?:بايت)?)|(?:\d+\s*جيجا)|(?:\d+\s*تيرا))$/i.test(value.trim());
+  return /^(?:\d+(?:\.\d+)?\s*(?:gb|tb|جيجا(?:بايت)?|تيرا(?:بايت)?)|(?:\d+\s*جيجا)|(?:\d+\s*تيرا))$/i.test(value.trim());
 }
 
 function getProductBaseName(name: string) {
@@ -314,7 +314,7 @@ function getProductGroupKey(product: StoredProduct) {
 }
 
 function storageSortValue(value: string) {
-  const match = value.match(/(\d+(?:\\.\d+)?)\s*(tb|gb|تيرا(?:بايت)?|جيجا(?:بايت)?)/i);
+  const match = value.match(/(\d+(?:\.\d+)?)\s*(tb|gb|تيرا(?:بايت)?|جيجا(?:بايت)?)/i);
   if (!match) return Number.MAX_SAFE_INTEGER;
   const amount = Number(match[1]);
   return /tb|تيرا/i.test(match[2]) ? amount * 1024 : amount;
