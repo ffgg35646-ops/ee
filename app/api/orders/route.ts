@@ -7,6 +7,7 @@ import { ensureDefaultProducts, findStoredProduct, getStoredProductStorage } fro
 import { makeOrderNumber, type StoreOrder } from '@/lib/orders';
 import { ensureTelegramIndexes } from '@/lib/telegram';
 import { findActiveDiscountByCode, type DiscountLine } from '@/lib/discounts';
+import { normalizeCustomerContactFields } from '@/lib/customer-contact-fields';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,8 +17,8 @@ type CheckoutBody = {
   reviewToken?: string;
   fullName?: string;
   phone?: string;
-  email?: string;
   idNumber?: string;
+  contactFields?: Array<{ id?: string; value?: string }>;
   city?: string;
   addressDetails?: string;
   neighborhood?: string;
@@ -133,7 +134,6 @@ export async function POST(request: NextRequest) {
 
   const fullName = text(body.fullName, 120);
   const phone = validPhone(text(body.phone, 32));
-  const email = text(body.email, 254);
   const idNumber = text(body.idNumber, 20)
     .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
     .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
@@ -149,8 +149,6 @@ export async function POST(request: NextRequest) {
 
   if (fullName.length < 2) return NextResponse.json({ ok: false, error: 'اكتب الاسم الكامل.' }, { status: 400 });
   if (!phone) return NextResponse.json({ ok: false, error: 'رقم الجوال السعودي غير صحيح.' }, { status: 400 });
-  if (!validEmail(email)) return NextResponse.json({ ok: false, error: 'إذا أدخلت بريدًا إلكترونيًا، يجب أن يكون صحيحًا.' }, { status: 400 });
-  if (!/^[12][0-9]{9}$/.test(idNumber)) return NextResponse.json({ ok: false, error: 'من فضلك عدّل رقم الهوية فقط.' }, { status: 400 });
   if (!city || !addressDetails) return NextResponse.json({ ok: false, error: 'أكمل تفاصيل عنوان التوصيل.' }, { status: 400 });
   if (!acceptedPolicies) return NextResponse.json({ ok: false, error: 'الموافقة على سياسة المتجر مطلوبة.' }, { status: 400 });
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 50) {
@@ -159,6 +157,29 @@ export async function POST(request: NextRequest) {
 
   try {
     const db = await getDb();
+    const contactSettings = await db.collection<{ _id: string; fields?: unknown }>('store_settings').findOne({ _id: 'customer-contact' });
+    const configuredContactFields = normalizeCustomerContactFields(contactSettings?.fields);
+    const idNumberField = configuredContactFields.find((field) => field.id === 'idNumber');
+    const validIdNumber = /^[12][0-9]{9}$/.test(idNumber);
+    if (idNumberField && ((idNumberField.required && !validIdNumber) || (idNumber && !validIdNumber))) {
+      return NextResponse.json({ ok: false, error: 'من فضلك عدّل رقم الهوية فقط.' }, { status: 400 });
+    }
+    const submittedContactFields = Array.isArray(body.contactFields) ? body.contactFields : [];
+    const savedContactFields = configuredContactFields.map((field) => ({
+      id: field.id,
+      label: field.label,
+      value: field.id === 'fullName'
+        ? fullName
+        : field.id === 'phone'
+          ? phone
+          : field.id === 'idNumber'
+            ? idNumber
+            : text(submittedContactFields.find((item) => text(item?.id, 64) === field.id)?.value, 500)
+    }));
+    if (savedContactFields.some((field) => configuredContactFields.find((item) => item.id === field.id)?.required && !field.value)) {
+      return NextResponse.json({ ok: false, error: 'أكمل بيانات التواصل المطلوبة.' }, { status: 400 });
+    }
+    const storedContactFields = savedContactFields.filter((field) => field.value);
     if (installment) {
       const settings = await getInstallmentSettings(db);
       if (!settings.enabled || !settings.downPayments.includes(installmentDownPayment) || !settings.months.includes(installmentMonths)) {
@@ -300,8 +321,8 @@ export async function POST(request: NextRequest) {
       customer: {
         name: fullName,
         phone,
-        idNumber,
-        ...(email ? { email } : {}),
+        ...(idNumberField ? { idNumber } : {}),
+        ...(storedContactFields.length ? { contactFields: storedContactFields } : {}),
         address: [city, addressDetails].filter(Boolean).join('، ')
       },
       items: orderItems,
