@@ -614,16 +614,13 @@ function AutoProductSlider({ categoryName, products }: { categoryName: string; p
 
 function StripProductCard({ product }: { product: Product }) {
   const router = useRouter();
-  const { addToCart } = useCart();
-  const [added, setAdded] = useState(false);
   const availableProductColors = Array.from(new Set((product.colors || [])
     .filter((color) => typeof color === 'string' && color.trim())
     .map(normalizeProductColorName)));
 
   function handleAdd() {
-    const addedToCart = addToCart(product.id);
-    if (!addedToCart) return;
-    setAdded(true);
+    // Homepage cards must not mutate the cart. Let customers choose
+    // color, storage, and quantity on the product details page first.
     router.push('/products/' + product.id);
   }
 
@@ -682,16 +679,12 @@ function StripProductCard({ product }: { product: Product }) {
             </Link>
             <button
               type="button"
-              className={'strip-go-cart-button' + (added ? ' is-added' : '')}
+              className="strip-go-cart-button"
               onClick={handleAdd}
-              aria-label={added ? 'تمت إضافة ' + product.name + ' إلى السلة' : 'إضافة ' + product.name + ' إلى السلة'}
-              title={added ? 'تمت الإضافة إلى السلة' : 'إضافة إلى السلة'}
+              aria-label={'اختيار ' + product.name + ' لإضافته إلى السلة'}
+              title="اختر المنتج لإضافته إلى السلة"
             >
-              {added ? (
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
-              ) : (
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L21 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
-              )}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L21 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
             </button>
           </div>
         </div>
