@@ -2,12 +2,12 @@ import { createHash, randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
-import { getInstallmentSettings } from '@/lib/installment-settings';
+import { DEFAULT_INSTALLMENT_SETTINGS, getInstallmentSettings } from '@/lib/installment-settings';
 import { getAdminFromRequest, ensureBootstrapAdmin, hashAdminPassword, ADMIN_PERMISSION_KEYS } from '@/lib/admin-auth';
 import { listCategories, sortStoreCategoriesBySourceOrder, type StoreCategory, type StoredProduct } from '@/lib/catalog';
 import { discoverAlBragCategoryProductUrls, discoverAlBragProductUrls, importAlBragProduct } from '@/lib/source-product-importer';
 import { isPhoneCaseProduct } from '@/lib/phone-case';
-import { STORE_THEME_FIELDS, isStoreThemeColor, normalizeStoreTheme } from '@/lib/store-theme';
+import { DEFAULT_STORE_THEME, STORE_THEME_FIELDS, isStoreThemeColor, normalizeStoreTheme } from '@/lib/store-theme';
 import { normalizeCustomerContactFields } from '@/lib/customer-contact-fields';
 import { telegramApi } from '@/lib/telegram';
 import { encryptTelegramSecret, getTelegramRuntimeSettings, getTelegramSettingsForAdmin, normalizeTelegramAdminIds, validateTelegramWebhookUrl } from '@/lib/telegram-settings';
@@ -90,17 +90,17 @@ function hasAdminPermission(admin: { role: string; permissions?: string[] }, per
 }
 
 function permissionForAction(action: string): string | null {
-  if (action === 'save-installment-settings') return 'installments';
+  if (['save-installment-settings', 'reset-installment-settings'].includes(action)) return 'installments';
   if (['create-discount', 'toggle-discount'].includes(action)) return 'discounts';
   if (['save-product', 'delete-product', 'discover-category-catalog', 'discover-catalog', 'process-catalog-batch', 'stop-catalog-import', 'create-case-mask-session', 'preview-single-product', 'confirm-single-product'].includes(action)) return 'products';
   if (['save-category', 'delete-category', 'reorder-categories'].includes(action)) return 'categories';
   if (['update-order', 'order-notice'].includes(action)) return 'orders';
   if (action === 'save-store-settings') return 'store-data';
   if (action === 'save-customer-contact-fields') return 'store-contact';
-  if (action === 'save-store-theme' || action === 'save-admin-colors') return 'store-colors';
+  if (['save-store-theme', 'save-admin-colors', 'reset-store-colors'].includes(action)) return 'store-colors';
   if (action === 'save-store-page') return 'store-page-editor';
-  if (['add-banner', 'add-banner-media', 'delete-banner'].includes(action)) return 'store-banners';
-  if (['add-category-banner', 'add-category-banner-media', 'delete-category-banner'].includes(action)) return 'store-category-banners';
+  if (['add-banner', 'add-banner-media', 'delete-banner', 'reset-store-banners'].includes(action)) return 'store-banners';
+  if (['add-category-banner', 'add-category-banner-media', 'delete-category-banner', 'reset-category-banners'].includes(action)) return 'store-category-banners';
   if (['set-review-visibility', 'delete-review'].includes(action)) return 'reviews';
   if (['create-admin', 'toggle-admin'].includes(action)) return 'admins';
   if (['change-my-email', 'change-my-password'].includes(action)) return 'security';
@@ -292,6 +292,15 @@ function readProductPayload(body: Body) {
 
 async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id: string; email: string; role: string; permissions?: string[] }, action: string, body: Body) {
   const now = new Date();
+
+  if (action === 'reset-installment-settings') {
+    await db.collection<{ _id: string; [key: string]: unknown }>('store_settings').updateOne(
+      { _id: 'installment' },
+      { $set: { ...DEFAULT_INSTALLMENT_SETTINGS, updatedAt: now, updatedByAdminEmail: admin.email } },
+      { upsert: true }
+    );
+    return { message: 'تمت استعادة إعدادات التقسيط الافتراضية.' };
+  }
 
   if (action === 'save-installment-settings') {
     if (typeof body.enabled !== 'boolean' || !Array.isArray(body.months) || !Array.isArray(body.downPayments)) {
@@ -873,6 +882,22 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     };
   }
 
+  if (action === 'reset-store-colors') {
+    await Promise.all([
+      db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
+        { _id: 'theme' },
+        { $set: { colors: DEFAULT_STORE_THEME, updatedAt: now, updatedByAdminEmail: admin.email } },
+        { upsert: true }
+      ),
+      db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
+        { _id: 'admin-theme' },
+        { $set: { colors: { skyBlue: '#7DD3FC', blue: '#0284C7' }, updatedAt: now, updatedByAdminEmail: admin.email } },
+        { upsert: true }
+      )
+    ]);
+    return { message: 'تمت استعادة ألوان المتجر والإدارة الافتراضية.' };
+  }
+
   if (action === 'save-store-theme') {
     if (!body.theme || typeof body.theme !== 'object' || Array.isArray(body.theme)) {
       throw new Error('تعذر قراءة ألوان المتجر. حدّث الصفحة وحاول مرة أخرى.');
@@ -932,6 +957,11 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     });
     return { message: 'تمت إضافة صورة السلايدر.' };
   }
+  if (action === 'reset-store-banners') {
+    const result = await db.collection('store_banners').deleteMany({ createdBySystem: { $ne: true } });
+    return { message: 'تم إفراغ سلايدر العروض. عدد الصور المحذوفة: ' + result.deletedCount };
+  }
+
   if (action === 'delete-banner') {
     const id = textValue(body.id, 40);
     if (!ObjectId.isValid(id)) throw new Error('معرّف صورة السلايدر غير صالح.');
@@ -970,6 +1000,11 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     });
     return { message: 'تمت إضافة صورة السلايدر للقسم.' };
   }
+  if (action === 'reset-category-banners') {
+    const result = await db.collection('category_banners').deleteMany({});
+    return { message: 'تم إفراغ سلايدر الأقسام. عدد الصور المحذوفة: ' + result.deletedCount };
+  }
+
   if (action === 'delete-category-banner') {
     const id = textValue(body.id, 40);
     if (!ObjectId.isValid(id)) throw new Error('معرّف صورة القسم غير صالح.');

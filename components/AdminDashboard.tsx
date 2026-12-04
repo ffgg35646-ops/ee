@@ -4,9 +4,11 @@ import { useCallback, useEffect, useMemo, useState, type ButtonHTMLAttributes, t
 import { useRouter } from 'next/navigation';
 import styles from '@/app/admin/admin.module.css';
 import { DEFAULT_STORE_THEME, normalizeStoreTheme, STORE_THEME_FIELDS, type StoreThemeColors } from '@/lib/store-theme';
+import { DEFAULT_INSTALLMENT_SETTINGS } from '@/lib/installment-settings';
 import { DEFAULT_CUSTOMER_CONTACT_FIELDS, normalizeCustomerContactFields, type CustomerContactField } from '@/lib/customer-contact-fields';
 
 type AdminUser = { id: string; email: string; name: string; role: 'super_admin' | 'admin'; permissions?: string[]; active?: boolean };
+const DEFAULT_ADMIN_COLORS = { skyBlue: '#7DD3FC', blue: '#0284C7' };
 type AnyRow = Record<string, unknown>;
 
 const PRODUCT_COLOR_OPTIONS = [
@@ -741,7 +743,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [discountScope, setDiscountScope] = useState<'all' | 'products'>('all');
   const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [], categories: [], categoryBanners: [] });
   const [themeColors, setThemeColors] = useState<StoreThemeColors>(DEFAULT_STORE_THEME);
-  const [adminColors, setAdminColors] = useState({ skyBlue: '#7DD3FC', blue: '#0284C7' });
+  const [adminColors, setAdminColors] = useState(DEFAULT_ADMIN_COLORS);
   const [customerContactFields, setCustomerContactFields] = useState<CustomerContactField[]>(DEFAULT_CUSTOMER_CONTACT_FIELDS);
   const [telegramSettings, setTelegramSettings] = useState<TelegramAdminSettings>({
     botTokenConfigured: false, webhookSecretConfigured: false, adminIds: [], webhookUrl: '',
@@ -752,7 +754,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     botToken: '', adminIds: '', webhookUrl: '', webhookSecret: ''
   });
   const [telegramConnectionOk, setTelegramConnectionOk] = useState<boolean | null>(null);
-  const [installmentSettings, setInstallmentSettings] = useState<InstallmentSettingsRow>({ enabled: true, months: [3, 6, 10, 12, 24], downPayments: [500, 750, 1000, 1500, 2000] });
+  const [installmentSettings, setInstallmentSettings] = useState<InstallmentSettingsRow>({ ...DEFAULT_INSTALLMENT_SETTINGS, months: [...DEFAULT_INSTALLMENT_SETTINGS.months], downPayments: [...DEFAULT_INSTALLMENT_SETTINGS.downPayments] });
   const [newInstallmentMonths, setNewInstallmentMonths] = useState('');
   const [newInstallmentDownPayment, setNewInstallmentDownPayment] = useState('');
   const [query, setQuery] = useState('');
@@ -1077,6 +1079,40 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     const saved = await runAction({ action: 'save-store-theme', theme: themeColors }, 'store-colors');
     if (saved && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('store-theme:updated'));
+    }
+  }
+
+  async function resetStoreColors() {
+    if (!window.confirm('استعادة ألوان المتجر والإدارة إلى الألوان الافتراضية الحالية؟')) return;
+    const saved = await runAction({ action: 'reset-store-colors' }, 'store-colors');
+    if (saved) {
+      setThemeColors(DEFAULT_STORE_THEME);
+      setAdminColors(DEFAULT_ADMIN_COLORS);
+      window.dispatchEvent(new Event('store-theme:updated'));
+    }
+  }
+
+  async function resetStoreBanners() {
+    if (!window.confirm('حذف جميع صور سلايدر العروض وإرجاع الصفحة فارغة؟')) return;
+    await runAction({ action: 'reset-store-banners' }, 'store-banners');
+  }
+
+  async function resetCategoryBanners() {
+    if (!window.confirm('حذف جميع صور سلايدر الأقسام وإرجاع الصفحة فارغة؟')) return;
+    await runAction({ action: 'reset-category-banners' }, 'store-category-banners');
+  }
+
+  async function resetInstallmentSettings() {
+    if (!window.confirm('استعادة إعدادات التقسيط الافتراضية الحالية؟')) return;
+    const saved = await runAction({ action: 'reset-installment-settings' }, 'installments');
+    if (saved) {
+      setInstallmentSettings({
+        ...DEFAULT_INSTALLMENT_SETTINGS,
+        months: [...DEFAULT_INSTALLMENT_SETTINGS.months],
+        downPayments: [...DEFAULT_INSTALLMENT_SETTINGS.downPayments]
+      });
+      setNewInstallmentMonths('');
+      setNewInstallmentDownPayment('');
     }
   }
 
@@ -1821,7 +1857,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
 
           {!loading && view === 'store-colors' ? (
             <>
-            <Panel title="ألوان المتجر" subtitle="اختر الألوان الأساسية لواجهة العميل من أدوات اختيار الألوان، ثم احفظ لتطبيقها على صفحات المتجر.">
+            <Panel title="ألوان المتجر" subtitle="اختر الألوان الأساسية لواجهة العميل من أدوات اختيار الألوان، ثم احفظ لتطبيقها على صفحات المتجر." action={<Button type="button" kind="secondary" disabled={busy} onClick={() => void resetStoreColors()}>الإعدادات الافتراضية</Button>}>
               <div className={styles['admin-editor-grid']}>
                 {STORE_THEME_FIELDS.map((field) => (
                   <Field label={field.label} key={field.key}>
@@ -1961,7 +1997,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           ) : null}
 
           {!loading && view === 'store-banners' ? (
-            <Panel title="سلايدر العروض" subtitle="أضف صور العروض التي تظهر في واجهة المتجر.">
+            <Panel title="سلايدر العروض" subtitle="أضف صور العروض التي تظهر في واجهة المتجر." action={<Button type="button" kind="secondary" disabled={busy} onClick={() => void resetStoreBanners()}>الإعدادات الافتراضية</Button>}>
               <form onSubmit={addBanner} className={styles['admin-slider-upload']}>
                 <Field label="صورة العرض"><Input name="bannerFile" type="file" required accept="image/jpeg,image/png,image/webp,image/gif,image/avif"/></Field>
                 <Button type="submit" disabled={busy}>إضافة للمعرض</Button>
@@ -1977,7 +2013,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           ) : null}
 
           {!loading && view === 'store-category-banners' ? (
-            <Panel title="سلايدر الأقسام" subtitle="حدد القسم وحجم الصورة، ثم ارفع الصورة مباشرة.">
+            <Panel title="سلايدر الأقسام" subtitle="حدد القسم وحجم الصورة، ثم ارفع الصورة مباشرة." action={<Button type="button" kind="secondary" disabled={busy} onClick={() => void resetCategoryBanners()}>الإعدادات الافتراضية</Button>}>
               <form onSubmit={addCategoryBanner} className={styles['admin-slider-upload']}>
                 <Field label="القسم">
                   <select className={styles['admin-select']} name="categoryId" required defaultValue="">
@@ -2010,7 +2046,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
 
           {!loading && view === 'installments' ? (
             <>
-              <Panel title="تفعيل التقسيط" subtitle="عند إيقاف التقسيط سيختفي خيار التقسيط من صفحة العميل، وسيظل الدفع كاش متاحًا.">
+              <Panel title="تفعيل التقسيط" subtitle="عند إيقاف التقسيط سيختفي خيار التقسيط من صفحة العميل، وسيظل الدفع كاش متاحًا." action={<Button type="button" kind="secondary" disabled={busy} onClick={() => void resetInstallmentSettings()}>الإعدادات الافتراضية</Button>}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
