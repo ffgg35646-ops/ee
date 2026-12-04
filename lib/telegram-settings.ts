@@ -11,6 +11,9 @@ type TelegramSettingsDocument = {
   webhookUrl?: string;
   botId?: number;
   botUsername?: string;
+  adminLinkTokenHash?: string;
+  adminLinkExpiresAt?: Date;
+  adminLinkedAt?: Date;
   webhookStatus?: string;
   pendingUpdateCount?: number;
   lastWebhookError?: string;
