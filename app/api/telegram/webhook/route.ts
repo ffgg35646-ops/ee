@@ -3452,33 +3452,45 @@ async function handleFlowMessage(db: Db, session: AdminSession, message: Telegra
 }
 
 async function handleUpdate(db: Db, update: TelegramUpdate, configuredAdminIds: string[]) {
-  if (update.message?.from && update.message.chat?.type === 'private' && update.message.chat.id === update.message.from.id) {
-    const message = update.message;
+  const message = update.message;
+  const from = message?.from;
+  const chat = message?.chat;
+
+  // Telegram messages may omit the sender; capture and validate it once before
+  // using the sender ID throughout the private-chat linking flow.
+  if (message && from && chat?.type === 'private' && chat.id === from.id) {
     const linkMatch = (message.text || '').trim().match(/^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{10,64})$/);
     if (linkMatch) {
       const payload = linkMatch[1];
       const tokenHash = createHash('sha256').update(payload).digest('hex');
       const now = new Date();
-      const linked = await db.collection('store_settings').updateOne(
+      const telegramSettings = db.collection<{
+        _id: string;
+        adminLinkTokenHash?: string;
+        adminLinkExpiresAt?: Date;
+        adminIds?: string[];
+        adminLinkedAt?: Date;
+      }>('store_settings');
+      const linked = await telegramSettings.updateOne(
         { _id: 'telegram', adminLinkTokenHash: tokenHash, adminLinkExpiresAt: { $gt: now } },
         {
           $set: {
-            adminIds: [String(message.from.id)],
+            adminIds: [String(from.id)],
             adminLinkedAt: now
           },
           $unset: { adminLinkTokenHash: '', adminLinkExpiresAt: '' }
         }
       );
       if (linked.modifiedCount === 1) {
-        await db.collection('telegram_sessions').deleteOne({ telegramUserId: message.from.id });
-        await sendMainMenu(db, message.chat.id, 'تم ربط حسابك كمشرف بنجاح بهذا البوت. ستصلك إشعارات الطلبات هنا.');
+        await db.collection('telegram_sessions').deleteOne({ telegramUserId: from.id });
+        await sendMainMenu(db, chat.id, 'تم ربط حسابك كمشرف بنجاح بهذا البوت. ستصلك إشعارات الطلبات هنا.');
         return;
       }
-      await sendTelegramMessage(message.chat.id, 'رابط الربط غير صالح أو انتهت صلاحيته. أنشئ رابطًا جديدًا من لوحة الإدارة.');
+      await sendTelegramMessage(chat.id, 'رابط الربط غير صالح أو انتهت صلاحيته. أنشئ رابطًا جديدًا من لوحة الإدارة.');
       return;
     }
-    if (!isAuthorized(message.from.id, configuredAdminIds) && (message.text || '').trim() === '/start') {
-      await sendTelegramMessage(message.chat.id, 'لربط حسابك كمشرف، افتح رابط الربط الذي أنشأته لوحة الإدارة.');
+    if (!isAuthorized(from.id, configuredAdminIds) && (message.text || '').trim() === '/start') {
+      await sendTelegramMessage(chat.id, 'لربط حسابك كمشرف، افتح رابط الربط الذي أنشأته لوحة الإدارة.');
       return;
     }
   }
