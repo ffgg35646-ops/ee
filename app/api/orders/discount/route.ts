@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   const discountCode = cleanText(body.discountCode, 64).toUpperCase();
 
   if (!/^[a-f0-9]{24}$/i.test(orderId) || !UUID_PATTERN.test(submissionId) || !UUID_PATTERN.test(reviewToken) ) {
-    return NextResponse.json({ ok: false, error: 'تعذر التحقق من الطلب أو كود الخصم.' }, { status: 400, headers: NO_STORE });
+    return NextResponse.json({ ok: false, error: 'تعذر التحقق من الطلب.' }, { status: 400, headers: NO_STORE });
   }
 
   try {
