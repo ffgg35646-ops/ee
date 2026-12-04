@@ -547,7 +547,7 @@ type OrderRow = AnyRow & {
 type ReviewRow = AnyRow & { id: string; name?: string; comment?: string; rating?: number; visible?: boolean; createdAt?: string; orderNumber?: string };
 type BannerRow = { id: string; imageUrl: string; alt: string };
 type CategoryBannerRow = { id: string; categoryId: string; categoryName: string; imageUrl: string; alt: string; size: 'medium' | 'large' | 'largest' };
-type DiscountRow = AnyRow & { id: string; code: string; discountPercent: number; scope: 'all' | 'products'; productIds?: string[]; active: boolean; createdAt?: string };
+type DiscountRow = AnyRow & { id: string; code: string; discountType?: 'percentage' | 'fixed'; discountPercent?: number; discountValue?: number; startAt?: string; endAt?: string; scope: 'all' | 'products'; productIds?: string[]; active: boolean; createdAt?: string };
 type InstallmentSettingsRow = { enabled: boolean; months: number[]; downPayments: number[]; maxCartProducts: number };
 type StorePage = { key: string; title: string; group: string; content: string };
 type TelegramAdminSettings = {
@@ -741,6 +741,7 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [discounts, setDiscounts] = useState<DiscountRow[]>([]);
   const [discountScope, setDiscountScope] = useState<'all' | 'products'>('all');
+  const [discountType, setDiscountType] = useState<'percentage' | 'fixed'>('percentage');
   const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [], categories: [], categoryBanners: [] });
   const [themeColors, setThemeColors] = useState<StoreThemeColors>(DEFAULT_STORE_THEME);
   const [adminColors, setAdminColors] = useState(initialAdminColors);
@@ -1033,13 +1034,17 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
     const productIds = form.getAll('productIds').map((value) => String(value)).filter(Boolean);
     const created = await runAction({
       action: 'create-discount',
-      discountPercent: Number(form.get('discountPercent')),
+      discountType,
+      ...(discountType === 'fixed' ? { discountValue: Number(form.get('discountValue')) } : { discountPercent: Number(form.get('discountPercent')) }),
+      startAt: form.get('startAt') ? new Date(String(form.get('startAt'))).toISOString() : '',
+      endAt: form.get('endAt') ? new Date(String(form.get('endAt'))).toISOString() : '',
       scope: discountScope,
       productIds
     }, 'discounts');
     if (created) {
       formElement.reset();
       setDiscountScope('all');
+      setDiscountType('percentage');
     }
   }
 
@@ -1780,10 +1785,28 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
 
           {!loading && view === 'discounts' ? (
             <>
-              <Panel title="إنشاء كود خصم" subtitle="حدد النسبة ونطاق التطبيق. ينشئ النظام الكود تلقائيًا ويكون مفعّلًا فور الحفظ.">
+              <Panel title="إنشاء كود خصم" subtitle="اختر خصمًا بالنسبة المئوية أو مبلغًا ثابتًا، وحدد نطاقه وفترة سريانه اختياريًا. ينشئ النظام الكود تلقائيًا ويكون مفعّلًا فور الحفظ.">
                 <form onSubmit={submitDiscount} className={styles['admin-editor-grid']}>
-                  <Field label="نسبة الخصم (%)">
-                    <Input name="discountPercent" type="number" min="1" max="99" step="1" defaultValue="20" required/>
+                  <Field label="نوع الخصم">
+                    <select name="discountType" className={styles['admin-select']} value={discountType} onChange={(event) => setDiscountType(event.target.value === 'fixed' ? 'fixed' : 'percentage')}>
+                      <option value="percentage">نسبة مئوية (%)</option>
+                      <option value="fixed">مبلغ ثابت (ريال)</option>
+                    </select>
+                  </Field>
+                  {discountType === 'percentage' ? (
+                    <Field label="نسبة الخصم (%)">
+                      <Input name="discountPercent" type="number" min="1" max="99" step="1" defaultValue="20" required/>
+                    </Field>
+                  ) : (
+                    <Field label="قيمة الخصم (ريال)">
+                      <Input name="discountValue" type="number" min="0.01" max="100000000" step="0.01" placeholder="مثال: 200" required/>
+                    </Field>
+                  )}
+                  <Field label="بداية الخصم (اختياري)">
+                    <Input name="startAt" type="datetime-local"/>
+                  </Field>
+                  <Field label="نهاية الخصم (اختياري)">
+                    <Input name="endAt" type="datetime-local"/>
                   </Field>
                   <Field label="نطاق تطبيق الخصم">
                     <select name="scope" className={styles['admin-select']} value={discountScope} onChange={(event) => setDiscountScope(event.target.value === 'products' ? 'products' : 'all')}>
@@ -1812,7 +1835,8 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
                         <div>
                           <strong>{discount.code}</strong>
                           <div className={styles['admin-muted']}>
-                            خصم {discount.discountPercent}% · {discount.scope === 'all' ? 'كل المنتجات' : names.length ? names.join('، ') : 'منتجات محددة'}
+                            {discount.discountType === 'fixed' ? 'خصم ' + Number(discount.discountValue || 0).toLocaleString('en-US') + ' ر.س' : 'خصم ' + Number(discount.discountPercent || 0) + '%'} · {discount.scope === 'all' ? 'كل المنتجات' : names.length ? names.join('، ') : 'منتجات محددة'}
+                            {discount.startAt || discount.endAt ? ' · ' + (discount.startAt ? 'من ' + formatDate(discount.startAt) : '') + (discount.endAt ? ' إلى ' + formatDate(discount.endAt) : '') : ''}
                           </div>
                           <small className={styles['admin-muted']}>{formatDate(discount.createdAt)}</small>
                         </div>
