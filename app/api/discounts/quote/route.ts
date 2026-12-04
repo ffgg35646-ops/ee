@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { findStoredProduct, getStoredProductStorage } from '@/lib/catalog';
-import { findBestActiveDiscount, type DiscountLine } from '@/lib/discounts';
+import { findApplicableDiscounts, type DiscountLine } from '@/lib/discounts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
       lines.push({ productId, lineTotal: Number(unitPrice) * quantity });
     }
 
-    const quote = await findBestActiveDiscount(db, lines);
+    const quote = await findApplicableDiscounts(db, lines);
     if (!quote) {
       return NextResponse.json({ available: false }, { headers: NO_STORE });
     }
