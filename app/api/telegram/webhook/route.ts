@@ -3501,11 +3501,9 @@ async function handleUpdate(db: Db, update: TelegramUpdate, configuredAdminIds: 
     return;
   }
 
-  const message = update.message;
-  const from = message?.from;
-  const chatId = message?.chat.id;
+  const chatId = chat?.id;
   const value = message?.text?.trim() || '';
-  if (!message || !from || !chatId || message.chat.type !== 'private' || chatId !== from.id || !isAuthorized(from.id, configuredAdminIds)) return;
+  if (!message || !from || !chatId || chat.type !== 'private' || chatId !== from.id || !isAuthorized(from.id, configuredAdminIds)) return;
 
   if (value === '/start' || value === '/menu' || value === MAIN_MENU_TEXT) {
     await db.collection('telegram_sessions').deleteOne({ telegramUserId: from.id });
