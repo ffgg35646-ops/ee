@@ -7,7 +7,8 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import SaudiAddressPicker from './SaudiAddressPicker';
 import { parseCartItemKey, useCart } from '@/components/CartProvider';
 import { formatPrice, getProductPrice } from '@/lib/products';
-import { CUSTOMER_EMAIL_STORAGE_KEY, getCustomerNotificationKey } from '@/lib/customer-notifications-client';
+import { getCustomerNotificationKey } from '@/lib/customer-notifications-client';
+import { DEFAULT_CUSTOMER_CONTACT_FIELDS, normalizeCustomerContactFields, type CustomerContactField } from '@/lib/customer-contact-fields';
 
 type WarrantyPolicy = {
   title: string;
@@ -44,8 +45,8 @@ async function requestDiscountQuote(items: DiscountItemInput[]): Promise<Discoun
 type CheckoutForm = {
   fullName: string;
   phone: string;
-  email: string;
   idNumber: string;
+  customFields: Record<string, string>;
   city: string;
   addressDetails: string;
   installment: 'yes' | 'no';
@@ -57,8 +58,8 @@ type CheckoutForm = {
 const EMPTY_FORM: CheckoutForm = {
   fullName: '',
   phone: '',
-  email: '',
   idNumber: '',
+  customFields: {},
   city: '',
   addressDetails: '',
   installment: 'no',
@@ -111,6 +112,7 @@ export default function StoreCheckoutPage() {
   const router = useRouter();
   const { cart, hydrated, catalogProducts: products, removeFromCart, clearCart } = useCart();
   const [form, setForm] = useState<CheckoutForm>(EMPTY_FORM);
+  const [customerContactFields, setCustomerContactFields] = useState<CustomerContactField[]>(DEFAULT_CUSTOMER_CONTACT_FIELDS);
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [warrantyPolicy, setWarrantyPolicy] = useState<WarrantyPolicy>({
@@ -158,16 +160,30 @@ export default function StoreCheckoutPage() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    fetch('/api/store-settings', { cache: 'no-store' })
+      .then(async (response) => response.ok ? await response.json() as { customerContactFields?: unknown } : null)
+      .then((data) => {
+        if (active && data && Array.isArray(data.customerContactFields)) {
+          setCustomerContactFields(normalizeCustomerContactFields(data.customerContactFields));
+        }
+      })
+      .catch(() => { /* Keep the default customer fields if settings cannot be loaded. */ });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     try {
       const raw = window.sessionStorage.getItem('erd-algwal-checkout-draft-v1');
       const savedDraft = raw ? JSON.parse(raw) as Partial<CheckoutForm> & { neighborhood?: string; street?: string; building?: string; notes?: string } : {};
-      const savedEmail = window.localStorage.getItem(CUSTOMER_EMAIL_STORAGE_KEY) || '';
       const restored: CheckoutForm = {
         ...EMPTY_FORM,
         fullName: typeof savedDraft.fullName === 'string' ? savedDraft.fullName : '',
         phone: typeof savedDraft.phone === 'string' ? sanitizeSaudiPhoneInput(savedDraft.phone) : '',
-        email: savedEmail.trim() || (typeof savedDraft.email === 'string' ? savedDraft.email : ''),
         idNumber: typeof savedDraft.idNumber === 'string' ? normalizeSaudiPhoneDigits(savedDraft.idNumber).replace(/[^0-9]/g, '').slice(0, 10) : '',
+        customFields: savedDraft.customFields && typeof savedDraft.customFields === 'object'
+          ? Object.fromEntries(Object.entries(savedDraft.customFields).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+          : {},
         city: typeof savedDraft.city === 'string' ? savedDraft.city : '',
         addressDetails: typeof savedDraft.addressDetails === 'string'
           ? savedDraft.addressDetails
@@ -178,7 +194,6 @@ export default function StoreCheckoutPage() {
         acceptedPolicies: savedDraft.acceptedPolicies === true
       };
       setForm(restored);
-      if (restored.email.trim()) window.localStorage.setItem(CUSTOMER_EMAIL_STORAGE_KEY, restored.email.trim());
     } catch {
       // A malformed local draft should never block checkout.
     }
@@ -273,6 +288,11 @@ export default function StoreCheckoutPage() {
     setFormError('');
   }
 
+  function setCustomContactField(id: string, value: string) {
+    setForm((current) => ({ ...current, customFields: { ...current.customFields, [id]: value } }));
+    setFormError('');
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSubmitting) return;
@@ -296,9 +316,17 @@ export default function StoreCheckoutPage() {
       return;
     }
     const cleanIdNumber = normalizeSaudiPhoneDigits(form.idNumber).replace(/[^0-9]/g, '');
-    if (!/^[12][0-9]{9}$/.test(cleanIdNumber)) {
+    const idNumberField = customerContactFields.find((field) => field.id === 'idNumber');
+    const validIdNumber = /^[12][0-9]{9}$/.test(cleanIdNumber);
+    if ((idNumberField?.required && !validIdNumber) || (cleanIdNumber && !validIdNumber)) {
       setFormError('من فضلك عدّل رقم الهوية فقط.');
       return;
+    }
+    for (const field of customerContactFields.filter((item) => !['fullName', 'phone', 'idNumber'].includes(item.id))) {
+      if (field.required && !(form.customFields[field.id] || '').trim()) {
+        setFormError('أكمل خانة ' + field.label + '.');
+        return;
+      }
     }
     if (policyLoading) {
       setFormError('انتظر تحميل سياسة الضمان ثم حاول مرة أخرى.');
@@ -322,8 +350,10 @@ export default function StoreCheckoutPage() {
     const payload = {
       fullName: form.fullName.trim(),
       phone: cleanPhone,
-      email: form.email.trim(),
       idNumber: cleanIdNumber,
+      contactFields: customerContactFields
+        .filter((field) => !['fullName', 'phone', 'idNumber'].includes(field.id))
+        .map((field) => ({ id: field.id, value: (form.customFields[field.id] || '').trim() })),
       city: form.city.trim() || form.addressDetails.trim(),
       addressDetails: form.addressDetails.trim(),
       installment: 'no',
@@ -461,22 +491,46 @@ export default function StoreCheckoutPage() {
             <section className="checkout-form-section checkout-contact-fields">
               <div className="checkout-section-heading"><div><h2>بيانات التواصل</h2></div></div>
               <div className="checkout-fields-grid">
-                <label className="checkout-field checkout-field-full">
-                  <div className="checkout-input-with-icon"><input name="fullName" value={form.fullName} onChange={(event) => setField('fullName', event.target.value)} placeholder="الاسم بالكامل" autoComplete="name" required minLength={2} /><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
-                </label>
-                <label className="checkout-field checkout-field-full">
-                  <div className="checkout-input-with-icon"><input name="phone" type="tel" dir="ltr" value={form.phone} onChange={(event) => setField('phone', sanitizeSaudiPhoneInput(event.target.value))} placeholder="رقم الجوال 05XXXXXXXX" inputMode="numeric" autoComplete="tel-national" maxLength={10} minLength={10} required /><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg></div>
-                </label>
-                <label className="checkout-field checkout-field-full">
-                  <div className="checkout-input-with-icon"><input name="email" type="text" inputMode="email" value={form.email} onChange={(event) => {
-                    const value = event.target.value;
-                    setField('email', value);
-                    try { window.localStorage.setItem(CUSTOMER_EMAIL_STORAGE_KEY, value); } catch { /* Keep checkout usable without browser storage. */ }
-                  }} placeholder="البريد الإلكتروني (اختياري)" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required={false} /><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
-                </label>
-                <label className="checkout-field checkout-field-full">
-                  <div className="checkout-input-with-icon"><input name="idNumber" value={form.idNumber} onChange={(event) => setField('idNumber', normalizeSaudiPhoneDigits(event.target.value).replace(/[^0-9]/g, '').slice(0, 10))} placeholder="رقم الهوية / الإقامة (10 أرقام)" inputMode="numeric" autoComplete="off" maxLength={10} minLength={10} pattern="[0-9]{10}" required /><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.8-1.6 4.2-1.6 5 0m3-4h4m-4 3h4"/></svg></div>
-                </label>
+                {customerContactFields.map((field) => {
+                  if (field.id === 'fullName') {
+                    return (
+                      <label className="checkout-field checkout-field-full" key={field.id}>
+                        <div className="checkout-input-with-icon">
+                          <input name="fullName" value={form.fullName} onChange={(event) => setField('fullName', event.target.value)} placeholder={field.label} autoComplete="name" required={field.required} minLength={field.required ? 2 : undefined} />
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                        </div>
+                      </label>
+                    );
+                  }
+                  if (field.id === 'phone') {
+                    return (
+                      <label className="checkout-field checkout-field-full" key={field.id}>
+                        <div className="checkout-input-with-icon">
+                          <input name="phone" type="tel" dir="ltr" value={form.phone} onChange={(event) => setField('phone', sanitizeSaudiPhoneInput(event.target.value))} placeholder={field.label} inputMode="numeric" autoComplete="tel-national" maxLength={10} minLength={10} required={field.required} />
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg>
+                        </div>
+                      </label>
+                    );
+                  }
+                  if (field.id === 'idNumber') {
+                    return (
+                      <label className="checkout-field checkout-field-full" key={field.id}>
+                        <div className="checkout-input-with-icon">
+                          <input name="idNumber" value={form.idNumber} onChange={(event) => setField('idNumber', normalizeSaudiPhoneDigits(event.target.value).replace(/[^0-9]/g, '').slice(0, 10))} placeholder={field.label} inputMode="numeric" autoComplete="off" maxLength={10} minLength={field.required ? 10 : undefined} pattern={field.required ? '[0-9]{10}' : undefined} required={field.required} />
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.8-1.6 4.2-1.6 5 0m3-4h4m-4 3h4"/></svg>
+                        </div>
+                      </label>
+                    );
+                  }
+                  return (
+                    <label className="checkout-field checkout-field-full" key={field.id}>
+                      <div className="checkout-input-with-icon">
+                        <input name={field.id} value={form.customFields[field.id] || ''} onChange={(event) => setCustomContactField(field.id, event.target.value)} placeholder={field.label} maxLength={500} required={field.required} />
+                      </div>
+                    </label>
+                  );
+                })}
+
               </div>
             </section>
 
