@@ -25,7 +25,7 @@ type CheckoutDraft = {
   discountAmount?: number;
   discountCode?: string;
   discountPercent?: number;
-  discountType?: 'percentage' | 'fixed';
+  discountType?: 'percentage' | 'fixed' | 'multiple';
   currency?: string;
   installment?: 'yes' | 'no';
   installmentDownPayment?: number | string | null;
@@ -36,8 +36,9 @@ type CheckoutDraft = {
 };
 
 type DiscountQuote = {
-  id: string;
+  id?: string;
   code: string;
+  discounts?: Array<{ id: string; code: string; discountType: 'percentage' | 'fixed'; discountValue: number; discountPercent: number; eligibleSubtotal: number; discountAmount: number; scope: 'all' | 'products' }>;
   discountPercent: number;
   discountType?: 'percentage' | 'fixed';
   discountValue?: number;
@@ -52,7 +53,7 @@ type OrderTotals = {
   discountAmount: number;
   discountCode: string;
   discountPercent: number;
-  discountType?: 'percentage' | 'fixed';
+  discountType?: 'percentage' | 'fixed' | 'multiple';
   total: number;
 };
 
@@ -278,7 +279,7 @@ export default function Cart2CheckoutPage() {
           orderId: draft.orderId,
           submissionId: draft.submissionId,
           reviewToken,
-          discountCode: availableDiscount.code
+          discountCode: ''
         })
       });
       const result = await response.json() as {
@@ -289,7 +290,9 @@ export default function Cart2CheckoutPage() {
         discountAmount?: number;
         discountCode?: string;
         discountPercent?: number;
-        discountType?: 'percentage' | 'fixed';
+        discountType?: 'percentage' | 'fixed' | 'multiple';
+        discountCodes?: string[];
+        discounts?: DiscountQuote['discounts'];
       };
       if (!response.ok || !result.ok || typeof result.total !== 'number' || typeof result.subtotal !== 'number') {
         throw new Error(result.error || 'تعذر تطبيق كود الخصم.');
@@ -301,7 +304,7 @@ export default function Cart2CheckoutPage() {
         discountAmount: Number(result.discountAmount || 0),
         discountCode: result.discountCode || availableDiscount.code,
         discountPercent: Number(result.discountPercent || 0),
-        discountType: result.discountType === 'fixed' || availableDiscount.discountType === 'fixed' ? 'fixed' : 'percentage'
+        discountType: result.discountType === 'multiple' ? 'multiple' : result.discountType === 'fixed' || availableDiscount.discountType === 'fixed' ? 'fixed' : 'percentage'
       };
       setTotals(nextTotals);
       const updatedDraft: CheckoutDraft = {
@@ -317,7 +320,7 @@ export default function Cart2CheckoutPage() {
       try {
         window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(updatedDraft));
       } catch {}
-      setDiscountMessage('تم تطبيق كود الخصم الموجود في لوحة الإدارة بنجاح.');
+      setDiscountMessage('تم تطبيق خصومات المنتجات المتاحة بنجاح.');
     } catch (error) {
       setDiscountError(error instanceof Error ? error.message : 'تعذر تطبيق كود الخصم.');
     } finally {
@@ -509,7 +512,7 @@ export default function Cart2CheckoutPage() {
                 {discountApplying ? 'جارٍ التطبيق...' : couponAlreadyApplied ? 'تم التطبيق' : totals.discountCode ? 'استبدال الكود' : 'تطبيق'}
               </button>
             </div>
-            {totals.discountCode ? <p className={styles.successMessage}>الكود المطبق: <b dir="ltr">{totals.discountCode}</b> — {totals.discountType === 'fixed' ? 'خصم ثابت' : 'خصم ' + totals.discountPercent + '٪'}</p> : null}
+            {totals.discountCode ? <p className={styles.successMessage}>الكود المطبق: <b dir="ltr">{totals.discountCode}</b> — {totals.discountType === 'multiple' ? 'خصومات منتجات متعددة' : totals.discountType === 'fixed' ? 'خصم ثابت' : 'خصم ' + totals.discountPercent + '٪'}</p> : null}
             {!totals.discountCode && !availableDiscount && !discountLoading ? <p className={styles.mutedMessage}>لا يوجد كود خصم فعّال ينطبق على منتجات هذه السلة حاليًا.</p> : null}
             {discountMessage ? <p className={styles.successMessage} role="status">{discountMessage}</p> : null}
             {discountError ? <p className={styles.errorMessage} role="alert">{discountError}</p> : null}
