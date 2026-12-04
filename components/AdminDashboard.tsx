@@ -538,7 +538,7 @@ type OrderRow = AnyRow & {
   subtotal?: number; discountAmount?: number; discountCode?: string; discountPercent?: number;
   installment?: boolean; installmentDownPayment?: number; installmentMonths?: number;
   paymentMethod?: 'mada' | 'visa' | string; paymentStatus?: string;
-  customer?: { name?: string; phone?: string; email?: string; address?: string };
+  customer?: { name?: string; phone?: string; email?: string; address?: string; contactFields?: Array<{ id?: string; label?: string; value?: string }> };
   items?: Array<{ name?: string; quantity?: number; color?: string; storage?: string }>;
   customerNotificationKey?: string; cancellationReason?: string;
 };
@@ -1694,6 +1694,9 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                           <td>
                             <strong>{order.customer?.name || '—'}</strong>
                             <small>{order.orderNumber || '#' + order.id.slice(-6)}</small>
+                            {order.customer?.contactFields?.filter((field) => field.value?.trim()).map((field) => (
+                              <small key={field.id}>{field.label || 'بيانات إضافية'}: {field.value}</small>
+                            ))}
                           </td>
                           <td>
                             {whatsappNumber ? <a className={styles['admin-orders-whatsapp']} href={'https://wa.me/' + whatsappNumber} target="_blank" rel="noreferrer">{order.customer?.phone || whatsappNumber}</a> : '—'}
