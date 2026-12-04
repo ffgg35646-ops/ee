@@ -324,11 +324,20 @@ export default function VerifyPhonePage() {
           </button>
 
           <div style={{ marginBottom: '15px' }}>
-            <button type="button" style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: '14px', cursor: 'pointer' }}>
-             
-            </button>
-          </div>
-              طلب كلمه سر جديده
+  <button
+    type="button"
+    onClick={handleRequest}
+    style={{
+      background: 'none',
+      border: 'none',
+      color: '#2563eb',
+      fontSize: '14px',
+      cursor: 'pointer'
+    }}
+  >
+    طلب كلمة سر جديدة
+  </button>
+</div>
           <div style={{ borderTop: '1px solid #eaeaea', paddingTop: '15px', marginTop: '10px' }}>
             <span style={{ fontSize: '13px', color: '#555' }}>Terms of Use | ?Need help</span>
           </div>
