@@ -103,9 +103,9 @@ export async function getTelegramRuntimeSettings(db?: Db): Promise<TelegramRunti
     ? decryptTelegramSecret(document.webhookSecretEncrypted)
     : process.env.TELEGRAM_WEBHOOK_SECRET || '';
 
-  const adminIds = Array.isArray(document?.adminIds)
-    ? normalizeTelegramAdminIds(document.adminIds)
-    : normalizeTelegramAdminIds(process.env.TELEGRAM_ADMIN_IDS || process.env.TELEGRAM_ADMIN_ID || process.env.Id || '');
+  // Telegram admin identity is always learned through the one-time bot-link flow.
+  // Never fall back to a fixed environment-variable ID.
+  const adminIds = normalizeTelegramAdminIds(document?.adminIds);
 
   const webhookUrl = validateTelegramWebhookUrl(document?.webhookUrl || '')
     || validateTelegramWebhookUrl(process.env.TELEGRAM_WEBHOOK_URL || '')
