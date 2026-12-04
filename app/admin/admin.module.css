@@ -491,3 +491,52 @@
     color-mix(in srgb, var(--store-accent-end, #a91f35) 38%, #fff)) !important;
   color: var(--store-accent-text, #7f1d2d) !important;
 }
+
+
+/* Discount type tabs: two clear in-page sections using the live store accent palette. */
+.admin-discount-type-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--store-accent-border, #a91f35) 24%, #fff);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 6%, #fff);
+}
+.admin-discount-type-tab {
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--store-text, #4b5563);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.admin-discount-type-tab:hover {
+  background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 12%, #fff);
+  color: var(--store-accent-text, #8f2030);
+}
+.admin-discount-type-tab.is-active {
+  border-color: var(--store-accent-border, #a91f35);
+  background: linear-gradient(110deg, var(--store-accent-start, #d96b72), var(--store-accent-middle, #c94b55) 52%, var(--store-accent-end, #a91f35));
+  color: #fff;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--store-accent-middle, #c94b55) 20%, transparent);
+}
+.admin-discount-type-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 15px;
+  border: 1px solid color-mix(in srgb, var(--store-accent-border, #a91f35) 24%, #fff);
+  border-radius: 13px;
+  background: #fff;
+}
+.admin-discount-type-panel .admin-form-field { max-width: 520px; margin: 0; }
+@media (max-width: 520px) {
+  .admin-discount-type-tabs { gap: 6px; padding: 4px; }
+  .admin-discount-type-tab { min-height: 42px; padding: 8px; font-size: 12px; }
+  .admin-discount-type-panel { padding: 11px; }
+}

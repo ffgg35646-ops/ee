@@ -1787,21 +1787,37 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
             <>
               <Panel title="إنشاء كود خصم" subtitle="اختر خصمًا بالنسبة المئوية أو مبلغًا ثابتًا، وحدد نطاقه وفترة سريانه اختياريًا. ينشئ النظام الكود تلقائيًا ويكون مفعّلًا فور الحفظ.">
                 <form onSubmit={submitDiscount} className={styles['admin-editor-grid']}>
-                  <Field label="نوع الخصم">
-                    <select name="discountType" className={styles['admin-select']} value={discountType} onChange={(event) => setDiscountType(event.target.value === 'fixed' ? 'fixed' : 'percentage')}>
-                      <option value="percentage">نسبة مئوية (%)</option>
-                      <option value="fixed">مبلغ ثابت (ريال)</option>
-                    </select>
-                  </Field>
-                  {discountType === 'percentage' ? (
-                    <Field label="نسبة الخصم (%)">
-                      <Input name="discountPercent" type="number" min="1" max="99" step="1" defaultValue="20" required/>
-                    </Field>
-                  ) : (
-                    <Field label="قيمة الخصم (ريال)">
-                      <Input name="discountValue" type="number" min="0.01" max="100000000" step="0.01" placeholder="مثال: 200" required/>
-                    </Field>
-                  )}
+                  <div className={cn(styles['admin-discount-type-tabs'], styles.wide)} role="tablist" aria-label="اختيار نوع الخصم">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={discountType === 'fixed'}
+                      className={discountType === 'fixed' ? styles['admin-discount-type-tab'] + ' ' + styles['is-active'] : styles['admin-discount-type-tab']}
+                      onClick={() => setDiscountType('fixed')}
+                    >
+                      خصم ثابت
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={discountType === 'percentage'}
+                      className={discountType === 'percentage' ? styles['admin-discount-type-tab'] + ' ' + styles['is-active'] : styles['admin-discount-type-tab']}
+                      onClick={() => setDiscountType('percentage')}
+                    >
+                      خصم مئوي
+                    </button>
+                  </div>
+                  <div className={cn(styles['admin-discount-type-panel'], styles.wide)} role="tabpanel">
+                    {discountType === 'percentage' ? (
+                      <Field label="نسبة الخصم (%)">
+                        <Input name="discountPercent" type="number" min="1" max="99" step="1" defaultValue="20" required/>
+                      </Field>
+                    ) : (
+                      <Field label="قيمة الخصم (ريال)">
+                        <Input name="discountValue" type="number" min="0.01" max="100000000" step="0.01" placeholder="مثال: 200" required/>
+                      </Field>
+                    )}
+                  </div>
                   <Field label="بداية الخصم (اختياري)">
                     <Input name="startAt" type="datetime-local"/>
                   </Field>

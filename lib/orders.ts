@@ -34,9 +34,10 @@ export type StoreOrder = Document & {
   discountId?: string;
   discountCode?: string;
   discountPercent?: number;
-  discountType?: 'percentage' | 'fixed';
+  discountType?: 'percentage' | 'fixed' | 'multiple';
   discountValue?: number;
   discountAmount?: number;
+  discounts?: Array<{ id: string; code: string; discountType: 'percentage' | 'fixed'; discountValue: number; discountPercent: number; eligibleSubtotal: number; discountAmount: number; scope: 'all' | 'products' }>;
   currency: 'SAR';
   status: OrderStatus;
   paymentStatus: 'pending' | 'paid' | 'not_recorded' | 'failed';
@@ -102,7 +103,7 @@ export function formatOrderForAdmin(order: Record<string, unknown>) {
   const discountText = discountAmount > 0
     ? [
         `المجموع قبل الخصم: ${subtotal} ر.س`,
-        `الخصم${order.discountCode ? ' (' + String(order.discountCode) + ')' : ''}${order.discountType === 'fixed' ? ' — مبلغ ثابت' : order.discountPercent ? ' — ' + String(order.discountPercent) + '%' : ''}: -${discountAmount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ر.س`
+        `الخصم${order.discountCode ? ' (' + String(order.discountCode) + ')' : ''}${order.discountType === 'multiple' ? ' — خصومات منتجات متعددة' : order.discountType === 'fixed' ? ' — مبلغ ثابت' : order.discountPercent ? ' — ' + String(order.discountPercent) + '%' : ''}: -${discountAmount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ر.س`
       ]
     : [];
   const paymentMethod = order.paymentMethod === 'mada' ? 'مدى' : order.paymentMethod === 'visa' ? 'Visa' : 'لم يتم الاختيار';

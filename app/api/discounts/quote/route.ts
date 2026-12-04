@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { findStoredProduct, getStoredProductStorage } from '@/lib/catalog';
-import { findBestActiveDiscount, type DiscountLine } from '@/lib/discounts';
+import { findApplicableDiscounts, type DiscountLine } from '@/lib/discounts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -56,11 +56,12 @@ export async function POST(request: NextRequest) {
       lines.push({ productId, lineTotal: Number(unitPrice) * quantity });
     }
 
-    const quote = await findBestActiveDiscount(db, lines);
+    const quote = await findApplicableDiscounts(db, lines);
     if (!quote) {
       return NextResponse.json({ available: false }, { headers: NO_STORE });
     }
-    return NextResponse.json({ available: true, discount: quote }, { headers: NO_STORE });
+    const primary = quote.discounts[0];
+    return NextResponse.json({ available: true, discount: { ...quote, id: primary.id, code: quote.discounts.map((item) => item.code).join(', '), discountPercent: quote.discounts.length === 1 ? primary.discountPercent : 0, discountType: quote.discounts.length > 1 ? 'multiple' : primary.discountType, discountValue: quote.discounts.length === 1 ? primary.discountValue : quote.discountAmount, scope: quote.discounts.length === 1 ? primary.scope : 'products' } }, { headers: NO_STORE });
   } catch (error) {
     console.error('Discount quote failed:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json({ available: false }, { status: 503, headers: NO_STORE });

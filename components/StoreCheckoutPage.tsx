@@ -21,6 +21,8 @@ type DiscountQuote = {
   id: string;
   code: string;
   discountPercent: number;
+  discountType?: 'percentage' | 'fixed' | 'multiple';
+  discountValue?: number;
   scope: 'all' | 'products';
   subtotal: number;
   eligibleSubtotal: number;
@@ -258,7 +260,11 @@ export default function StoreCheckoutPage() {
       }
       setAvailableDiscount(quote);
       setAppliedDiscount(quote);
-      setDiscountMessage('تم تفعيل الخصم بنسبة ' + quote.discountPercent + '٪.');
+      setDiscountMessage(quote.discountType === 'multiple'
+        ? 'تم تفعيل خصومات المنتجات المحددة بإجمالي ' + Number(quote.discountAmount).toLocaleString('en-US') + ' ر.س.'
+        : quote.discountType === 'fixed'
+          ? 'تم تفعيل الخصم بقيمة ' + Number(quote.discountValue || quote.discountAmount).toLocaleString('en-US') + ' ر.س.'
+          : 'تم تفعيل الخصم بنسبة ' + quote.discountPercent + '٪.');
     } catch (error) {
       setDiscountError(error instanceof Error ? error.message : 'تعذر تفعيل الخصم.');
     } finally {
@@ -407,6 +413,7 @@ export default function StoreCheckoutPage() {
         discountAmount: appliedDiscount?.discountAmount ?? 0,
         discountCode: appliedDiscount?.code || '',
         discountPercent: appliedDiscount?.discountPercent ?? 0,
+        discountType: appliedDiscount?.discountType || 'percentage',
         total: payableTotal,
         currency: 'SAR',
         submissionId,

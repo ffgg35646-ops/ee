@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
-import { findActiveDiscountByCode, type DiscountLine } from '@/lib/discounts';
+import { findApplicableDiscounts, type DiscountLine } from '@/lib/discounts';
 import type { StoreOrder } from '@/lib/orders';
 
 export const runtime = 'nodejs';
@@ -45,8 +45,8 @@ export async function POST(request: NextRequest) {
   const reviewToken = cleanText(body.reviewToken, 64);
   const discountCode = cleanText(body.discountCode, 64).toUpperCase();
 
-  if (!/^[a-f0-9]{24}$/i.test(orderId) || !UUID_PATTERN.test(submissionId) || !UUID_PATTERN.test(reviewToken) || !discountCode) {
-    return NextResponse.json({ ok: false, error: 'تعذر التحقق من الطلب أو كود الخصم.' }, { status: 400, headers: NO_STORE });
+  if (!/^[a-f0-9]{24}$/i.test(orderId) || !UUID_PATTERN.test(submissionId) || !UUID_PATTERN.test(reviewToken) ) {
+    return NextResponse.json({ ok: false, error: 'تعذر التحقق من الطلب.' }, { status: 400, headers: NO_STORE });
   }
 
   try {
@@ -81,35 +81,51 @@ export async function POST(request: NextRequest) {
       lines.push({ productId, lineTotal: unitPrice * quantity });
     }
 
-    const quote = await findActiveDiscountByCode(db, discountCode, lines);
-    if (!quote) {
-      return NextResponse.json({ ok: false, error: 'كود الخصم لم يعد متاحًا أو لا ينطبق على منتجات السلة.' }, { status: 409, headers: NO_STORE });
+    const application = await findApplicableDiscounts(db, lines);
+    if (!application) {
+      return NextResponse.json({ ok: false, error: 'لا يوجد خصم فعّال ينطبق على منتجات الطلب.' }, { status: 409, headers: NO_STORE });
     }
+    const primary = application.discounts[0];
+    const discountCodes = application.discounts.map((discount) => discount.code);
+    const discountDetails = application.discounts.map((discount) => ({
+      id: discount.id,
+      code: discount.code,
+      discountType: discount.discountType,
+      discountValue: discount.discountValue,
+      discountPercent: discount.discountPercent,
+      eligibleSubtotal: discount.eligibleSubtotal,
+      discountAmount: discount.discountAmount,
+      scope: discount.scope
+    }));
 
     await orders.updateOne(filter, {
       $set: {
-        subtotal: quote.subtotal,
-        total: quote.total,
-        discountId: quote.id,
-        discountCode: quote.code,
-        discountPercent: quote.discountPercent,
-        discountType: quote.discountType,
-        discountValue: quote.discountValue,
-        discountAmount: quote.discountAmount,
+        subtotal: application.subtotal,
+        total: application.total,
+        discountId: primary.id,
+        discountCode: discountCodes.join(', '),
+        discountPercent: primary.discountPercent,
+        discountType: application.discounts.length > 1 ? 'multiple' : primary.discountType,
+        discountValue: primary.discountValue,
+        discountAmount: application.discountAmount,
+        discounts: discountDetails,
         updatedAt: new Date()
-      }
+      },
+      $unset: { discountCodeSingle: '' }
     });
 
     return NextResponse.json({
       ok: true,
-      subtotal: quote.subtotal,
-      total: quote.total,
-      discountId: quote.id,
-      discountCode: quote.code,
-      discountPercent: quote.discountPercent,
-      discountType: quote.discountType,
-      discountValue: quote.discountValue,
-      discountAmount: quote.discountAmount,
+      subtotal: application.subtotal,
+      total: application.total,
+      discountId: primary.id,
+      discountCode: discountCodes.join(', '),
+      discountCodes,
+      discounts: discountDetails,
+      discountPercent: primary.discountPercent,
+      discountType: application.discounts.length > 1 ? 'multiple' : primary.discountType,
+      discountValue: primary.discountValue,
+      discountAmount: application.discountAmount,
       currency: order.currency || 'SAR'
     }, { headers: NO_STORE });
   } catch (error) {

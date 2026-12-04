@@ -6,7 +6,7 @@ import { getInstallmentSettings } from '@/lib/installment-settings';
 import { ensureDefaultProducts, findStoredProduct, getStoredProductStorage } from '@/lib/catalog';
 import { makeOrderNumber, type StoreOrder } from '@/lib/orders';
 import { ensureTelegramIndexes } from '@/lib/telegram';
-import { findActiveDiscountByCode, type DiscountLine } from '@/lib/discounts';
+import { findActiveDiscountByCode, findApplicableDiscounts, type DiscountLine } from '@/lib/discounts';
 import { normalizeCustomerContactFields } from '@/lib/customer-contact-fields';
 
 export const runtime = 'nodejs';
@@ -284,11 +284,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: 'تعذر حساب إجمالي الطلب.' }, { status: 400 });
     }
     const discountQuote = discountCode
-      ? await findActiveDiscountByCode(db, discountCode, discountLines)
+      ? (discountCode.includes(',')
+        ? await findApplicableDiscounts(db, discountLines)
+        : await findActiveDiscountByCode(db, discountCode, discountLines))
       : null;
     if (discountCode && !discountQuote) {
-      return NextResponse.json({ ok: false, error: 'كود الخصم لم يعد متاحًا أو لا ينطبق على منتجات السلة. حدّث الصفحة وحاول مرة أخرى.' }, { status: 409 });
+      return NextResponse.json({ ok: false, error: 'الخصم لم يعد متاحًا أو لا ينطبق على منتجات السلة. حدّث الصفحة وحاول مرة أخرى.' }, { status: 409 });
     }
+    const discountList = discountQuote
+      ? ('discounts' in discountQuote ? discountQuote.discounts : [discountQuote])
+      : [];
+    const primaryDiscount = discountList[0];
     const discountAmount = discountQuote?.discountAmount || 0;
     const total = discountQuote?.total ?? subtotal;
 
@@ -332,13 +338,23 @@ export async function POST(request: NextRequest) {
       },
       items: orderItems,
       subtotal,
-      ...(discountQuote ? {
-        discountId: discountQuote.id,
-        discountCode: discountQuote.code,
-        discountPercent: discountQuote.discountPercent,
-        discountType: discountQuote.discountType,
-        discountValue: discountQuote.discountValue,
-        discountAmount
+      ...(discountQuote && primaryDiscount ? {
+        discountId: primaryDiscount.id,
+        discountCode: discountList.map((discount) => discount.code).join(', '),
+        discountPercent: discountList.length === 1 ? primaryDiscount.discountPercent : 0,
+        discountType: discountList.length > 1 ? 'multiple' : primaryDiscount.discountType,
+        discountValue: discountList.length === 1 ? primaryDiscount.discountValue : discountAmount,
+        discountAmount,
+        discounts: discountList.map((discount) => ({
+          id: discount.id,
+          code: discount.code,
+          discountType: discount.discountType,
+          discountValue: discount.discountValue,
+          discountPercent: discount.discountPercent,
+          eligibleSubtotal: discount.eligibleSubtotal,
+          discountAmount: discount.discountAmount,
+          scope: discount.scope
+        }))
       } : {}),
       total,
       currency: 'SAR',
@@ -374,6 +390,7 @@ export async function POST(request: NextRequest) {
       discountAmount: order.discountAmount || 0,
       discountCode: order.discountCode || '',
       discountPercent: order.discountPercent || 0,
+      discountType: order.discountType || '',
       currency: order.currency,
       notificationSent,
       message: 'تم حفظ الطلب بنجاح.'

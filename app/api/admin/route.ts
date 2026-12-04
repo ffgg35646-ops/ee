@@ -290,6 +290,44 @@ function readProductPayload(body: Body) {
   return { name, categoryId, price, details, colors, storageOptions, storagePrices, specifications, images, colorImages, oldPrice };
 }
 
+async function deactivateSupersededDiscounts(
+  db: Awaited<ReturnType<typeof getDb>>,
+  scope: 'all' | 'products',
+  productIds: string[],
+  now: Date,
+  adminEmail: string,
+  exceptId?: ObjectId
+) {
+  const collection = db.collection('store_discounts');
+  const exclude = exceptId ? { _id: { $ne: exceptId } } : {};
+  const audit = { updatedAt: now, updatedByAdminEmail: adminEmail };
+
+  if (scope === 'all') {
+    await collection.updateMany({ ...exclude, active: true }, { $set: { active: false, ...audit } });
+    return;
+  }
+
+  await collection.updateMany(
+    { ...exclude, active: true, scope: 'all' },
+    { $set: { active: false, ...audit } }
+  );
+
+  if (!productIds.length) return;
+  await collection.updateMany(
+    { ...exclude, active: true, scope: 'products', productIds: { $in: productIds } },
+    { $pull: { productIds: { $in: productIds } }, $set: audit }
+  );
+  await collection.updateMany(
+    {
+      ...exclude,
+      active: true,
+      scope: 'products',
+      $or: [{ productIds: { $size: 0 } }, { productIds: { $exists: false } }]
+    },
+    { $set: { active: false, ...audit } }
+  );
+}
+
 async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id: string; email: string; role: string; permissions?: string[] }, action: string, body: Body) {
   const now = new Date();
 
@@ -372,6 +410,7 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
       }
     }
     if (!code) throw new Error('تعذر إنشاء كود خصم فريد. حاول مرة أخرى.');
+    await deactivateSupersededDiscounts(db, scope as 'all' | 'products', scope === 'products' ? productIds : [], now, admin.email);
     await db.collection('store_discounts').insertOne({
       _id: new ObjectId(),
       code,
@@ -392,12 +431,22 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
   if (action === 'toggle-discount') {
     const id = textValue(body.id, 40);
     if (!ObjectId.isValid(id) || typeof body.active !== 'boolean') throw new Error('بيانات الخصم غير صحيحة.');
-    const result = await db.collection('store_discounts').updateOne(
+    const collection = db.collection('store_discounts');
+    const discount = await collection.findOne({ _id: new ObjectId(id) });
+    if (!discount) throw new Error('كود الخصم غير موجود.');
+    if (body.active) {
+      const scope = discount.scope === 'all' ? 'all' : 'products';
+      const productIds = Array.isArray(discount.productIds) ? discount.productIds.map(String) : [];
+      if (scope === 'products' && !productIds.length) {
+        throw new Error('لا يمكن تفعيل هذا الخصم لأنه لم يعد مرتبطًا بأي منتج.');
+      }
+      await deactivateSupersededDiscounts(db, scope, productIds, now, admin.email, new ObjectId(id));
+    }
+    await collection.updateOne(
       { _id: new ObjectId(id) },
       { $set: { active: body.active, updatedAt: now, updatedByAdminEmail: admin.email } }
     );
-    if (!result.matchedCount) throw new Error('كود الخصم غير موجود.');
-    return { message: body.active ? 'تم تفعيل كود الخصم.' : 'تم إيقاف كود الخصم.' };
+    return { message: body.active ? 'تم تفعيل الخصم وإيقاف أي خصم متعارض.' : 'تم إيقاف كود الخصم.' };
   }
 
   if (action === 'save-product') {
