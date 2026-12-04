@@ -1096,7 +1096,10 @@ export async function GET(request: NextRequest) {
     if (view === 'store') {
       const storeData = data as { settings?: Record<string, unknown>; pages?: unknown[]; banners?: unknown[]; categories?: unknown[]; categoryBanners?: unknown[] };
       return NextResponse.json({
-        settings: hasAdminPermission(session.admin, 'store-data') ? storeData.settings || {} : (hasAdminPermission(session.admin, 'store-colors') ? { theme: storeData.settings?.theme, 'admin-theme': storeData.settings?.['admin-theme'] } : {}),
+        settings: hasAdminPermission(session.admin, 'store-data') ? storeData.settings || {} : {
+          ...(hasAdminPermission(session.admin, 'store-colors') ? { theme: storeData.settings?.theme, 'admin-theme': storeData.settings?.['admin-theme'] } : {}),
+          ...(hasAdminPermission(session.admin, 'store-contact') && storeData.settings?.['customer-contact'] ? { 'customer-contact': storeData.settings['customer-contact'] } : {})
+        },
         pages: hasAdminPermission(session.admin, 'store-pages') || hasAdminPermission(session.admin, 'store-page-editor') ? storeData.pages || [] : [],
         banners: hasAdminPermission(session.admin, 'store-banners') ? storeData.banners || [] : [],
         categories: hasAdminPermission(session.admin, 'store-category-banners') ? storeData.categories || [] : [],
