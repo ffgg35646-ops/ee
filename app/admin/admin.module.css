@@ -327,3 +327,113 @@
     margin: 0;
   }
 }
+
+
+/* Unified administration palette: follow the live storefront colors saved in MongoDB. */
+.admin-layout {
+  --admin-sky-blue: var(--store-accent-middle, #c94b55);
+  --admin-blue: var(--store-accent-end, #a91f35);
+  background: #fff !important;
+  color: var(--store-text, #4b5563) !important;
+}
+.admin-login-page {
+  background: radial-gradient(circle at 12% 14%, color-mix(in srgb, var(--store-accent-middle, #c94b55) 12%, transparent), transparent 32%), #fff !important;
+  color: var(--store-text, #4b5563) !important;
+}
+.admin-login-card,.admin-modal,.admin-user-chip,.admin-stat-card,.admin-panel,
+.admin-section-row,.admin-review-card,.admin-order-card,.admin-preview-card,
+.admin-banner-card,.admin-product-group,.admin-settings-card {
+  border-color: color-mix(in srgb, var(--store-accent-border, #a91f35) 28%, #fff) !important;
+}
+.admin-login-brand strong,.admin-login-card h1,.admin-topbar h1,
+.admin-stat-card strong,.admin-sidebar-brand strong,.admin-panel-header h2,
+.admin-settings-card,.admin-table strong,.admin-order-customer strong {
+  color: var(--store-heading, #26313d) !important;
+}
+.admin-login-brand small,.admin-login-subtitle,.admin-login-footer,
+.admin-sidebar-brand small,.admin-nav-label,.admin-topbar p,
+.admin-user-chip small,.admin-stat-card span,.admin-panel-header p,
+.admin-import-stats small,.admin-muted,.admin-empty,.admin-loading,
+.admin-settings-card small,.admin-order-customer span,.admin-table td small {
+  color: var(--store-muted, #818b98) !important;
+}
+.admin-brand-mark,.admin-primary-button,.admin-danger-button,.admin-orders-count {
+  border-color: var(--store-accent-border, #a91f35) !important;
+  background: linear-gradient(110deg, var(--store-accent-start, #d96b72), var(--store-accent-middle, #c94b55) 52%, var(--store-accent-end, #a91f35)) !important;
+  color: var(--store-accent-text, #fff) !important;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--store-accent-middle, #c94b55) 20%, transparent) !important;
+}
+.admin-primary-button:hover,.admin-danger-button:hover {
+  filter: brightness(.96);
+}
+.admin-secondary-button,.admin-quiet-button,.admin-pill,
+.admin-product-group-toggle,.admin-product-group-chevron,
+.admin-import-stats div,.admin-order-items,.admin-user-avatar,.admin-stat-icon {
+  border-color: color-mix(in srgb, var(--store-accent-border, #a91f35) 24%, #fff) !important;
+  background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 13%, #fff) !important;
+  color: var(--store-accent-text, #8f2030) !important;
+}
+.admin-nav-button,.admin-sidebar-bottom a,.admin-sidebar-bottom button,
+.admin-nav-settings-toggle,.admin-nav-sub-button {
+  color: var(--store-text, #4b5563) !important;
+}
+.admin-nav-button:hover,.admin-nav-settings-toggle:hover,
+.admin-nav-sub-button:hover,.admin-sidebar-bottom a:hover,
+.admin-sidebar-bottom button:hover,.admin-product-group-toggle:hover {
+  background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 10%, #fff) !important;
+  color: var(--store-accent-text, #8f2030) !important;
+}
+.admin-nav-button.is-active,.admin-nav-settings-toggle.is-active,
+.admin-nav-sub-button.is-active {
+  border-color: var(--store-accent-border, #a91f35) !important;
+  background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 18%, #fff) !important;
+  color: var(--store-accent-text, #8f2030) !important;
+  box-shadow: inset -3px 0 var(--store-accent-end, #a91f35) !important;
+}
+.admin-sidebar,.admin-layout,.admin-stat-card,.admin-panel,.admin-login-card,
+.admin-modal,.admin-section-row,.admin-review-card,.admin-order-card,
+.admin-preview-card,.admin-banner-card,.admin-product-group,.admin-settings-card {
+  background-color: #fff !important;
+}
+.admin-sidebar,.admin-sidebar-brand,.admin-sidebar-bottom,.admin-subnav,
+.admin-user-chip,.admin-stat-card,.admin-panel,.admin-input,.admin-select,
+.admin-textarea,.admin-color-picker,.admin-orders-table-wrap,
+.admin-orders-column,.admin-orders-table th,.admin-settings-card,
+.admin-slider-upload,.admin-banner-card,.admin-product-group,
+.admin-orders-table td,.admin-table th {
+  border-color: color-mix(in srgb, var(--store-accent-border, #a91f35) 22%, #fff) !important;
+}
+.admin-input,.admin-select,.admin-textarea {
+  background: #fff !important;
+  color: var(--store-text, #4b5563) !important;
+}
+.admin-input:focus,.admin-select:focus,.admin-textarea:focus {
+  border-color: var(--store-accent-end, #a91f35) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--store-accent-middle, #c94b55) 18%, transparent) !important;
+}
+.admin-table th,.admin-orders-table th,.admin-orders-column-header {
+  background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 12%, #fff) !important;
+  color: var(--store-accent-text, #8f2030) !important;
+}
+.admin-table td,.admin-orders-table td { color: var(--store-text, #4b5563) !important; }
+.admin-table td,.admin-orders-table td { border-bottom-color: color-mix(in srgb, var(--store-accent-border, #a91f35) 12%, #fff) !important; }
+.admin-orders-column { background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 7%, #fff) !important; }
+.admin-orders-column-header { border-bottom-color: var(--store-accent-border, #a91f35) !important; }
+.admin-order-customer,.admin-order-items,.admin-import-stats div,
+.admin-product-group-toggle,.admin-slider-upload {
+  background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 8%, #fff) !important;
+}
+.admin-order-top strong,.admin-order-grid strong,.admin-settings-card-group h3,
+.admin-settings-card>span,.admin-orders-whatsapp,.admin-login-footer a,
+.admin-nav-settings-chevron,.admin-position-control {
+  color: var(--store-accent-text, #8f2030) !important;
+}
+.admin-progress { background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 12%, #fff) !important; }
+.admin-progress span { background: linear-gradient(90deg,var(--store-accent-start, #d96b72),var(--store-accent-end, #a91f35)) !important; }
+.admin-flash { border-color: var(--store-accent-border, #a91f35) !important; background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 10%, #fff) !important; color: var(--store-accent-text, #8f2030) !important; }
+.admin-settings-card:hover,.admin-banner-card:hover { border-color: var(--store-accent-end, #a91f35) !important; }
+.admin-banner-card .admin-danger-button { border-color: var(--store-accent-border, #a91f35) !important; background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 13%, #fff) !important; color: var(--store-accent-text, #8f2030) !important; }
+.admin-pill.success { background: #e8f7ed !important; color: #18733b !important; }
+.admin-pill.warning { background: #fff5df !important; color: #8a5a12 !important; }
+.admin-pill.danger { background: #fdebed !important; color: #a91f35 !important; }
+.admin-color-picker { border-color: var(--store-accent-border, #a91f35) !important; }
