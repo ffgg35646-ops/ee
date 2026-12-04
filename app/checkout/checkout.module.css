@@ -3135,3 +3135,82 @@
     height: 28px;
   }
 }
+
+
+/* Final theme binding for checkout: override the legacy fixed charcoal/gold rules. */
+.checkoutShell.checkoutShell.checkoutShell :global(.cart-loading) {
+  color: var(--store-accent-text, #073b59) !important;
+}
+
+.checkoutShell.checkoutShell.checkoutShell :global(.section-kicker),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-order-number),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-edit-cart) {
+  color: var(--store-accent-text, #073b59) !important;
+}
+
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-step-indicator > span),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-section-number) {
+  border: 1px solid var(--store-accent-border, #0b638e) !important;
+  background: linear-gradient(110deg, var(--store-accent-start, #8fd8ff) 0%, var(--store-accent-middle, #56c9f2) 52%, var(--store-accent-end, #35b9e8) 100%) !important;
+  color: var(--store-accent-text, #073b59) !important;
+}
+
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-field input:focus),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-field select:focus),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-field textarea:focus),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-page input:focus),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-page select:focus),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-page textarea:focus) {
+  border-color: var(--store-accent-border, #0b638e) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--store-accent-middle, #56c9f2) 22%, transparent) !important;
+}
+
+.checkoutShell.checkoutShell.checkoutShell :global(.installment-option.selected) {
+  border-color: var(--store-accent-border, #0b638e) !important;
+  background: color-mix(in srgb, var(--store-accent-middle, #56c9f2) 15%, #fff) !important;
+}
+.checkoutShell.checkoutShell.checkoutShell :global(.installment-option input),
+.checkoutShell.checkoutShell.checkoutShell :global(.policy-consent input) {
+  accent-color: var(--store-accent-border, #0b638e) !important;
+}
+
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-order-item > b),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-total-row strong),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-order-summary-compact .checkout-order-item > b),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-order-summary-compact .checkout-total-row strong),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-order-summary-compact .checkout-discount-total strong) {
+  color: var(--store-accent-text, #073b59) !important;
+}
+
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-grand-total),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-order-summary-compact .checkout-grand-total) {
+  border: 1px solid var(--store-accent-border, #0b638e) !important;
+  background: linear-gradient(110deg, var(--store-accent-start, #8fd8ff) 0%, var(--store-accent-middle, #56c9f2) 52%, var(--store-accent-end, #35b9e8) 100%) !important;
+  color: var(--store-accent-text, #073b59) !important;
+}
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-grand-total strong),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-order-summary-compact .checkout-grand-total strong) {
+  color: var(--store-accent-text, #073b59) !important;
+}
+
+.checkoutShell.checkoutShell.checkoutShell :global(.primary-button.checkout-submit),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-submit),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-submit:hover),
+.checkoutShell.checkoutShell.checkoutShell :global(.primary-button.checkout-submit:hover),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-map-footer .checkout-submit) {
+  border: 2px solid var(--store-accent-border, #0b638e) !important;
+  background: linear-gradient(110deg, var(--store-accent-start, #8fd8ff) 0%, var(--store-accent-middle, #56c9f2) 52%, var(--store-accent-end, #35b9e8) 100%) !important;
+  color: var(--store-accent-text, #073b59) !important;
+  box-shadow: inset 0 -4px 0 var(--store-accent-border, #0b638e), 0 5px 14px color-mix(in srgb, var(--store-accent-middle, #56c9f2) 22%, transparent) !important;
+}
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-submit:disabled) {
+  opacity: .65 !important;
+  cursor: wait !important;
+}
+
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-clear-cart-confirm),
+.checkoutShell.checkoutShell.checkoutShell :global(.checkout-clear-cart-confirm:hover) {
+  border-color: var(--store-accent-border, #0b638e) !important;
+  background: linear-gradient(110deg, var(--store-accent-start, #8fd8ff) 0%, var(--store-accent-middle, #56c9f2) 52%, var(--store-accent-end, #35b9e8) 100%) !important;
+  color: var(--store-accent-text, #073b59) !important;
+}
