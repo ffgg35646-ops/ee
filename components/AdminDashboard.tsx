@@ -724,7 +724,7 @@ function Panel({ title, subtitle, action, children }: { title: string; subtitle?
   </section>;
 }
 
-export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUser }) {
+export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFAULT_ADMIN_COLORS }: { initialAdmin: AdminUser; initialAdminColors?: { skyBlue: string; blue: string } }) {
   const router = useRouter();
   const [view, setView] = useState<ViewKey>(() => initialAdmin.role === 'super_admin' || initialAdmin.permissions?.includes('dashboard') ? 'dashboard' : (ADMIN_PERMISSION_OPTIONS.find((item) => initialAdmin.permissions?.includes(item.id))?.id || 'dashboard'));
   const [loading, setLoading] = useState(false);
@@ -743,7 +743,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [discountScope, setDiscountScope] = useState<'all' | 'products'>('all');
   const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [], categories: [], categoryBanners: [] });
   const [themeColors, setThemeColors] = useState<StoreThemeColors>(DEFAULT_STORE_THEME);
-  const [adminColors, setAdminColors] = useState(DEFAULT_ADMIN_COLORS);
+  const [adminColors, setAdminColors] = useState(initialAdminColors);
   const [customerContactFields, setCustomerContactFields] = useState<CustomerContactField[]>(DEFAULT_CUSTOMER_CONTACT_FIELDS);
   const [telegramSettings, setTelegramSettings] = useState<TelegramAdminSettings>({
     botTokenConfigured: false, webhookSecretConfigured: false, adminIds: [], webhookUrl: '',
@@ -834,7 +834,12 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         setStore({ settings: data.settings || {}, pages: data.pages || [], banners: data.banners || [], categories: data.categories || [], categoryBanners: data.categoryBanners || [] });
         setThemeColors(normalizeStoreTheme(data.settings?.theme?.colors));
         const savedAdminColors = data.settings?.['admin-theme']?.colors as Record<string, unknown> | undefined;
-        setAdminColors({ skyBlue: typeof savedAdminColors?.skyBlue === 'string' && /^#[0-9a-f]{6}$/i.test(savedAdminColors.skyBlue) ? savedAdminColors.skyBlue.toUpperCase() : '#7DD3FC', blue: typeof savedAdminColors?.blue === 'string' && /^#[0-9a-f]{6}$/i.test(savedAdminColors.blue) ? savedAdminColors.blue.toUpperCase() : '#0284C7' });
+        if (savedAdminColors) {
+          setAdminColors((current) => ({
+            skyBlue: typeof savedAdminColors.skyBlue === 'string' && /^#[0-9a-f]{6}$/i.test(savedAdminColors.skyBlue) ? savedAdminColors.skyBlue.toUpperCase() : current.skyBlue,
+            blue: typeof savedAdminColors.blue === 'string' && /^#[0-9a-f]{6}$/i.test(savedAdminColors.blue) ? savedAdminColors.blue.toUpperCase() : current.blue
+          }));
+        }
         setCustomerContactFields(normalizeCustomerContactFields(data.settings?.['customer-contact']?.fields));
       } else if (target === 'reviews') {
         const data = await apiGet<{ reviews: ReviewRow[] }>('reviews');
@@ -1428,7 +1433,15 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     return groups;
   }, [categories, filteredProducts, query]);
   return (
-    <div className={styles['admin-layout']} style={{ '--admin-sky-blue': themeColors.accentMiddle, '--admin-blue': themeColors.accentEnd } as unknown as CSSProperties}>
+    <div className={styles['admin-layout']} style={{
+      '--admin-sky-blue': adminColors.skyBlue,
+      '--admin-blue': adminColors.blue,
+      '--store-accent-start': adminColors.skyBlue,
+      '--store-accent-middle': adminColors.skyBlue,
+      '--store-accent-end': adminColors.blue,
+      '--store-accent-border': adminColors.blue,
+      '--store-accent-text': adminColors.blue
+    } as unknown as CSSProperties}>
       <aside className={styles['admin-sidebar']}>
         <div className={styles['admin-sidebar-brand']}>
           <div className={styles['admin-brand-mark']}>أ</div>

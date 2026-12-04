@@ -71,3 +71,34 @@ export function normalizeStoreTheme(value: unknown): StoreThemeColors {
     isStoreThemeColor(source[key]) ? source[key].toUpperCase() : DEFAULT_STORE_THEME[key]
   ])) as StoreThemeColors;
 }
+
+
+export function storeThemeCssVariables(theme: StoreThemeColors): Record<string, string> {
+  return {
+    '--store-background': theme.storeBackground,
+    '--store-section-background': theme.sectionBackground,
+    '--store-primary': theme.primaryColor,
+    '--store-primary-hover': theme.primaryHover,
+    '--store-heading': theme.headingColor,
+    '--store-text': theme.textColor,
+    '--store-muted': theme.mutedColor,
+    '--store-border': theme.borderColor,
+    '--store-footer-background': theme.footerBackground,
+    '--store-footer-text': theme.footerText,
+    '--store-cart-button-start': theme.cartButtonStart,
+    '--store-cart-button-middle': theme.cartButtonMiddle,
+    '--store-cart-button-end': theme.cartButtonEnd,
+    '--store-cart-button-text': theme.cartButtonText,
+    '--store-cart-button-border': theme.cartButtonBorder,
+    '--store-category-card-start': theme.categoryCardStart,
+    '--store-category-card-middle': theme.categoryCardMiddle,
+    '--store-category-card-end': theme.categoryCardEnd,
+    '--store-category-text': theme.categoryText,
+    '--store-category-border': theme.categoryBorder,
+    '--store-accent-start': theme.accentStart,
+    '--store-accent-middle': theme.accentMiddle,
+    '--store-accent-end': theme.accentEnd,
+    '--store-accent-text': theme.accentText,
+    '--store-accent-border': theme.accentBorder
+  };
+}

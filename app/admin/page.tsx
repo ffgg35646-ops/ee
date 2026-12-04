@@ -22,12 +22,21 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AdminPage() {
   let admin: AdminPrincipal | null = null;
+  let initialAdminColors = { skyBlue: '#7DD3FC', blue: '#0284C7' };
   try {
     const db = await getDb();
-    admin = await getAdminFromCookies(db);
+    const [authenticatedAdmin, savedAdminTheme] = await Promise.all([
+      getAdminFromCookies(db),
+      db.collection<{ _id: string; colors?: { skyBlue?: unknown; blue?: unknown } }>('store_settings').findOne({ _id: 'admin-theme' })
+    ]);
+    admin = authenticatedAdmin;
+    const skyBlue = savedAdminTheme?.colors?.skyBlue;
+    const blue = savedAdminTheme?.colors?.blue;
+    if (typeof skyBlue === 'string' && /^#[0-9a-f]{6}$/i.test(skyBlue)) initialAdminColors.skyBlue = skyBlue.toUpperCase();
+    if (typeof blue === 'string' && /^#[0-9a-f]{6}$/i.test(blue)) initialAdminColors.blue = blue.toUpperCase();
   } catch {
     redirect('/admin/login');
   }
   if (!admin) redirect('/admin/login');
-  return <AdminDashboard initialAdmin={admin} />;
+  return <AdminDashboard initialAdmin={admin} initialAdminColors={initialAdminColors} />;
 }
