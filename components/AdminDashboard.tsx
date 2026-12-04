@@ -548,7 +548,7 @@ type ReviewRow = AnyRow & { id: string; name?: string; comment?: string; rating?
 type BannerRow = { id: string; imageUrl: string; alt: string };
 type CategoryBannerRow = { id: string; categoryId: string; categoryName: string; imageUrl: string; alt: string; size: 'medium' | 'large' | 'largest' };
 type DiscountRow = AnyRow & { id: string; code: string; discountPercent: number; scope: 'all' | 'products'; productIds?: string[]; active: boolean; createdAt?: string };
-type InstallmentSettingsRow = { enabled: boolean; months: number[]; downPayments: number[] };
+type InstallmentSettingsRow = { enabled: boolean; months: number[]; downPayments: number[]; maxCartProducts: number };
 type StorePage = { key: string; title: string; group: string; content: string };
 type TelegramAdminSettings = {
   botTokenConfigured: boolean;
@@ -578,7 +578,7 @@ const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'products', label: 'المنتجات', icon: '▦' },
   { id: 'categories', label: 'الأقسام', icon: '▤' },
   { id: 'orders', label: 'طلبات العملاء', icon: '▣' },
-  { id: 'installments', label: 'إعدادات التقسيط', icon: '◷' },
+  { id: 'installments', label: 'التقسيط والسلة', icon: '◷' },
   { id: 'discounts', label: 'الخصومات', icon: '%' }
 ];
 
@@ -598,7 +598,7 @@ const SETTINGS_NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
 const ADMIN_PERMISSION_OPTIONS: Array<{ id: ViewKey; label: string }> = [
   { id: 'dashboard', label: 'الرئيسية' }, { id: 'products', label: 'المنتجات' },
   { id: 'categories', label: 'الأقسام' }, { id: 'orders', label: 'طلبات العملاء' },
-  { id: 'installments', label: 'إعدادات التقسيط' }, { id: 'discounts', label: 'الخصومات' },
+  { id: 'installments', label: 'التقسيط والسلة' }, { id: 'discounts', label: 'الخصومات' },
   { id: 'store-data', label: 'بيانات المتجر والفوتر' }, { id: 'store-contact', label: 'بيانات تواصل العميل' }, { id: 'store-colors', label: 'ألوان المتجر' },
   { id: 'store-pages', label: 'السياسات وخدمة العملاء' }, { id: 'store-page-editor', label: 'تعديل صفحات المتجر' },
   { id: 'store-banners', label: 'السلايدر والعروض' }, { id: 'store-category-banners', label: 'سلايدر الأقسام' },
@@ -1109,7 +1109,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       setInstallmentSettings({
         ...DEFAULT_INSTALLMENT_SETTINGS,
         months: [...DEFAULT_INSTALLMENT_SETTINGS.months],
-        downPayments: [...DEFAULT_INSTALLMENT_SETTINGS.downPayments]
+        downPayments: [...DEFAULT_INSTALLMENT_SETTINGS.downPayments],
+        maxCartProducts: DEFAULT_INSTALLMENT_SETTINGS.maxCartProducts
       });
       setNewInstallmentMonths('');
       setNewInstallmentDownPayment('');
@@ -1262,7 +1263,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
       action: 'save-installment-settings',
       enabled: installmentSettings.enabled,
       months: installmentSettings.months,
-      downPayments: installmentSettings.downPayments
+      downPayments: installmentSettings.downPayments,
+      maxCartProducts: installmentSettings.maxCartProducts
     }, 'installments');
   }
 
@@ -2046,6 +2048,21 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
 
           {!loading && view === 'installments' ? (
             <>
+              <Panel title="حد المنتجات في السلة" subtitle="حدد أقصى عدد من المنتجات التي يمكن للعميل إضافتها إلى السلة. الحد الافتراضي منتجان.">
+                <div className={styles['admin-editor-grid']}>
+                  <Field label="الحد الأقصى للمنتجات في السلة">
+                    <Input
+                      type="number"
+                      min="1"
+                      max="100"
+                      step="1"
+                      value={installmentSettings.maxCartProducts}
+                      onChange={(event) => setInstallmentSettings((current) => ({ ...current, maxCartProducts: Number(event.target.value) }))}
+                    />
+                  </Field>
+                </div>
+              </Panel>
+
               <Panel title="تفعيل التقسيط" subtitle="عند إيقاف التقسيط سيختفي خيار التقسيط من صفحة العميل، وسيظل الدفع كاش متاحًا." action={<Button type="button" kind="secondary" disabled={busy} onClick={() => void resetInstallmentSettings()}>الإعدادات الافتراضية</Button>}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', cursor: 'pointer' }}>
                   <input
@@ -2113,7 +2130,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
 
               <div className={styles['admin-actions']}>
                 <Button onClick={() => void saveInstallmentSettings()} disabled={busy}>
-                  {busy ? 'جارٍ حفظ الإعدادات...' : 'حفظ إعدادات التقسيط'}
+                  {busy ? 'جارٍ حفظ الإعدادات...' : 'حفظ إعدادات التقسيط والسلة'}
                 </Button>
                 <Button kind="secondary" onClick={() => void loadView('installments')} disabled={busy}>إلغاء التعديلات وإعادة التحميل</Button>
               </div>
