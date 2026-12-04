@@ -25,6 +25,7 @@ export type StoreOrder = Document & {
     phone: string;
     email?: string;
     idNumber?: string;
+    contactFields?: Array<{ id: string; label: string; value: string }>;
     address: string;
   };
   items: OrderItem[];
@@ -70,6 +71,13 @@ export function formatOrderForAdmin(order: Record<string, unknown>) {
     ? order.customer as Record<string, unknown>
     : {};
   const customerPhone = String(customer.phone || order.phone || 'غير مسجل');
+  const contactFields = Array.isArray(customer.contactFields)
+    ? customer.contactFields as Array<Record<string, unknown>>
+    : [];
+  const getContactField = (id: string) => contactFields.find((field) => field.id === id && typeof field.value === 'string' && field.value.trim());
+  const nameField = getContactField('fullName');
+  const phoneField = getContactField('phone');
+  const identityField = getContactField('idNumber');
   const items = Array.isArray(order.items) ? order.items as Array<Record<string, unknown>> : [];
   const status = typeof order.status === 'string' && order.status in ORDER_STATUS_LABELS
     ? ORDER_STATUS_LABELS[order.status as OrderStatus]
@@ -127,10 +135,17 @@ export function formatOrderForAdmin(order: Record<string, unknown>) {
     `🔢 رقم الطلب: ${String(order.orderNumber || order._id || '—')}`,
     '━━━━━━━━━━━━━━━━',
     '👤 بيانات العميل',
-    `الاسم: ${String(customer.name || '—')}`,
-    `☎️ رقم الهاتف: ${customerPhone}`,
+    `${String(nameField?.label || 'الاسم')}: ${String(nameField?.value || customer.name || '—')}`,
+    `${String(phoneField?.label || '☎️ رقم الهاتف')}: ${String(phoneField?.value || customerPhone)}`,
     ...(typeof customer.email === 'string' && customer.email.trim() ? [`✉️ البريد: ${customer.email.trim()}`] : []),
-    ...(typeof customer.idNumber === 'string' && customer.idNumber.trim() ? [`🪪 الهوية: ${customer.idNumber.trim()}`] : []),
+    ...(identityField
+      ? [`${String(identityField.label || 'الهوية')}: ${String(identityField.value).trim()}`]
+      : typeof customer.idNumber === 'string' && customer.idNumber.trim()
+        ? [`🪪 الهوية: ${customer.idNumber.trim()}`]
+        : []),
+    ...contactFields
+      .filter((field) => !['fullName', 'phone', 'idNumber'].includes(String(field.id || '')) && typeof field.value === 'string' && field.value.trim())
+      .map((field) => `${String(field.label || 'بيانات إضافية')}: ${String(field.value).trim()}`),
     '━━━━━━━━━━━━━━━━',
     '📍 عنوان التوصيل',
     String(customer.address || '—'),
