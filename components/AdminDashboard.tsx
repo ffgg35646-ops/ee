@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ButtonHTMLAttributes, type CSSProperties, type FormEvent, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from '@/app/admin/admin.module.css';
 import { DEFAULT_STORE_THEME, normalizeStoreTheme, STORE_THEME_FIELDS, type StoreThemeColors } from '@/lib/store-theme';
@@ -741,6 +741,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [discountScope, setDiscountScope] = useState<'all' | 'products'>('all');
   const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [], categories: [], categoryBanners: [] });
   const [themeColors, setThemeColors] = useState<StoreThemeColors>(DEFAULT_STORE_THEME);
+  const [adminColors, setAdminColors] = useState({ skyBlue: '#7DD3FC', blue: '#0284C7' });
   const [customerContactFields, setCustomerContactFields] = useState<CustomerContactField[]>(DEFAULT_CUSTOMER_CONTACT_FIELDS);
   const [telegramSettings, setTelegramSettings] = useState<TelegramAdminSettings>({
     botTokenConfigured: false, webhookSecretConfigured: false, adminIds: [], webhookUrl: '',
@@ -830,6 +831,8 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
         const data = await apiGet<StoreData>('store', { section: target });
         setStore({ settings: data.settings || {}, pages: data.pages || [], banners: data.banners || [], categories: data.categories || [], categoryBanners: data.categoryBanners || [] });
         setThemeColors(normalizeStoreTheme(data.settings?.theme?.colors));
+        const savedAdminColors = data.settings?.['admin-theme']?.colors as Record<string, unknown> | undefined;
+        setAdminColors({ skyBlue: typeof savedAdminColors?.skyBlue === 'string' && /^#[0-9a-f]{6}$/i.test(savedAdminColors.skyBlue) ? savedAdminColors.skyBlue.toUpperCase() : '#7DD3FC', blue: typeof savedAdminColors?.blue === 'string' && /^#[0-9a-f]{6}$/i.test(savedAdminColors.blue) ? savedAdminColors.blue.toUpperCase() : '#0284C7' });
         setCustomerContactFields(normalizeCustomerContactFields(data.settings?.['customer-contact']?.fields));
       } else if (target === 'reviews') {
         const data = await apiGet<{ reviews: ReviewRow[] }>('reviews');
@@ -1077,6 +1080,10 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     }
   }
 
+  async function saveAdminColors() { await runAction({ action: 'save-admin-colors', colors: adminColors }, 'store-colors'); }
+
+  function toggleCustomerContactRequired(field: CustomerContactField) { setCustomerContactFields((current) => current.map((item) => item.id === field.id ? { ...item, required: !item.required } : item)); }
+
   function editCustomerContactField(field: CustomerContactField) {
     const entered = window.prompt('تعديل اسم الخانة:', field.label);
     if (entered === null) return;
@@ -1087,10 +1094,6 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   }
 
   function deleteCustomerContactField(field: CustomerContactField) {
-    if (field.id === 'fullName' || field.id === 'phone') {
-      setError('الاسم ورقم الجوال أساسيان لإتمام الطلب ولا يمكن حذفهما.');
-      return;
-    }
     if (!window.confirm('حذف خانة «' + field.label + '»؟')) return;
     setError('');
     setCustomerContactFields((current) => current.filter((item) => item.id !== field.id));
@@ -1387,7 +1390,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     return groups;
   }, [categories, filteredProducts, query]);
   return (
-    <div className={styles['admin-layout']}>
+    <div className={styles['admin-layout']} style={{ '--admin-sky-blue': adminColors.skyBlue, '--admin-blue': adminColors.blue } as unknown as CSSProperties}>
       <aside className={styles['admin-sidebar']}>
         <div className={styles['admin-sidebar-brand']}>
           <div className={styles['admin-brand-mark']}>أ</div>
@@ -1804,12 +1807,12 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                       <strong>{field.label}</strong>
                       <div className={styles['admin-actions']}>
                         <Button type="button" kind="secondary" disabled={busy} onClick={() => editCustomerContactField(field)}>تعديل</Button>
-                        <Button type="button" kind="danger" disabled={busy || field.id === 'fullName' || field.id === 'phone'} onClick={() => deleteCustomerContactField(field)}>حذف</Button>
+                        <Button type="button" kind="secondary" disabled={busy} onClick={() => toggleCustomerContactRequired(field)}>{field.required ? 'جعله اختياريًا' : 'جعله إلزاميًا'}</Button>
+                        <Button type="button" kind="danger" disabled={busy} onClick={() => deleteCustomerContactField(field)}>حذف</Button>
                       </div>
                     </div>
                   ))}
                 </div>
-                <small className={styles['admin-muted']}>الاسم ورقم الجوال أساسيان لإتمام الطلب ولا يمكن حذفهما.</small>
                 <Button type="button" kind="secondary" disabled={busy || customerContactFields.length >= 20} onClick={addCustomerContactField}>إضافة خانة</Button>
                 <Button type="button" disabled={busy} onClick={() => void saveCustomerContactFields()}>{busy ? 'جارٍ الحفظ...' : 'حفظ'}</Button>
               </div>
@@ -1841,6 +1844,19 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                   <Button type="button" kind="secondary" onClick={() => void loadView('store-colors')} disabled={busy}>
                     إلغاء التعديلات
                   </Button>
+                </div>
+              </div>
+            </Panel>
+            <Panel title="ألوان الإدارة" subtitle="غيّر اللون الأزرق السماوي واللون الأزرق الأساسي في لوحة الإدارة فقط.">
+              <div className={styles['admin-editor-grid']}>
+                <Field label="الأزرق السماوي الأساسي">
+                  <Input type="color" className={styles['admin-color-picker']} value={adminColors.skyBlue} onChange={(event) => setAdminColors((current) => ({ ...current, skyBlue: event.target.value.toUpperCase() }))} />
+                </Field>
+                <Field label="الأزرق الأساسي">
+                  <Input type="color" className={styles['admin-color-picker']} value={adminColors.blue} onChange={(event) => setAdminColors((current) => ({ ...current, blue: event.target.value.toUpperCase() }))} />
+                </Field>
+                <div className={cn(styles['admin-actions'], styles.wide)}>
+                  <Button type="button" onClick={() => void saveAdminColors()} disabled={busy}>{busy ? 'جارٍ الحفظ...' : 'حفظ ألوان الإدارة'}</Button>
                 </div>
               </div>
             </Panel>

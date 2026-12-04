@@ -306,15 +306,13 @@ export default function StoreCheckoutPage() {
       setFormError('سلة المشتريات فارغة. أضف المنتجات أولًا ثم ارجع لإتمام البيانات.');
       return;
     }
-    if (!form.addressDetails.trim()) {
-      setFormError('اكتب تفاصيل العنوان.');
-      return;
-    }
+    const fullNameField = customerContactFields.find((field) => field.id === 'fullName');
+    const phoneField = customerContactFields.find((field) => field.id === 'phone');
+    if (fullNameField?.required && form.fullName.trim().length < 2) { setFormError('أكمل خانة ' + fullNameField.label + '.'); return; }
     const cleanPhone = normalizeSaudiPhoneDigits(form.phone);
-    if (!/^05[0-9]{8}$/.test(cleanPhone)) {
-      setFormError('اكتب رقم جوال سعودي من 10 أرقام يبدأ بـ 05، مثل 05XXXXXXXX.');
-      return;
-    }
+    if ((phoneField?.required && !/^05[0-9]{8}$/.test(cleanPhone)) || (cleanPhone && !/^05[0-9]{8}$/.test(cleanPhone))) { setFormError('اكتب رقم جوال سعودي من 10 أرقام يبدأ بـ 05، مثل 05XXXXXXXX.'); return; }
+    const addressField = customerContactFields.find((field) => field.id === 'address');
+    if (addressField?.required && !form.addressDetails.trim()) { setFormError('أكمل خانة ' + addressField.label + '.'); return; }
     const cleanIdNumber = normalizeSaudiPhoneDigits(form.idNumber).replace(/[^0-9]/g, '');
     const idNumberField = customerContactFields.find((field) => field.id === 'idNumber');
     const validIdNumber = /^[12][0-9]{9}$/.test(cleanIdNumber);
@@ -322,7 +320,7 @@ export default function StoreCheckoutPage() {
       setFormError('من فضلك عدّل رقم الهوية فقط.');
       return;
     }
-    for (const field of customerContactFields.filter((item) => !['fullName', 'phone', 'idNumber'].includes(item.id))) {
+    for (const field of customerContactFields.filter((item) => !['fullName', 'phone', 'idNumber', 'address'].includes(item.id))) {
       if (field.required && !(form.customFields[field.id] || '').trim()) {
         setFormError('أكمل خانة ' + field.label + '.');
         return;
@@ -352,7 +350,7 @@ export default function StoreCheckoutPage() {
       phone: cleanPhone,
       idNumber: cleanIdNumber,
       contactFields: customerContactFields
-        .filter((field) => !['fullName', 'phone', 'idNumber'].includes(field.id))
+        .filter((field) => !['fullName', 'phone', 'idNumber', 'address'].includes(field.id))
         .map((field) => ({ id: field.id, value: (form.customFields[field.id] || '').trim() })),
       city: form.city.trim() || form.addressDetails.trim(),
       addressDetails: form.addressDetails.trim(),
@@ -512,6 +510,18 @@ export default function StoreCheckoutPage() {
                       </label>
                     );
                   }
+                  if (field.id === 'address') {
+                    return (
+                      <label className="checkout-field checkout-field-full" key={field.id}>
+                        <div className="checkout-input-with-icon checkout-address-input-wrap">
+                          <input name="addressDetails" aria-label={field.label} value={form.addressDetails} onChange={(event) => { setField('addressDetails', event.target.value); setField('city', event.target.value); }} placeholder={field.label} autoComplete="street-address" required={field.required} />
+                          <button type="button" className="checkout-location-trigger" aria-label="تحديد العنوان على الخريطة" onClick={() => { setAddressOptionsOpen(true); setAddressLookupError(''); }}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                          </button>
+                        </div>
+                      </label>
+                    );
+                  }
                   if (field.id === 'idNumber') {
                     return (
                       <label className="checkout-field checkout-field-full" key={field.id}>
@@ -534,18 +544,7 @@ export default function StoreCheckoutPage() {
               </div>
             </section>
 
-            <section className="checkout-form-section checkout-contact-fields">
-              <div className="checkout-fields-grid">
-                <div className="checkout-field checkout-field-full checkout-address-picker-field">
-                  <div className="checkout-input-with-icon checkout-address-input-wrap">
-                    <input name="addressDetails" aria-label="العنوان" value={form.addressDetails} onChange={(event) => { setField('addressDetails', event.target.value); setField('city', event.target.value); }} placeholder="العنوان" autoComplete="street-address" required />
-                    <button type="button" className="checkout-location-trigger" aria-label="تحديد العنوان على الخريطة" onClick={() => { setAddressOptionsOpen(true); setAddressLookupError(''); }}>
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </section>
+
 
             {availableDiscount ? (
               <section className="checkout-discount-card" aria-label="كود الخصم">

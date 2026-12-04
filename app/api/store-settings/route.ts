@@ -7,6 +7,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type ContactSettings = { _id: string; whatsappNumber?: string; whatsappNumberRemoved?: boolean };
+type CustomerContactSettings = { _id: string; fields?: unknown; addressFieldMigrated?: boolean };
 type FooterSettings = {
   _id: string;
   vatNumber?: string;
@@ -39,8 +40,14 @@ export async function GET() {
       db.collection<FooterSettings>('store_settings').findOne({ _id: 'footer' }),
       db.collection<BrandSettings>('store_settings').findOne({ _id: 'brand' }),
       db.collection<{ _id: string; colors?: unknown }>('store_settings').findOne({ _id: 'theme' }),
-      db.collection<{ _id: string; fields?: unknown }>('store_settings').findOne({ _id: 'customer-contact' })
+      db.collection<CustomerContactSettings>('store_settings').findOne({ _id: 'customer-contact' })
     ]);
+    let configuredContactFields = normalizeCustomerContactFields(customerContact?.fields);
+    if (customerContact && Array.isArray(customerContact.fields) && customerContact.addressFieldMigrated !== true && !configuredContactFields.some((field) => field.id === 'address')) {
+      const phoneIndex = configuredContactFields.findIndex((field) => field.id === 'phone');
+      configuredContactFields.splice(phoneIndex >= 0 ? phoneIndex + 1 : configuredContactFields.length, 0, { id: 'address', label: 'العنوان', required: true });
+      await db.collection<CustomerContactSettings>('store_settings').updateOne({ _id: 'customer-contact' }, { $set: { fields: configuredContactFields, addressFieldMigrated: true } });
+    }
     const whatsappNumber = contact?.whatsappNumberRemoved
       ? ''
       : typeof contact?.whatsappNumber === 'string' && contact.whatsappNumber !== '010593953..' ? contact.whatsappNumber : DEFAULT_WHATSAPP_NUMBER;
@@ -62,7 +69,7 @@ export async function GET() {
       projectName,
       logoText,
       theme: normalizeStoreTheme(theme?.colors),
-      customerContactFields: normalizeCustomerContactFields(customerContact?.fields),
+      customerContactFields: configuredContactFields,
       whatsappNumber,
       vatNumber,
       footerIcons: [

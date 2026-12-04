@@ -7,10 +7,9 @@ export type CustomerContactField = {
 export const DEFAULT_CUSTOMER_CONTACT_FIELDS: CustomerContactField[] = [
   { id: 'fullName', label: 'الاسم بالكامل', required: true },
   { id: 'phone', label: 'رقم الجوال 05XXXXXXXX', required: true },
+  { id: 'address', label: 'العنوان', required: true },
   { id: 'idNumber', label: 'رقم الهوية / الإقامة (10 أرقام)', required: true }
 ];
-
-const REQUIRED_CONTACT_FIELDS = ['fullName', 'phone'] as const;
 
 export function normalizeCustomerContactFields(value: unknown): CustomerContactField[] {
   if (!Array.isArray(value)) return DEFAULT_CUSTOMER_CONTACT_FIELDS.map((field) => ({ ...field }));
@@ -27,14 +26,9 @@ export function normalizeCustomerContactFields(value: unknown): CustomerContactF
     parsed.push({
       id,
       label,
-      required: REQUIRED_CONTACT_FIELDS.includes(id as (typeof REQUIRED_CONTACT_FIELDS)[number]) || row.required === true
+      required: row.required === true
     });
   }
 
-  const requiredFields = DEFAULT_CUSTOMER_CONTACT_FIELDS
-    .filter((field) => REQUIRED_CONTACT_FIELDS.includes(field.id as (typeof REQUIRED_CONTACT_FIELDS)[number]))
-    .map((fallback) => parsed.find((field) => field.id === fallback.id) || { ...fallback });
-
-  return [...requiredFields, ...parsed.filter((field) => !REQUIRED_CONTACT_FIELDS.includes(field.id as (typeof REQUIRED_CONTACT_FIELDS)[number]))]
-    .slice(0, 20);
+  return parsed.slice(0, 20);
 }

@@ -97,7 +97,7 @@ function permissionForAction(action: string): string | null {
   if (['update-order', 'order-notice'].includes(action)) return 'orders';
   if (action === 'save-store-settings') return 'store-data';
   if (action === 'save-customer-contact-fields') return 'store-contact';
-  if (action === 'save-store-theme') return 'store-colors';
+  if (action === 'save-store-theme' || action === 'save-admin-colors') return 'store-colors';
   if (action === 'save-store-page') return 'store-page-editor';
   if (['add-banner', 'add-banner-media', 'delete-banner'].includes(action)) return 'store-banners';
   if (['add-category-banner', 'add-category-banner-media', 'delete-category-banner'].includes(action)) return 'store-category-banners';
@@ -181,7 +181,7 @@ async function readView(db: Awaited<ReturnType<typeof getDb>>, view: string, req
 
   if (view === 'store') {
     const [settings, pages, banners, categories, categoryBanners] = await Promise.all([
-      db.collection<{ _id: string; [key: string]: any }>('store_settings').find({ _id: { $in: ['brand', 'contact', 'footer', 'branding', 'theme', 'customer-contact'] } })
+      db.collection<{ _id: string; [key: string]: any }>('store_settings').find({ _id: { $in: ['brand', 'contact', 'footer', 'branding', 'theme', 'customer-contact', 'admin-theme'] } })
         .project({ iconOneImageDataBase64: 0, iconTwoImageDataBase64: 0, iconOneImageSize: 0, iconTwoImageSize: 0 }).toArray(),
       db.collection<{ _id: string; [key: string]: any }>('store_pages').find({}).sort({ _id: 1 }).toArray(),
       db.collection('store_banners').find({ createdBySystem: { $ne: true } }).sort({ createdAt: 1, _id: 1 }).limit(12).toArray(),
@@ -718,10 +718,9 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
       throw new Error('قائمة خانات التواصل غير صالحة.');
     }
     const fields = normalizeCustomerContactFields(body.fields);
-    if (fields.length < 2) throw new Error('يجب الإبقاء على الاسم ورقم الجوال.');
     await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
       { _id: 'customer-contact' },
-      { $set: { fields, updatedAt: now, updatedByAdminEmail: admin.email } },
+      { $set: { fields, addressFieldMigrated: true, updatedAt: now, updatedByAdminEmail: admin.email } },
       { upsert: true }
     );
     return { message: 'تم حفظ خانات بيانات تواصل العميل.' };
@@ -891,6 +890,13 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
       { upsert: true }
     );
     return { message: 'تم حفظ ألوان المتجر وتطبيقها على واجهة العميل.' };
+  }
+
+  if (action === 'save-admin-colors') {
+    const colors = body.colors as Record<string, unknown> | undefined;
+    if (!colors || !/^#[0-9a-f]{6}$/i.test(String(colors.skyBlue || '')) || !/^#[0-9a-f]{6}$/i.test(String(colors.blue || ''))) throw new Error('اختر لونين صالحين لألوان الإدارة.');
+    await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne({ _id: 'admin-theme' }, { $set: { colors: { skyBlue: String(colors.skyBlue).toUpperCase(), blue: String(colors.blue).toUpperCase() }, updatedAt: now, updatedByAdminEmail: admin.email } }, { upsert: true });
+    return { message: 'تم حفظ ألوان الإدارة.' };
   }
 
   if (action === 'save-store-page') {
@@ -1090,7 +1096,7 @@ export async function GET(request: NextRequest) {
     if (view === 'store') {
       const storeData = data as { settings?: Record<string, unknown>; pages?: unknown[]; banners?: unknown[]; categories?: unknown[]; categoryBanners?: unknown[] };
       return NextResponse.json({
-        settings: hasAdminPermission(session.admin, 'store-data') ? storeData.settings || {} : (hasAdminPermission(session.admin, 'store-colors') && storeData.settings?.theme ? { theme: storeData.settings.theme } : {}),
+        settings: hasAdminPermission(session.admin, 'store-data') ? storeData.settings || {} : (hasAdminPermission(session.admin, 'store-colors') ? { theme: storeData.settings?.theme, 'admin-theme': storeData.settings?.['admin-theme'] } : {}),
         pages: hasAdminPermission(session.admin, 'store-pages') || hasAdminPermission(session.admin, 'store-page-editor') ? storeData.pages || [] : [],
         banners: hasAdminPermission(session.admin, 'store-banners') ? storeData.banners || [] : [],
         categories: hasAdminPermission(session.admin, 'store-category-banners') ? storeData.categories || [] : [],
