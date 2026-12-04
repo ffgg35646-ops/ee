@@ -3454,7 +3454,7 @@ async function handleFlowMessage(db: Db, session: AdminSession, message: Telegra
 async function handleUpdate(db: Db, update: TelegramUpdate, configuredAdminIds: string[]) {
   if (update.message?.from && update.message.chat?.type === 'private' && update.message.chat.id === update.message.from.id) {
     const message = update.message;
-    const linkMatch = (message.text || '').trim().match(/^\/start(?:@\\w+)?\\s+([A-Za-z0-9_-]{10,64})$/);
+    const linkMatch = (message.text || '').trim().match(/^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{10,64})$/);
     if (linkMatch) {
       const payload = linkMatch[1];
       const tokenHash = createHash('sha256').update(payload).digest('hex');
