@@ -336,6 +336,8 @@ export async function POST(request: NextRequest) {
         discountId: discountQuote.id,
         discountCode: discountQuote.code,
         discountPercent: discountQuote.discountPercent,
+        discountType: discountQuote.discountType,
+        discountValue: discountQuote.discountValue,
         discountAmount
       } : {}),
       total,

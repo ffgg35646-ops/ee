@@ -333,12 +333,25 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
   }
 
   if (action === 'create-discount') {
+    const discountType = body.discountType === 'fixed' ? 'fixed' : 'percentage';
     const discountPercent = numberValue(body.discountPercent);
+    const discountValue = numberValue(body.discountValue);
     const scope = textValue(body.scope, 20);
     const productIds = stringList(body.productIds, 100, 40);
-    if (!Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 99) {
+    if (discountType === 'percentage' && (!Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 99)) {
       throw new Error('نسبة الخصم يجب أن تكون رقمًا صحيحًا من 1 إلى 99.');
     }
+    if (discountType === 'fixed' && (!Number.isFinite(discountValue) || discountValue <= 0 || discountValue > 100000000)) {
+      throw new Error('قيمة الخصم الثابت يجب أن تكون أكبر من صفر.');
+    }
+    const startAtText = textValue(body.startAt, 40);
+    const endAtText = textValue(body.endAt, 40);
+    const startAt = startAtText ? new Date(startAtText) : null;
+    const endAt = endAtText ? new Date(endAtText) : null;
+    if ((startAtText && (!startAt || !Number.isFinite(startAt.getTime()))) || (endAtText && (!endAt || !Number.isFinite(endAt.getTime())))) {
+      throw new Error('تاريخ أو وقت بداية/نهاية الخصم غير صالح.');
+    }
+    if (startAt && endAt && endAt <= startAt) throw new Error('وقت نهاية الخصم يجب أن يكون بعد وقت البداية.');
     if (scope !== 'all' && scope !== 'products') throw new Error('اختر نطاق تطبيق الخصم.');
     if (scope === 'products') {
       if (!productIds.length || productIds.some((id) => !ObjectId.isValid(id))) {
@@ -362,9 +375,12 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     await db.collection('store_discounts').insertOne({
       _id: new ObjectId(),
       code,
-      discountPercent,
+      ...(discountType === 'percentage' ? { discountPercent } : { discountType: 'fixed', discountValue }),
+      discountType,
       scope,
       productIds: scope === 'products' ? productIds : [],
+      ...(startAt ? { startAt } : {}),
+      ...(endAt ? { endAt } : {}),
       active: true,
       createdAt: now,
       updatedAt: now,
