@@ -30,6 +30,8 @@ export type Product = {
   colorImages?: Record<string, string>;
   storageOptions?: string[];
   storagePrices?: Record<string, number>;
+  /** Original MongoDB product ID for each capacity in a grouped model/color page. */
+  storageProductIds?: Record<string, string>;
   images?: string[];
   colorMask?: ProductColorMask;
 };
