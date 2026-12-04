@@ -1820,6 +1820,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           ) : null}
 
           {!loading && view === 'store-colors' ? (
+            <>
             <Panel title="ألوان المتجر" subtitle="اختر الألوان الأساسية لواجهة العميل من أدوات اختيار الألوان، ثم احفظ لتطبيقها على صفحات المتجر.">
               <div className={styles['admin-editor-grid']}>
                 {STORE_THEME_FIELDS.map((field) => (
@@ -1860,6 +1861,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                 </div>
               </div>
             </Panel>
+            </>
           ) : null}
 
           {!loading && view === 'store-telegram' && canAccessView('store-telegram') ? (
