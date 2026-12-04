@@ -4,8 +4,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { getInstallmentSettings } from '@/lib/installment-settings';
 import { ensureDefaultProducts, findStoredProduct, getStoredProductStorage } from '@/lib/catalog';
-import { makeOrderNumber, type StoreOrder } from '@/lib/orders';
-import { ensureTelegramIndexes } from '@/lib/telegram';
+import { formatOrderForAdmin, makeOrderNumber, type StoreOrder } from '@/lib/orders';
+import { ensureTelegramIndexes, sendTelegramMessage, statusInlineKeyboard } from '@/lib/telegram';
+import { getTelegramRuntimeSettings } from '@/lib/telegram-settings';
 import { findActiveDiscountByCode, findApplicableDiscounts, type DiscountLine } from '@/lib/discounts';
 import { normalizeCustomerContactFields } from '@/lib/customer-contact-fields';
 
@@ -48,6 +49,93 @@ function validPhone(value: string) {
 function validEmail(value: string) {
   if (!value) return true;
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 254;
+}
+
+async function notifyAdminForOrder(db: Awaited<ReturnType<typeof getDb>>, order: StoreOrder): Promise<boolean> {
+  let claimed = false;
+  const orders = db.collection<StoreOrder & {
+    telegramNotificationSent?: boolean;
+    adminNotificationClaimedAt?: Date;
+    adminNotificationLastError?: string;
+  }>('orders');
+
+  try {
+    const telegramSettings = await getTelegramRuntimeSettings(db);
+    if (!telegramSettings.botToken || telegramSettings.adminIds.length === 0) return false;
+
+    // Claim the notification atomically so duplicate checkout submissions cannot
+    // send the same initial order to Telegram more than once.
+    const claimedAt = new Date();
+    const claim = await orders.updateOne(
+      {
+        _id: order._id,
+        telegramNotificationSent: { $ne: true },
+        $or: [
+          { adminNotificationClaimedAt: { $exists: false } },
+          { adminNotificationClaimedAt: { $lt: new Date(Date.now() - 60_000) } }
+        ]
+      },
+      { $set: { adminNotificationClaimedAt: claimedAt } }
+    );
+    if (claim.modifiedCount !== 1) return false;
+    claimed = true;
+
+    const message = [
+      '🆕 طلب جديد — تم تأكيد بيانات التواصل، وبانتظار استكمال الدفع',
+      '',
+      formatOrderForAdmin(order)
+    ].join('\n');
+
+    const results = await Promise.allSettled(
+      telegramSettings.adminIds.map((adminId) =>
+        sendTelegramMessage(
+          adminId,
+          message,
+          { reply_markup: statusInlineKeyboard(order._id.toHexString(), order.status) },
+          telegramSettings.botToken
+        )
+      )
+    );
+    const notificationSent = results.some((result) => result.status === 'fulfilled');
+
+    if (!notificationSent) {
+      await orders.updateOne(
+        { _id: order._id },
+        { $unset: { adminNotificationClaimedAt: '' } }
+      );
+      claimed = false;
+      return false;
+    }
+
+    const notifiedAt = new Date();
+    await orders.updateOne(
+      { _id: order._id },
+      {
+        $set: {
+          adminNotificationSentAt: notifiedAt,
+          telegramNotificationSent: true,
+          telegramNotifiedAt: notifiedAt
+        },
+        $unset: {
+          adminNotificationClaimedAt: '',
+          adminNotificationLastError: ''
+        }
+      }
+    );
+    claimed = false;
+    return true;
+  } catch (error) {
+    if (claimed) {
+      try {
+        await orders.updateOne(
+          { _id: order._id },
+          { $unset: { adminNotificationClaimedAt: '' } }
+        );
+      } catch {}
+    }
+    console.error('Initial admin order notification failed:', error instanceof Error ? error.message : 'Unknown error');
+    return false;
+  }
 }
 
 const CUSTOMER_BROWSER_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -213,7 +301,9 @@ export async function POST(request: NextRequest) {
     const previous = await orders.findOne({ checkoutRequestId: submissionId });
     if (previous) {
       await orders.updateOne({ _id: previous._id }, { $set: { customerNotificationKey } });
-      const notificationSent = previous.telegramNotificationSent === true;
+      const notificationSent = previous.telegramNotificationSent === true
+        ? true
+        : await notifyAdminForOrder(db, previous);
       return NextResponse.json({
         ok: true,
         orderId: previous._id.toHexString(),
@@ -379,7 +469,9 @@ export async function POST(request: NextRequest) {
     };
 
     await orders.insertOne(order);
-    const notificationSent = false;
+    // Notify administrators as soon as contact details and the order are saved.
+    // The customer's cart and payment flow are intentionally left untouched.
+    const notificationSent = await notifyAdminForOrder(db, order);
 
     return NextResponse.json({
       ok: true,
