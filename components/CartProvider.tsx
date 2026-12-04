@@ -64,7 +64,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [catalogCategories, setCatalogCategories] = useState<StoreCategory[]>([]);
   const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [redCategoryBarIds, setRedCategoryBarIds] = useState<string[] | null>(null);
-  const [maxCartProducts, setMaxCartProducts] = useState(2);
+  const [maxCartProducts, setMaxCartProducts] = useState<number | null>(2);
 
   const refreshCatalog = useCallback(async () => {
     try {
@@ -102,25 +102,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       const response = await fetch('/api/installments/settings', { cache: 'no-store' });
       if (!response.ok) throw new Error('Cart settings request failed');
-      const data = await response.json() as { settings?: { maxCartProducts?: number } };
-      const configuredLimit = Number(data.settings?.maxCartProducts);
-      const safeLimit = Number.isInteger(configuredLimit) && configuredLimit >= 1 && configuredLimit <= 100
-        ? configuredLimit
-        : 2;
+      const data = await response.json() as { settings?: { maxCartProducts?: number | null } };
+      const rawLimit = data.settings?.maxCartProducts;
+      const safeLimit = rawLimit === null
+        ? null
+        : Number.isInteger(Number(rawLimit)) && Number(rawLimit) >= 1 && Number(rawLimit) <= 100
+          ? Number(rawLimit)
+          : 2;
       setMaxCartProducts(safeLimit);
-      setCart((current) => {
-        const limited: CartMap = {};
-        let remaining = safeLimit;
-        for (const [key, quantity] of Object.entries(current)) {
-          if (remaining <= 0) break;
-          const accepted = Math.min(Math.max(0, Math.floor(quantity)), remaining);
-          if (accepted > 0) {
-            limited[key] = accepted;
-            remaining -= accepted;
+      if (safeLimit !== null) {
+        setCart((current) => {
+          const limited: CartMap = {};
+          let remaining = safeLimit;
+          for (const [key, quantity] of Object.entries(current)) {
+            if (remaining <= 0) break;
+            const accepted = Math.min(Math.max(0, Math.floor(quantity)), remaining);
+            if (accepted > 0) {
+              limited[key] = accepted;
+              remaining -= accepted;
+            }
           }
-        }
-        return limited;
-      });
+          return limited;
+        });
+      }
       return safeLimit;
     } catch {
       setMaxCartProducts(2);
@@ -141,11 +145,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
             const cleaned: CartMap = {};
             let remaining = configuredLimit;
             for (const [id, quantity] of Object.entries(parsed)) {
-              if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0 || remaining <= 0) continue;
-              const accepted = Math.min(Math.floor(quantity), remaining);
+              if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0 || remaining === 0) continue;
+              const accepted = remaining === null ? Math.floor(quantity) : Math.min(Math.floor(quantity), remaining);
               if (accepted > 0) {
                 cleaned[id] = accepted;
-                remaining -= accepted;
+                if (remaining !== null) remaining -= accepted;
               }
             }
             setCart(cleaned);
@@ -177,7 +181,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [cart, hydrated]);
 
   const showCartLimitNotice = useCallback(() => {
-    setCartNotice('لايمكنك اضافه اكتر من منتجين في السله');
+    setCartNotice('لقد وصلت الحد الأقصى لإضافة المنتجات في السلة، لايمكنك إضافة المزيد في السلة');
   }, []);
 
   useEffect(() => {
@@ -190,8 +194,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const requestedQuantity = Math.max(1, Math.floor(quantity));
     const itemKey = makeCartItemKey(productId, color, storage);
     const cartQuantity = Object.values(cart).reduce((total, count) => total + count, 0);
-    const remaining = Math.max(0, maxCartProducts - cartQuantity);
-    const acceptedQuantity = Math.min(requestedQuantity, remaining);
+    const remaining = maxCartProducts === null ? requestedQuantity : Math.max(0, maxCartProducts - cartQuantity);
+    const acceptedQuantity = maxCartProducts === null ? requestedQuantity : Math.min(requestedQuantity, remaining);
     if (acceptedQuantity < requestedQuantity) showCartLimitNotice();
     if (acceptedQuantity <= 0) return false;
 
@@ -211,7 +215,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     const otherQuantity = Object.entries(cart).reduce((total, [key, count]) =>
       total + (key !== cartItemKey ? count : 0), 0);
-    const allowedQuantity = Math.min(Math.floor(quantity), Math.max(0, maxCartProducts - otherQuantity));
+    const allowedQuantity = maxCartProducts === null
+      ? Math.floor(quantity)
+      : Math.min(Math.floor(quantity), Math.max(0, maxCartProducts - otherQuantity));
     if (allowedQuantity < quantity) showCartLimitNotice();
     if (allowedQuantity === 0) delete next[cartItemKey];
     else next[cartItemKey] = allowedQuantity;
