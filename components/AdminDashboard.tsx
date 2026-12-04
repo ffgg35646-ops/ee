@@ -1694,7 +1694,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                           <td>
                             <strong>{order.customer?.name || '—'}</strong>
                             <small>{order.orderNumber || '#' + order.id.slice(-6)}</small>
-                            {order.customer?.contactFields?.filter((field) => field.value?.trim()).map((field) => (
+                            {order.customer?.contactFields?.filter((field) => !['fullName', 'phone'].includes(field.id || '') && field.value?.trim()).map((field) => (
                               <small key={field.id}>{field.label || 'بيانات إضافية'}: {field.value}</small>
                             ))}
                           </td>
