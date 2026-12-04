@@ -1072,7 +1072,7 @@ export async function GET(request: NextRequest) {
     let permissionView = view;
     if (view === 'store') {
       permissionView = section;
-      if (!['store-data', 'store-colors', 'store-pages', 'store-page-editor', 'store-banners', 'store-category-banners'].includes(section)) {
+      if (!['store-data', 'store-contact', 'store-colors', 'store-pages', 'store-page-editor', 'store-banners', 'store-category-banners'].includes(section)) {
         return NextResponse.json({ error: 'القسم غير موجود.' }, { status: 404, headers: NO_STORE });
       }
     } else if (view === 'import') {
