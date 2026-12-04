@@ -10,7 +10,7 @@ import { isPhoneCaseProduct } from '@/lib/phone-case';
 import { DEFAULT_STORE_THEME, STORE_THEME_FIELDS, isStoreThemeColor, normalizeStoreTheme } from '@/lib/store-theme';
 import { normalizeCustomerContactFields } from '@/lib/customer-contact-fields';
 import { telegramApi } from '@/lib/telegram';
-import { encryptTelegramSecret, getTelegramRuntimeSettings, getTelegramSettingsForAdmin, normalizeTelegramAdminIds, validateTelegramWebhookUrl } from '@/lib/telegram-settings';
+import { encryptTelegramSecret, getTelegramRuntimeSettings, getTelegramSettingsForAdmin, validateTelegramWebhookUrl } from '@/lib/telegram-settings';
 import {
   getCatalogImportJob,
   startCatalogImportJob,
@@ -104,7 +104,7 @@ function permissionForAction(action: string): string | null {
   if (['set-review-visibility', 'delete-review'].includes(action)) return 'reviews';
   if (['create-admin', 'toggle-admin'].includes(action)) return 'admins';
   if (['change-my-email', 'change-my-password'].includes(action)) return 'security';
-  if (['save-telegram-settings', 'test-telegram-connection', 'update-telegram-webhook', 'refresh-telegram-status'].includes(action)) return 'store-telegram';
+  if (['save-telegram-settings', 'test-telegram-connection', 'update-telegram-webhook', 'refresh-telegram-status', 'create-telegram-admin-link'].includes(action)) return 'store-telegram';
   return null;
 }
 
@@ -813,8 +813,6 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
       throw new Error('صيغة توكن البوت غير صحيحة. انسخه كاملًا من BotFather.');
     }
 
-    const adminIds = normalizeTelegramAdminIds(body.adminIds);
-    if (!adminIds.length) throw new Error('أدخل معرف تيليجرام واحدًا على الأقل للمدير.');
 
     const requestedWebhookUrl = textValue(body.webhookUrl, 1200) || current.webhookUrl;
     const webhookUrl = validateTelegramWebhookUrl(requestedWebhookUrl);
@@ -826,6 +824,7 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     }
     const webhookSecret = suppliedSecret || current.webhookSecret || randomBytes(32).toString('base64url');
     const botTokenChanged = Boolean(submittedToken && submittedToken !== current.botToken);
+    const adminIds = botTokenChanged ? [] : current.adminIds;
     const webhookConfigurationChanged = botTokenChanged
       || webhookUrl !== current.webhookUrl
       || webhookSecret !== current.webhookSecret;
@@ -843,7 +842,7 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
         },
         ...(botTokenChanged || webhookConfigurationChanged ? {
           $unset: {
-            ...(botTokenChanged ? { botId: '', botUsername: '', lastConnectionAt: '', lastConnectionError: '' } : {}),
+            ...(botTokenChanged ? { botId: '', botUsername: '', adminLinkTokenHash: '', adminLinkExpiresAt: '', lastConnectionAt: '', lastConnectionError: '' } : {}),
             ...(webhookConfigurationChanged ? {
               webhookStatus: '', webhookRegisteredUrl: '', pendingUpdateCount: '',
               lastWebhookError: '', lastWebhookCheck: ''
@@ -853,7 +852,9 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
       },
       { upsert: true }
     );
-    return { message: 'تم حفظ إعدادات تيليجرام بشكل مشفّر. اختبر الاتصال ثم حدّث Webhook.' };
+    return { message: botTokenChanged
+      ? 'تم حفظ البوت الجديد. تم إلغاء ربط المشرف السابق؛ اختبر الاتصال ثم حدّث Webhook وأنشئ رابط ربط جديد.'
+      : 'تم حفظ إعدادات تيليجرام بشكل مشفّر. اختبر الاتصال ثم حدّث Webhook.' };
   }
 
   if (action === 'test-telegram-connection') {
@@ -914,6 +915,32 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     return { message: status === 'active'
       ? 'تم تحديث Webhook وربطه بالعنوان المحدد بنجاح.'
       : 'تم إرسال طلب تحديث Webhook، لكن حالة تيليجرام تحتاج مراجعة من زر تحديث الحالة.' };
+  }
+
+  if (action === 'create-telegram-admin-link') {
+    const settings = await getTelegramRuntimeSettings(db);
+    if (!settings.botToken) throw new Error('أدخل توكن البوت واحفظه أولًا.');
+    const profile = await telegramApi<{ id: number; username?: string }>('getMe', {});
+    if (!profile.username) throw new Error('البوت لا يملك اسم مستخدم عامًا؛ اضبط Username للبوت من BotFather أولًا.');
+    const payload = 'eeadmin_' + randomBytes(24).toString('base64url');
+    const tokenHash = createHash('sha256').update(payload).digest('hex');
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
+      { _id: 'telegram' },
+      { $set: {
+        adminLinkTokenHash: tokenHash,
+        adminLinkExpiresAt: expiresAt,
+        botId: profile.id,
+        botUsername: profile.username,
+        updatedAt: now,
+        updatedByAdminEmail: admin.email
+      } },
+      { upsert: true }
+    );
+    return {
+      message: 'تم إنشاء رابط ربط صالح لمدة 10 دقائق. افتحه من حساب المشرف الذي سيستقبل إشعارات الطلبات.',
+      link: 'https://t.me/' + profile.username + '?start=' + payload
+    };
   }
 
   if (action === 'refresh-telegram-status') {
