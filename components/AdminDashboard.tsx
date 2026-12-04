@@ -834,7 +834,12 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
         setStore({ settings: data.settings || {}, pages: data.pages || [], banners: data.banners || [], categories: data.categories || [], categoryBanners: data.categoryBanners || [] });
         setThemeColors(normalizeStoreTheme(data.settings?.theme?.colors));
         const savedAdminColors = data.settings?.['admin-theme']?.colors as Record<string, unknown> | undefined;
-        setAdminColors({ skyBlue: typeof savedAdminColors?.skyBlue === 'string' && /^#[0-9a-f]{6}$/i.test(savedAdminColors.skyBlue) ? savedAdminColors.skyBlue.toUpperCase() : '#7DD3FC', blue: typeof savedAdminColors?.blue === 'string' && /^#[0-9a-f]{6}$/i.test(savedAdminColors.blue) ? savedAdminColors.blue.toUpperCase() : '#0284C7' });
+        if (savedAdminColors) {
+          setAdminColors((current) => ({
+            skyBlue: typeof savedAdminColors.skyBlue === 'string' && /^#[0-9a-f]{6}$/i.test(savedAdminColors.skyBlue) ? savedAdminColors.skyBlue.toUpperCase() : current.skyBlue,
+            blue: typeof savedAdminColors.blue === 'string' && /^#[0-9a-f]{6}$/i.test(savedAdminColors.blue) ? savedAdminColors.blue.toUpperCase() : current.blue
+          }));
+        }
         setCustomerContactFields(normalizeCustomerContactFields(data.settings?.['customer-contact']?.fields));
       } else if (target === 'reviews') {
         const data = await apiGet<{ reviews: ReviewRow[] }>('reviews');
