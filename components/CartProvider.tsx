@@ -17,7 +17,7 @@ type CartContextValue = {
   redCategoryBarIds: string[] | null;
   addToCart: (productId: string, quantity?: number, color?: string, storage?: string) => boolean;
   setQuantity: (productId: string, quantity: number) => void;
-  removeFromCart: (productId: string) => void;
+  removeFromCart: (cartItemKey: string) => void;
   clearCart: () => void;
   refreshCatalog: () => Promise<void>;
 };
@@ -182,10 +182,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCart(next);
   }, [cart, showCartLimitNotice]);
 
-  const removeFromCart = useCallback((productId: string) => {
+  const removeFromCart = useCallback((cartItemKey: string) => {
     setCart((current) => {
       const next = { ...current };
-      delete next[productId];
+      delete next[cartItemKey];
       return next;
     });
   }, []);
