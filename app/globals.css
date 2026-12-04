@@ -8456,3 +8456,47 @@ body .product-detail-content .product-detail-current-price-card .product-detail-
     height: 76px !important;
   }
 }
+
+
+/* Isolated product price card: independent from legacy price and store-theme selectors. */
+body .product-detail-page .product-detail-content .product-detail-purchase > .product-price-compact-card {
+  all: unset !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex: 0 0 132px !important;
+  width: 132px !important;
+  min-width: 132px !important;
+  max-width: 132px !important;
+  height: 76px !important;
+  min-height: 76px !important;
+  max-height: 76px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  overflow: hidden !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 11px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+body .product-detail-page .product-detail-content .product-detail-purchase > .product-price-compact-card > .product-price-compact-value {
+  all: unset !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #111111 !important;
+  -webkit-text-fill-color: #111111 !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1.35 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  direction: rtl !important;
+  unicode-bidi: isolate !important;
+  text-shadow: none !important;
+}
