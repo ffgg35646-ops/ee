@@ -266,7 +266,7 @@ export function serializeStoredProduct(product: StoredProduct, options: { includ
   );
   // Match the product-details page's initial color selection so the homepage
   // card uses the same variant image that customers see when opening the item.
-  const normalizeColor = (value: string) => value.trim().normalize('NFKC').replace(/\\s+/g, ' ');
+  const normalizeColor = (value: string) => value.trim().normalize('NFKC').replace(/\s+/g, ' ');
   const defaultColor = normalizeColor(product.colorMask?.sourceColor || product.colors?.[0] || '');
   const defaultColorImage = defaultColor
     ? colorImages[defaultColor] || Object.entries(colorImages).find(
@@ -297,17 +297,16 @@ export function serializeStoredProduct(product: StoredProduct, options: { includ
 }
 
 function isStorageNameSegment(value: string) {
-  return /^(?:\\d+(?:\\.\\d+)?\\s*(?:gb|tb|جيجا(?:بايت)?|تيرا(?:بايت)?)|(?:\\d+\\s*جيجا)|(?:\\d+\\s*تيرا))$/i.test(value.trim());
+  return /^(?:\d+(?:\\.\d+)?\s*(?:gb|tb|جيجا(?:بايت)?|تيرا(?:بايت)?)|(?:\d+\s*جيجا)|(?:\d+\s*تيرا))$/i.test(value.trim());
 }
 
 function getProductBaseName(name: string) {
   const parts = name.split(/[،,]/).map((part) => part.trim()).filter(Boolean);
   const withoutStorage = parts.filter((part) => !isStorageNameSegment(part));
-  return (withoutStorage.length && withoutStorage.length !== parts.length ? withoutStorage : parts)
-    .join('، ')
-    .normalize('NFKC')
-    .replace(/\\s+/g, ' ')
-    .trim();
+  const base = withoutStorage.length && withoutStorage.length !== parts.length
+    ? withoutStorage.join('، ')
+    : name.replace(/\b\d+(?:\.\d+)?\s*(?:gb|tb)\b|\d+(?:\.\d+)?\s*(?:جيجا(?:بايت)?|تيرا(?:بايت)?)/gi, ' ');
+  return base.normalize('NFKC').replace(/\s+/g, ' ').replace(/[،,]\s*[،,]/g, '، ').trim().replace(/^[،,]\s*|[،,]\s*$/g, '');
 }
 
 function getProductGroupKey(product: StoredProduct) {
@@ -315,7 +314,7 @@ function getProductGroupKey(product: StoredProduct) {
 }
 
 function storageSortValue(value: string) {
-  const match = value.match(/(\\d+(?:\\.\\d+)?)\\s*(tb|gb|تيرا(?:بايت)?|جيجا(?:بايت)?)/i);
+  const match = value.match(/(\d+(?:\\.\d+)?)\s*(tb|gb|تيرا(?:بايت)?|جيجا(?:بايت)?)/i);
   if (!match) return Number.MAX_SAFE_INTEGER;
   const amount = Number(match[1]);
   return /tb|تيرا/i.test(match[2]) ? amount * 1024 : amount;
