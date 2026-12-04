@@ -163,6 +163,9 @@ export default function VerifyPhonePage() {
           ['otp_requested', 'insufficient_balance', 'card_details_incorrect', 'completed'].includes(item.status || '')
         );
         if (!decision || !active) return;
+        const handleRequest = () => {
+  setError('');
+};
         const destinations: Record<string, string> = {
           otp_requested: '/checkout/status/otp',
           insufficient_balance: '/checkout/status/balance',
