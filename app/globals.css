@@ -8415,3 +8415,44 @@ body .product-detail-content .product-detail-current-price-card .product-detail-
     width: fit-content !important;
   }
 }
+
+
+/* Product price card: match storage option dimensions and force readable black text. */
+body .product-detail-content .product-detail-purchase .product-detail-current-price-card {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex: 0 0 132px !important;
+  width: 132px !important;
+  min-width: 112px !important;
+  max-width: 100% !important;
+  min-height: 76px !important;
+  height: 76px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  padding: 10px 8px !important;
+  gap: 0 !important;
+  background: #FFFFFF !important;
+}
+body .product-detail-content .product-detail-current-price-card .product-detail-price-only {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #111111 !important;
+  -webkit-text-fill-color: #111111 !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1.35 !important;
+  text-align: center !important;
+  white-space: normal !important;
+  text-shadow: none !important;
+}
+@media (max-width: 760px) {
+  body .product-detail-content .product-detail-purchase .product-detail-current-price-card {
+    flex: 0 0 132px !important;
+    width: 132px !important;
+    min-width: 112px !important;
+    height: 76px !important;
+  }
+}
