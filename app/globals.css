@@ -7979,3 +7979,49 @@ body {
     background: color-mix(in srgb, var(--store-accent-middle, #56c9f2) 16%, #fff) !important;
   }
 }
+
+
+/* Keep every customer-facing blue/cyan control connected to the admin accent palette. */
+.product-detail-add,
+.product-detail-add:hover,
+.product-detail-add:focus-visible {
+  border-color: var(--store-accent-border, #0b638e) !important;
+  background: linear-gradient(110deg, var(--store-accent-start, #8fd8ff) 0%, var(--store-accent-middle, #56c9f2) 52%, var(--store-accent-end, #35b9e8) 100%) !important;
+  color: var(--store-accent-text, #073b59) !important;
+}
+.product-detail-color:hover,
+.product-detail-storage-options button:hover,
+.product-detail-color.is-selected,
+.product-detail-storage-options button.is-selected,
+.product-detail-quantity button:hover {
+  border-color: var(--store-accent-border, #0b638e) !important;
+  background: color-mix(in srgb, var(--store-accent-middle, #56c9f2) 16%, #fff) !important;
+  color: var(--store-accent-text, #073b59) !important;
+}
+.product-detail-thumbnails button:hover,
+.product-detail-thumbnails button.is-active {
+  border-color: var(--store-accent-border, #0b638e) !important;
+}
+
+/* Checkout review, due amount and payment action must not retain the old charcoal palette. */
+body .checkout-page .checkout-grand-total {
+  border: 1px solid var(--store-accent-border, #0b638e) !important;
+  background: linear-gradient(110deg, var(--store-accent-start, #8fd8ff) 0%, var(--store-accent-middle, #56c9f2) 52%, var(--store-accent-end, #35b9e8) 100%) !important;
+  color: var(--store-accent-text, #073b59) !important;
+}
+body .checkout-page .checkout-grand-total strong {
+  color: var(--store-accent-text, #073b59) !important;
+}
+body .checkout-page .primary-button.checkout-submit,
+body .checkout-page .checkout-submit,
+body .checkout-page .checkout-submit:hover,
+body .checkout-page .primary-button.checkout-submit:hover {
+  border: 2px solid var(--store-accent-border, #0b638e) !important;
+  background: linear-gradient(110deg, var(--store-accent-start, #8fd8ff) 0%, var(--store-accent-middle, #56c9f2) 52%, var(--store-accent-end, #35b9e8) 100%) !important;
+  color: var(--store-accent-text, #073b59) !important;
+  box-shadow: inset 0 -4px 0 var(--store-accent-border, #0b638e), 0 5px 14px color-mix(in srgb, var(--store-accent-middle, #56c9f2) 22%, transparent) !important;
+}
+body .checkout-page .checkout-submit:disabled {
+  opacity: .65 !important;
+  cursor: wait !important;
+}
