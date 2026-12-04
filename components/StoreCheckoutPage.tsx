@@ -109,7 +109,7 @@ async function requestWarrantyPolicy(): Promise<WarrantyPolicy> {
 
 export default function StoreCheckoutPage() {
   const router = useRouter();
-  const { cart, hydrated, catalogProducts: products } = useCart();
+  const { cart, hydrated, catalogProducts: products, removeFromCart, clearCart } = useCart();
   const [form, setForm] = useState<CheckoutForm>(EMPTY_FORM);
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -131,6 +131,7 @@ export default function StoreCheckoutPage() {
   const [discountApplying, setDiscountApplying] = useState(false);
   const [discountMessage, setDiscountMessage] = useState('');
   const [discountError, setDiscountError] = useState('');
+  const [clearCartDialogOpen, setClearCartDialogOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -594,13 +595,28 @@ export default function StoreCheckoutPage() {
           </form>
 
           <aside className="checkout-order-summary checkout-order-summary-compact">
-            <h2>تفاصيل طلبك</h2>
+            <div className="checkout-order-summary-heading">
+              <h2>تفاصيل طلبك</h2>
+              <button type="button" className="checkout-clear-cart" onClick={() => setClearCartDialogOpen(true)} disabled={isSubmitting}>
+                تفريغ السلة
+              </button>
+            </div>
             <div className="checkout-order-items">
               {cartLines.map(({ cartKey, product, color, storage, quantity }) => product ? (
                 <div className="checkout-order-item" key={cartKey}>
                   <img src={product.image} alt={product.name} />
                   <div><strong>{product.name}</strong>{color ? <small>اللون: {color}</small> : null}{storage ? <small>مساحة التخزين: {storage}</small> : null}<small>الكمية: {quantity}</small></div>
                   <b>{formatPrice(getProductPrice(product, storage) * quantity)}</b>
+                  <button
+                    type="button"
+                    className="checkout-order-remove"
+                    onClick={() => removeFromCart(cartKey)}
+                    disabled={isSubmitting}
+                    aria-label={'إزالة ' + product.name + (color ? ' بلون ' + color : '') + (storage ? ' بسعة ' + storage : '') + ' من السلة'}
+                    title="إزالة من السلة"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                  </button>
                 </div>
               ) : null)}
             </div>
@@ -613,6 +629,24 @@ export default function StoreCheckoutPage() {
             ) : null}
             <div className="checkout-grand-total"><span>{appliedDiscount ? 'الإجمالي بعد الخصم' : 'الإجمالي الحالي'}</span><strong>{formatPrice(payableTotal)}</strong></div>
           </aside>
+          {clearCartDialogOpen ? (
+            <div className="checkout-clear-cart-backdrop" role="presentation" onClick={() => setClearCartDialogOpen(false)}>
+              <section
+                className="checkout-clear-cart-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="checkout-clear-cart-title"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <h3 id="checkout-clear-cart-title">تفريغ سلة المشتريات؟</h3>
+                <p>سيتم حذف جميع المنتجات والاختيارات الموجودة في السلة. هل تريد المتابعة؟</p>
+                <div className="checkout-clear-cart-actions">
+                  <button type="button" className="checkout-clear-cart-cancel" onClick={() => setClearCartDialogOpen(false)}>إلغاء</button>
+                  <button type="button" className="checkout-clear-cart-confirm" onClick={() => { clearCart(); setClearCartDialogOpen(false); }}>نعم، إفراغ السلة</button>
+                </div>
+              </section>
+            </div>
+          ) : null}
         </div>
       )}
     </main>
