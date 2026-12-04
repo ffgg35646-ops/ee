@@ -504,15 +504,15 @@ export default function Cart2CheckoutPage() {
             </div>
           )}
 
-          <section className={styles.couponSection} aria-label="كود الخصم">
-            <h2>🏷️ كود الخصم <span>(اختياري)</span></h2>
+          <section className={styles.couponSection} aria-label="خصومات الإدارة">
+            <h2>🏷️ خصومات الإدارة <span>(تُطبّق على المنتجات المؤهلة)</span></h2>
             <div className={styles.couponRow}>
-              <input value={displayedCoupon} readOnly placeholder={discountLoading ? 'جاري التحقق من أكواد الإدارة...' : 'لا يوجد كود خصم متاح للسلة'} aria-label="كود الخصم المتاح من الإدارة" dir="ltr" />
+              <input value={displayedCoupon} readOnly placeholder={discountLoading ? 'جاري التحقق من خصومات الإدارة...' : 'لا توجد خصومات متاحة للسلة'} aria-label="الخصومات المتاحة من الإدارة" dir="ltr" />
               <button type="button" onClick={applyAdminDiscount} disabled={!canApplyDiscount || discountLoading}>
                 {discountApplying ? 'جارٍ التطبيق...' : couponAlreadyApplied ? 'تم التطبيق' : totals.discountCode ? 'استبدال الكود' : 'تطبيق'}
               </button>
             </div>
-            {totals.discountCode ? <p className={styles.successMessage}>الكود المطبق: <b dir="ltr">{totals.discountCode}</b> — {totals.discountType === 'multiple' ? 'خصومات منتجات متعددة' : totals.discountType === 'fixed' ? 'خصم ثابت' : 'خصم ' + totals.discountPercent + '٪'}</p> : null}
+            {totals.discountCode ? <p className={styles.successMessage}>الخصومات المطبقة: <b dir="ltr">{totals.discountCode}</b> — {totals.discountType === 'multiple' ? 'خصومات منتجات متعددة' : totals.discountType === 'fixed' ? 'خصم ثابت' : 'خصم ' + totals.discountPercent + '٪'}</p> : null}
             {!totals.discountCode && !availableDiscount && !discountLoading ? <p className={styles.mutedMessage}>لا يوجد كود خصم فعّال ينطبق على منتجات هذه السلة حاليًا.</p> : null}
             {discountMessage ? <p className={styles.successMessage} role="status">{discountMessage}</p> : null}
             {discountError ? <p className={styles.errorMessage} role="alert">{discountError}</p> : null}
