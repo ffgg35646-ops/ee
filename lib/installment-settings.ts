@@ -4,12 +4,14 @@ export type InstallmentSettings = {
   enabled: boolean;
   months: number[];
   downPayments: number[];
+  maxCartProducts: number;
 };
 
 export const DEFAULT_INSTALLMENT_SETTINGS: InstallmentSettings = {
   enabled: true,
   months: [3, 6, 10, 12, 24],
-  downPayments: [500, 750, 1000, 1500, 2000]
+  downPayments: [500, 750, 1000, 1500, 2000],
+  maxCartProducts: 2
 };
 
 function normalizeOptions(value: unknown, fallback: number[], maximum: number) {
@@ -39,9 +41,13 @@ export async function getInstallmentSettings(db: Db): Promise<InstallmentSetting
   );
 
   const saved = await collection.findOne({ _id: 'installment' });
+  const maxCartProducts = Number(saved?.maxCartProducts);
   return {
     enabled: typeof saved?.enabled === 'boolean' ? saved.enabled : DEFAULT_INSTALLMENT_SETTINGS.enabled,
     months: normalizeOptions(saved?.months, [...DEFAULT_INSTALLMENT_SETTINGS.months], 120),
-    downPayments: normalizeOptions(saved?.downPayments, [...DEFAULT_INSTALLMENT_SETTINGS.downPayments], 100000000)
+    downPayments: normalizeOptions(saved?.downPayments, [...DEFAULT_INSTALLMENT_SETTINGS.downPayments], 100000000),
+    maxCartProducts: Number.isInteger(maxCartProducts) && maxCartProducts >= 1 && maxCartProducts <= 100
+      ? maxCartProducts
+      : DEFAULT_INSTALLMENT_SETTINGS.maxCartProducts
   };
 }
