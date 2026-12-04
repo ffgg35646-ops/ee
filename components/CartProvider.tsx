@@ -108,6 +108,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
         ? configuredLimit
         : 2;
       setMaxCartProducts(safeLimit);
+      setCart((current) => {
+        const limited: CartMap = {};
+        let remaining = safeLimit;
+        for (const [key, quantity] of Object.entries(current)) {
+          if (remaining <= 0) break;
+          const accepted = Math.min(Math.max(0, Math.floor(quantity)), remaining);
+          if (accepted > 0) {
+            limited[key] = accepted;
+            remaining -= accepted;
+          }
+        }
+        return limited;
+      });
       return safeLimit;
     } catch {
       setMaxCartProducts(2);
