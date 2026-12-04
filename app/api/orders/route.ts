@@ -60,7 +60,7 @@ async function sendInitialAdminOrderNotification(db: Awaited<ReturnType<typeof g
     await Promise.all(settings.adminIds.map((adminId) =>
       sendTelegramMessage(
         Number(adminId),
-        '📥 طلب جديد — معلومات أولية\\n\\n' + formatOrderForAdmin(order),
+        '📥 طلب جديد — معلومات أولية\n\n' + formatOrderForAdmin(order),
         undefined,
         settings.botToken
       )
