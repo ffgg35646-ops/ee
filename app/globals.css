@@ -8375,3 +8375,13 @@ body .product-detail-content .product-detail-color > span:not(.product-detail-co
   color: #111111 !important;
   font-weight: 850 !important;
 }
+
+
+/* Product detail: keep price and storage cards on the page's plain white surface. */
+body .product-detail-content .product-storage-choice-grid > button.product-storage-choice,
+body .product-detail-content .product-storage-choice-grid > button.product-storage-choice:hover,
+body .product-detail-content .product-storage-choice-grid > button.product-storage-choice:focus-visible,
+body .product-detail-content .product-storage-choice-grid > button.product-storage-choice.is-selected,
+body .product-detail-content .product-detail-purchase .product-detail-current-price-card {
+  background: #FFFFFF !important;
+}
