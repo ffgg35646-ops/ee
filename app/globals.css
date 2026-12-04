@@ -8121,3 +8121,42 @@ body .checkout-page .checkout-submit:disabled {
     background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 14%, #fff) !important;
   }
 }
+
+
+/* Product storage options: keep capacity and its matching price inside each option box. */
+.product-detail-storage-options button {
+  display: flex !important;
+  flex: 0 1 112px !important;
+  min-width: 92px !important;
+  min-height: 66px !important;
+  padding: 9px 12px !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  white-space: nowrap;
+}
+.product-detail-storage-capacity {
+  display: block;
+  line-height: 1.3;
+  font-size: 13px;
+  font-weight: 850;
+}
+.product-detail-storage-price {
+  display: block;
+  line-height: 1.3;
+  font-size: 12px;
+  font-weight: 750;
+  direction: rtl;
+}
+.product-detail-storage-options button.is-selected .product-detail-storage-price {
+  font-weight: 900;
+}
+@media (max-width: 420px) {
+  .product-detail-storage-options button {
+    flex-basis: 104px !important;
+    min-width: 88px !important;
+    min-height: 62px !important;
+    padding: 8px 9px !important;
+  }
+}
