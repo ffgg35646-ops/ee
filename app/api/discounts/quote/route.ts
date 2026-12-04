@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     if (!quote) {
       return NextResponse.json({ available: false }, { headers: NO_STORE });
     }
-    return NextResponse.json({ available: true, discount: quote }, { headers: NO_STORE });
+    return NextResponse.json({ available: true, discount: { ...quote, code: quote.discounts.map((item) => item.code).join(', '), discountPercent: quote.discounts.length === 1 ? quote.discounts[0].discountPercent : 0, discountType: quote.discounts.length > 1 ? 'multiple' : quote.discounts[0].discountType, discountValue: quote.discounts.length === 1 ? quote.discounts[0].discountValue : quote.discountAmount } }, { headers: NO_STORE });
   } catch (error) {
     console.error('Discount quote failed:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json({ available: false }, { status: 503, headers: NO_STORE });
