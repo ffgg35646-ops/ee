@@ -3214,3 +3214,45 @@
   background: linear-gradient(110deg, var(--store-accent-start, #8fd8ff) 0%, var(--store-accent-middle, #56c9f2) 52%, var(--store-accent-end, #35b9e8) 100%) !important;
   color: var(--store-accent-text, #073b59) !important;
 }
+
+
+/* Payment amount due and complete-payment action use the live red store palette. */
+.paymentAmount {
+  border: 1px solid var(--store-accent-border, #a91f35) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(110deg,
+    var(--store-accent-start, #d96b72) 0%,
+    var(--store-accent-middle, #c94b55) 52%,
+    var(--store-accent-end, #a91f35) 100%) !important;
+  color: var(--store-accent-text, #fff) !important;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--store-accent-middle, #c94b55) 20%, transparent) !important;
+}
+.paymentAmount strong {
+  color: var(--store-accent-text, #fff) !important;
+}
+.paymentSubmit,.paymentSubmit:hover,.paymentSubmit:active,
+.paymentSubmit:focus-visible,.paymentSubmit:disabled {
+  border: 1px solid var(--store-accent-border, #a91f35) !important;
+  background: linear-gradient(110deg,
+    var(--store-accent-start, #d96b72) 0%,
+    var(--store-accent-middle, #c94b55) 52%,
+    var(--store-accent-end, #a91f35) 100%) !important;
+  color: var(--store-accent-text, #fff) !important;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--store-accent-middle, #c94b55) 22%, transparent) !important;
+}
+.paymentSubmit:hover:not(:disabled) {
+  filter: brightness(.94);
+  transform: translateY(-1px);
+}
+.paymentSubmit:active:not(:disabled) {
+  filter: brightness(.9);
+  transform: translateY(0);
+}
+.paymentSubmit:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--store-accent-middle, #c94b55) 30%, transparent) !important;
+  outline-offset: 3px;
+}
+.paymentSubmit:disabled {
+  opacity: .62 !important;
+  cursor: wait;
+}
