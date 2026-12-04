@@ -724,7 +724,7 @@ function Panel({ title, subtitle, action, children }: { title: string; subtitle?
   </section>;
 }
 
-export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUser }) {
+export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFAULT_ADMIN_COLORS }: { initialAdmin: AdminUser; initialAdminColors?: { skyBlue: string; blue: string } }) {
   const router = useRouter();
   const [view, setView] = useState<ViewKey>(() => initialAdmin.role === 'super_admin' || initialAdmin.permissions?.includes('dashboard') ? 'dashboard' : (ADMIN_PERMISSION_OPTIONS.find((item) => initialAdmin.permissions?.includes(item.id))?.id || 'dashboard'));
   const [loading, setLoading] = useState(false);
@@ -743,7 +743,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [discountScope, setDiscountScope] = useState<'all' | 'products'>('all');
   const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [], categories: [], categoryBanners: [] });
   const [themeColors, setThemeColors] = useState<StoreThemeColors>(DEFAULT_STORE_THEME);
-  const [adminColors, setAdminColors] = useState(DEFAULT_ADMIN_COLORS);
+  const [adminColors, setAdminColors] = useState(initialAdminColors);
   const [customerContactFields, setCustomerContactFields] = useState<CustomerContactField[]>(DEFAULT_CUSTOMER_CONTACT_FIELDS);
   const [telegramSettings, setTelegramSettings] = useState<TelegramAdminSettings>({
     botTokenConfigured: false, webhookSecretConfigured: false, adminIds: [], webhookUrl: '',
@@ -1428,7 +1428,15 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     return groups;
   }, [categories, filteredProducts, query]);
   return (
-    <div className={styles['admin-layout']} style={{ '--admin-sky-blue': themeColors.accentMiddle, '--admin-blue': themeColors.accentEnd } as unknown as CSSProperties}>
+    <div className={styles['admin-layout']} style={{
+      '--admin-sky-blue': adminColors.skyBlue,
+      '--admin-blue': adminColors.blue,
+      '--store-accent-start': adminColors.skyBlue,
+      '--store-accent-middle': adminColors.skyBlue,
+      '--store-accent-end': adminColors.blue,
+      '--store-accent-border': adminColors.blue,
+      '--store-accent-text': adminColors.blue
+    } as unknown as CSSProperties}>
       <aside className={styles['admin-sidebar']}>
         <div className={styles['admin-sidebar-brand']}>
           <div className={styles['admin-brand-mark']}>أ</div>
