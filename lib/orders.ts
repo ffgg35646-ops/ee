@@ -132,6 +132,11 @@ export function formatOrderForAdmin(order: Record<string, unknown>) {
     `☎️ رقم الهاتف: ${customerPhone}`,
     ...(typeof customer.email === 'string' && customer.email.trim() ? [`✉️ البريد: ${customer.email.trim()}`] : []),
     ...(typeof customer.idNumber === 'string' && customer.idNumber.trim() ? [`🪪 الهوية: ${customer.idNumber.trim()}`] : []),
+    ...(Array.isArray(customer.contactFields)
+      ? (customer.contactFields as Array<Record<string, unknown>>)
+          .filter((field) => typeof field.value === 'string' && field.value.trim())
+          .map((field) => `${String(field.label || 'بيانات إضافية')}: ${String(field.value).trim()}`)
+      : []),
     '━━━━━━━━━━━━━━━━',
     '📍 عنوان التوصيل',
     String(customer.address || '—'),
