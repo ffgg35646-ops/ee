@@ -79,8 +79,15 @@ export async function findBestActiveDiscount(db: Db, lines: DiscountLine[]): Pro
     .limit(100)
     .toArray();
 
+  const globalDiscount = discounts.find((discount) => discount.scope === 'all');
+  if (globalDiscount) {
+    const globalQuote = quoteForDiscount(globalDiscount, lines);
+    if (globalQuote) return globalQuote;
+  }
+
   let best: DiscountQuote | null = null;
   for (const discount of discounts) {
+    if (discount.scope === 'all') continue;
     const quote = quoteForDiscount(discount, lines);
     if (quote && (!best || quote.discountAmount > best.discountAmount)) best = quote;
   }
