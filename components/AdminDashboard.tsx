@@ -752,9 +752,10 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
     lastWebhookError: '', lastWebhookCheck: null
   });
   const [telegramForm, setTelegramForm] = useState({
-    botToken: '', adminIds: '', webhookUrl: '', webhookSecret: ''
+    botToken: '', webhookUrl: '', webhookSecret: ''
   });
   const [telegramConnectionOk, setTelegramConnectionOk] = useState<boolean | null>(null);
+  const [telegramAdminLink, setTelegramAdminLink] = useState('');
   const [installmentSettings, setInstallmentSettings] = useState<InstallmentSettingsRow>({ ...DEFAULT_INSTALLMENT_SETTINGS, months: [...DEFAULT_INSTALLMENT_SETTINGS.months], downPayments: [...DEFAULT_INSTALLMENT_SETTINGS.downPayments] });
   const [newInstallmentMonths, setNewInstallmentMonths] = useState('');
   const [newInstallmentDownPayment, setNewInstallmentDownPayment] = useState('');
@@ -826,7 +827,6 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
         setTelegramSettings(telegram);
         setTelegramForm({
           botToken: '',
-          adminIds: telegram.adminIds.join(', '),
           webhookUrl: telegram.webhookUrl || '',
           webhookSecret: ''
         });
@@ -1171,12 +1171,13 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
       await apiPost({
         action: 'save-telegram-settings',
         botToken: telegramForm.botToken,
-        adminIds: parseLines(telegramForm.adminIds),
         webhookUrl: telegramForm.webhookUrl
       });
       setTelegramForm((current) => ({ ...current, botToken: '', webhookSecret: '' }));
+      setTelegramAdminLink('');
       try {
         await apiPost({ action: 'test-telegram-connection' });
+        await apiPost({ action: 'update-telegram-webhook' });
         setTelegramConnectionOk(true);
       } catch {
         setTelegramConnectionOk(false);
@@ -1184,6 +1185,23 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
       await loadView('store-telegram');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذر حفظ إعدادات البوت.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createTelegramAdminLink() {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    setTelegramAdminLink('');
+    try {
+      const result = await apiPost<{ message?: string; link?: string }>({ action: 'create-telegram-admin-link' });
+      if (!result.link) throw new Error('لم يتم إنشاء رابط الربط.');
+      setTelegramAdminLink(result.link);
+      setNotice(result.message || 'تم إنشاء رابط ربط المشرف.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'تعذر إنشاء رابط ربط المشرف.');
     } finally {
       setBusy(false);
     }
@@ -1971,18 +1989,22 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
                     dir="ltr"
                   />
                 </Field>
-                <Field label="ID">
-                  <Input
-                    value={telegramForm.adminIds}
-                    onChange={(event) => {
-                      setTelegramConnectionOk(null);
-                      setTelegramForm((current) => ({ ...current, adminIds: event.target.value }));
-                    }}
-                    placeholder="أدخل Telegram ID"
-                    dir="ltr"
-                  />
-                </Field>
-                <Field label="Webhook">
+                <div style={{ borderRadius: 12, padding: 12, background: '#F0F9FF', color: '#075985', lineHeight: 1.8 }}>
+                  معرّف المشرف لا يُكتب يدويًا. بعد حفظ البوت وتحديث Webhook، أنشئ رابط الربط وافتحه من حساب تيليجرام الخاص بالمشرف؛ سيُحفظ Chat ID تلقائيًا لهذا البوت.
+                  {telegramSettings.adminIds.length ? <div style={{ marginTop: 6, direction: 'ltr', fontWeight: 700 }}>الحساب المرتبط: {telegramSettings.adminIds.join(', ')}</div> : <div style={{ marginTop: 6, fontWeight: 700 }}>لا يوجد حساب مشرف مرتبط حاليًا.</div>}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  <Button type="button" onClick={createTelegramAdminLink} disabled={busy || !telegramSettings.botTokenConfigured || !telegramSettings.botUsername}>
+                    إنشاء رابط ربط المشرف
+                  </Button>
+                </div>
+                {telegramAdminLink ? (
+                  <div style={{ display: 'grid', gap: 8, padding: 12, border: '1px solid #7DD3FC', borderRadius: 12 }}>
+                    <strong>افتح الرابط من حساب المشرف خلال 10 دقائق:</strong>
+                    <a href={telegramAdminLink} target="_blank" rel="noreferrer" dir="ltr" style={{ overflowWrap: 'anywhere', color: '#0369A1' }}>{telegramAdminLink}</a>
+                  </div>
+                ) : null}
+                                <Field label="Webhook">
                   <Input
                     type="url"
                     required
