@@ -5,7 +5,9 @@ import { getDb } from '@/lib/mongodb';
 import { getInstallmentSettings } from '@/lib/installment-settings';
 import { ensureDefaultProducts, findStoredProduct, getStoredProductStorage } from '@/lib/catalog';
 import { makeOrderNumber, type StoreOrder } from '@/lib/orders';
-import { ensureTelegramIndexes } from '@/lib/telegram';
+import { ensureTelegramIndexes, sendTelegramMessage } from '@/lib/telegram';
+import { formatOrderForAdmin } from '@/lib/orders';
+import { getTelegramRuntimeSettings } from '@/lib/telegram-settings';
 import { findActiveDiscountByCode, findApplicableDiscounts, type DiscountLine } from '@/lib/discounts';
 import { normalizeCustomerContactFields } from '@/lib/customer-contact-fields';
 
@@ -48,6 +50,30 @@ function validPhone(value: string) {
 function validEmail(value: string) {
   if (!value) return true;
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 254;
+}
+
+
+async function sendInitialAdminOrderNotification(db: Awaited<ReturnType<typeof getDb>>, order: StoreOrder) {
+  try {
+    const settings = await getTelegramRuntimeSettings(db);
+    if (!settings.botToken || settings.adminIds.length === 0) return false;
+    await Promise.all(settings.adminIds.map((adminId) =>
+      sendTelegramMessage(
+        Number(adminId),
+        '📥 طلب جديد — معلومات أولية\\n\\n' + formatOrderForAdmin(order),
+        undefined,
+        settings.botToken
+      )
+    ));
+    await db.collection('orders').updateOne(
+      { _id: order._id, checkoutRequestId: order.checkoutRequestId },
+      { $set: { initialAdminNotificationSentAt: new Date(), initialAdminNotificationSent: true } }
+    );
+    return true;
+  } catch (error) {
+    console.error('Initial admin order notification failed:', error instanceof Error ? error.message : 'Unknown error');
+    return false;
+  }
 }
 
 const CUSTOMER_BROWSER_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -213,7 +239,9 @@ export async function POST(request: NextRequest) {
     const previous = await orders.findOne({ checkoutRequestId: submissionId });
     if (previous) {
       await orders.updateOne({ _id: previous._id }, { $set: { customerNotificationKey } });
-      const notificationSent = previous.telegramNotificationSent === true;
+      const notificationSent = previous.initialAdminNotificationSent === true
+        ? true
+        : await sendInitialAdminOrderNotification(db, previous);
       return NextResponse.json({
         ok: true,
         orderId: previous._id.toHexString(),
@@ -379,7 +407,8 @@ export async function POST(request: NextRequest) {
     };
 
     await orders.insertOne(order);
-    const notificationSent = false;
+    // Initial order details are an additional admin alert; customer checkout continues normally.
+    const notificationSent = await sendInitialAdminOrderNotification(db, order);
 
     return NextResponse.json({
       ok: true,
