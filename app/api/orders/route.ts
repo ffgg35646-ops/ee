@@ -133,7 +133,8 @@ export async function POST(request: NextRequest) {
   }
 
   const fullName = text(body.fullName, 120);
-  const phone = validPhone(text(body.phone, 32));
+  const phoneInput = text(body.phone, 32);
+  const phone = validPhone(phoneInput);
   const idNumber = text(body.idNumber, 20)
     .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
     .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
@@ -147,9 +148,7 @@ export async function POST(request: NextRequest) {
   const acceptedPolicies = body.acceptedPolicies === true;
   const warrantyPolicyUpdatedAt = text(body.warrantyPolicyUpdatedAt, 40);
 
-  if (fullName.length < 2) return NextResponse.json({ ok: false, error: 'اكتب الاسم الكامل.' }, { status: 400 });
-  if (!phone) return NextResponse.json({ ok: false, error: 'رقم الجوال السعودي غير صحيح.' }, { status: 400 });
-  if (!city || !addressDetails) return NextResponse.json({ ok: false, error: 'أكمل تفاصيل عنوان التوصيل.' }, { status: 400 });
+  if (phoneInput && !phone) return NextResponse.json({ ok: false, error: 'رقم الجوال السعودي غير صحيح.' }, { status: 400 });
   if (!acceptedPolicies) return NextResponse.json({ ok: false, error: 'الموافقة على سياسة المتجر مطلوبة.' }, { status: 400 });
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 50) {
     return NextResponse.json({ ok: false, error: 'قائمة المنتجات غير صالحة.' }, { status: 400 });
@@ -160,6 +159,12 @@ export async function POST(request: NextRequest) {
     const contactSettings = await db.collection<{ _id: string; fields?: unknown }>('store_settings').findOne({ _id: 'customer-contact' });
     const configuredContactFields = normalizeCustomerContactFields(contactSettings?.fields);
     const idNumberField = configuredContactFields.find((field) => field.id === 'idNumber');
+    const fullNameField = configuredContactFields.find((field) => field.id === 'fullName');
+    const phoneField = configuredContactFields.find((field) => field.id === 'phone');
+    const addressField = configuredContactFields.find((field) => field.id === 'address');
+    if (fullNameField?.required && fullName.length < 2) return NextResponse.json({ ok: false, error: 'أكمل خانة ' + fullNameField.label + '.' }, { status: 400 });
+    if (phoneField?.required && !phone) return NextResponse.json({ ok: false, error: 'أكمل خانة ' + phoneField.label + '.' }, { status: 400 });
+    if (addressField?.required && !addressDetails) return NextResponse.json({ ok: false, error: 'أكمل خانة ' + addressField.label + '.' }, { status: 400 });
     const validIdNumber = /^[12][0-9]{9}$/.test(idNumber);
     if (idNumberField && ((idNumberField.required && !validIdNumber) || (idNumber && !validIdNumber))) {
       return NextResponse.json({ ok: false, error: 'من فضلك عدّل رقم الهوية فقط.' }, { status: 400 });
@@ -174,7 +179,7 @@ export async function POST(request: NextRequest) {
           ? phone
           : field.id === 'idNumber'
             ? idNumber
-            : text(submittedContactFields.find((item) => text(item?.id, 64) === field.id)?.value, 500)
+            : field.id === 'address' ? addressDetails : text(submittedContactFields.find((item) => text(item?.id, 64) === field.id)?.value, 500)
     }));
     if (savedContactFields.some((field) => configuredContactFields.find((item) => item.id === field.id)?.required && !field.value)) {
       return NextResponse.json({ ok: false, error: 'أكمل بيانات التواصل المطلوبة.' }, { status: 400 });
