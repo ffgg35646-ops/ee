@@ -208,8 +208,8 @@ export default function ProductDetails({ product }: { product: Product }) {
             ) : null}
 
             <section className="product-detail-purchase">
-              <div className="product-detail-price product-detail-current-price-card" aria-label="سعر المنتج">
-                <strong className="product-detail-price-only">{formatPrice(selectedPrice)}</strong>
+              <div className="product-price-compact-card" aria-label="سعر المنتج">
+                <strong className="product-price-compact-value">{formatPrice(selectedPrice)}</strong>
               </div>
               <div className="product-detail-quantity" aria-label="الكمية">
                 <button type="button" onClick={() => setQuantity((current) => Math.max(1, current - 1))} aria-label="تقليل الكمية">−</button>
