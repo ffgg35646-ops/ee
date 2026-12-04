@@ -248,8 +248,8 @@ export default function StoreCheckoutPage() {
     setDiscountError('');
     setDiscountMessage('');
     try {
-      const items: DiscountItemInput[] = cartLines.map(({ product, quantity, storage }) => ({
-        productId: product!.id,
+      const items: DiscountItemInput[] = cartLines.map(({ productId, quantity, storage }) => ({
+        productId,
         quantity,
         ...(storage ? { storage } : {})
       }));
