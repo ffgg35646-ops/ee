@@ -650,6 +650,16 @@ function parseStoragePrices(value: string) {
 }
 
 
+function productStoragePriceLines(product: ProductRow | null) {
+  if (!product) return '';
+  const prices = product.storagePrices || {};
+  const options = [...new Set([...(product.storageOptions || []), ...Object.keys(prices)])];
+  return options.length
+    ? options.map((storage) => storage + '=' + (prices[storage] ?? product.price)).join('\\n')
+    : String(product.price);
+}
+
+
 async function uploadAdminMedia(files: File[]) {
   if (!files.length) return [] as Array<{ id: string; ref: string }>;
   const form = new FormData();
@@ -1632,7 +1642,7 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
                     <form onSubmit={submitProduct} className={styles['admin-product-editor-grid']}>
                       <Field label="اسم المنتج"><Input name="name" required minLength={2} maxLength={120} defaultValue={productEditor?.name || ''}/></Field>
                       <Field label="القسم"><select name="categoryId" required className={styles['admin-select']} defaultValue={productEditor?.categoryId || categories[0]?.id || ''}><option value="" disabled>اختر القسم</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></Field>
-                      <Field label="المساحات والأسعار (كل مساحة في سطر: المساحة=السعر)"><Textarea name="storagePrices" rows={4} required defaultValue={productEditor ? (Object.entries(productEditor.storagePrices || {}).length ? Object.entries(productEditor.storagePrices || {}).map(([key, value]) => key + '=' + value).join('\n') : (productEditor.storageOptions || []).map((storage) => storage + '=' + productEditor.price).join('\n') || String(productEditor.price)) : ''} placeholder={'256 جيجا=5499\n512 جيجا=6299\n1 تيرا=7299'}/></Field>
+                      <Field label="المساحات والأسعار (كل مساحة في سطر: المساحة=السعر)"><Textarea name="storagePrices" rows={4} required defaultValue={productStoragePriceLines(productEditor)} placeholder={'256 جيجا=5499\n512 جيجا=6299\n1 تيرا=7299'}/></Field>
                       <Field label="المواصفات (كل مواصفة في سطر)"><Textarea name="specifications" rows={4} defaultValue={lines(productEditor?.specifications)}/></Field>
                       <Field label="الوصف والتفاصيل"><Textarea name="details" rows={6} required minLength={2} maxLength={3000} defaultValue={productEditor?.details || ''}/></Field>
                       <Field label="رفع صور من جهازك (حتى 10 صور، 4 ميجابايت إجمالي الرفع)" wide>
