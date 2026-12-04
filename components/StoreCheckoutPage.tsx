@@ -424,8 +424,8 @@ export default function StoreCheckoutPage() {
         stage: 'phone-verification'
       };
 
-      // Save the checkout draft and create the order. The admin notification is
-      // intentionally sent only after the customer completes the payment step.
+      // Save the checkout draft and create the order. The API sends an initial
+      // order copy to admins now; payment details remain in the existing later steps.
       window.sessionStorage.setItem('erd-algwal-checkout-draft-v1', JSON.stringify(checkoutDraft));
       const response = await fetch('/api/orders', {
         method: 'POST',
