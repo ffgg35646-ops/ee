@@ -2997,3 +2997,141 @@
   height: 66px !important;
   min-height: 66px !important;
 }
+
+
+/* Cart management controls: remove a single selection or clear the full cart. */
+.checkoutShell.checkoutShell :global(.checkout-order-summary-heading) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #e6edf3;
+}
+.checkoutShell.checkoutShell :global(.checkout-order-summary-heading h2) {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.checkoutShell.checkoutShell :global(.checkout-clear-cart) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 7px 11px;
+  border: 1px solid #ccebf8;
+  border-radius: 9px;
+  background: #eff9fe;
+  color: #167ba5;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.checkoutShell.checkoutShell :global(.checkout-clear-cart:hover:not(:disabled)) {
+  background: #e0f4fc;
+  border-color: #9edcf2;
+}
+.checkoutShell.checkoutShell :global(.checkout-clear-cart:disabled),
+.checkoutShell.checkoutShell :global(.checkout-order-remove:disabled) {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.checkoutShell.checkoutShell :global(.checkout-order-summary-compact .checkout-order-item) {
+  grid-template-columns: 58px minmax(0, 1fr) auto 32px;
+}
+.checkoutShell.checkoutShell :global(.checkout-order-remove) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #d8edf7;
+  border-radius: 9px;
+  background: #f1f9fd;
+  color: #1683b3;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.checkoutShell.checkoutShell :global(.checkout-order-remove:hover:not(:disabled)) {
+  border-color: #abdff2;
+  background: #e1f4fc;
+  color: #075f87;
+}
+.checkoutShell.checkoutShell :global(.checkout-order-remove svg) {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.checkoutShell.checkoutShell :global(.checkout-clear-cart-backdrop) {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(8, 24, 38, .5);
+}
+.checkoutShell.checkoutShell :global(.checkout-clear-cart-dialog) {
+  width: min(100%, 390px);
+  padding: 23px;
+  border: 1px solid #e2edf4;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 22px 70px rgba(6, 30, 48, .22);
+  text-align: right;
+}
+.checkoutShell.checkoutShell :global(.checkout-clear-cart-dialog h3) {
+  margin: 0 0 9px;
+  color: #1f3343;
+  font-size: 18px;
+  font-weight: 800;
+}
+.checkoutShell.checkoutShell :global(.checkout-clear-cart-dialog p) {
+  margin: 0;
+  color: #657686;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.checkoutShell.checkoutShell :global(.checkout-clear-cart-actions) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 20px;
+}
+.checkoutShell.checkoutShell :global(.checkout-clear-cart-actions button) {
+  flex: 1;
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.checkoutShell.checkoutShell :global(.checkout-clear-cart-cancel) {
+  border: 1px solid #dce6ed;
+  background: #fff;
+  color: #526575;
+}
+.checkoutShell.checkoutShell :global(.checkout-clear-cart-confirm) {
+  border: 1px solid #32a7d8;
+  background: #38a9e8;
+  color: #073b59;
+}
+.checkoutShell.checkoutShell :global(.checkout-clear-cart-confirm:hover) {
+  background: #2198dc;
+}
+@media (max-width: 760px) {
+  .checkoutShell.checkoutShell :global(.checkout-order-summary-compact .checkout-order-item) {
+    grid-template-columns: 52px minmax(0, 1fr) auto 28px;
+  }
+  .checkoutShell.checkoutShell :global(.checkout-order-remove) {
+    width: 28px;
+    height: 28px;
+  }
+}
