@@ -2004,7 +2004,7 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
                     <a href={telegramAdminLink} target="_blank" rel="noreferrer" dir="ltr" style={{ overflowWrap: 'anywhere', color: '#0369A1' }}>{telegramAdminLink}</a>
                   </div>
                 ) : null}
-                                <Field label="Webhook">
+                <Field label="Webhook">
                   <Input
                     type="url"
                     required
