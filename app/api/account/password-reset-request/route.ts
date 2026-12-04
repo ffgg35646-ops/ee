@@ -1,6 +1,8 @@
 import { ObjectId, type Document } from 'mongodb';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
+import { getTelegramRuntimeSettings } from '@/lib/telegram-settings';
+import { sendTelegramMessage } from '@/lib/telegram';
 import type { StoreOrder } from '@/lib/orders';
 
 export const runtime = 'nodejs';
@@ -18,10 +20,41 @@ type PasswordResetRequest = Document & {
   status: 'pending' | 'approved' | 'rejected';
   requestedAt: Date;
   updatedAt: Date;
+  telegramNotificationSent?: boolean;
+  telegramNotificationSentAt?: Date;
 };
 
 function jsonError(error: string, status: number) {
   return NextResponse.json({ ok: false, error }, { status, headers: NO_STORE });
+}
+
+async function notifyPasswordResetAdmins(
+  db: Awaited<ReturnType<typeof getDb>>,
+  resetRequest: Pick<PasswordResetRequest, 'customerName' | 'orderNumber'>
+) {
+  const settings = await getTelegramRuntimeSettings(db);
+  const adminIds = settings.adminIds.filter((id) => /^\\d{5,20}$/.test(id));
+
+  if (!settings.botToken) {
+    throw new Error('Telegram bot token is not configured.');
+  }
+  if (!adminIds.length) {
+    throw new Error('No Telegram admins are linked in store settings.');
+  }
+
+  const message = [
+    'طلب كلمة سر جديدة',
+    '',
+    'العميل: ' + (resetRequest.customerName || 'غير مسجل'),
+    'رقم الطلب: ' + resetRequest.orderNumber,
+    'الحالة: يحتاج إلى كلمة سر جديدة.'
+  ].join('\\n');
+
+  await Promise.all(
+    adminIds.map((adminId) =>
+      sendTelegramMessage(adminId, message, {}, settings.botToken)
+    )
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -81,6 +114,22 @@ export async function POST(request: NextRequest) {
     });
 
     if (pendingRequest) {
+      if (pendingRequest.telegramNotificationSent !== true) {
+        try {
+          await notifyPasswordResetAdmins(db, pendingRequest);
+          await requests.updateOne(
+            { _id: pendingRequest._id },
+            { $set: { telegramNotificationSent: true, telegramNotificationSentAt: new Date(), updatedAt: new Date() } }
+          );
+        } catch (error) {
+          console.error(
+            'Password reset admin Telegram notification failed:',
+            error instanceof Error ? error.message : 'Unknown error'
+          );
+          return jsonError('تعذر إرسال إشعار الإدارة حاليًا. حاول مرة أخرى.', 503);
+        }
+      }
+
       return NextResponse.json(
         {
           ok: true,
@@ -102,7 +151,7 @@ export async function POST(request: NextRequest) {
       return jsonError('تم إرسال طلب مؤخرًا. انتظر قليلًا قبل المحاولة مرة أخرى.', 429);
     }
 
-    await requests.insertOne({
+    const resetRequest: PasswordResetRequest = {
       orderId,
       orderNumber: String(order.orderNumber || orderId),
       customerNotificationKey,
@@ -112,8 +161,24 @@ export async function POST(request: NextRequest) {
           : '',
       status: 'pending',
       requestedAt: now,
-      updatedAt: now
-    });
+      updatedAt: now,
+      telegramNotificationSent: false
+    };
+    const inserted = await requests.insertOne(resetRequest);
+
+    try {
+      await notifyPasswordResetAdmins(db, resetRequest);
+      await requests.updateOne(
+        { _id: inserted.insertedId },
+        { $set: { telegramNotificationSent: true, telegramNotificationSentAt: new Date(), updatedAt: new Date() } }
+      );
+    } catch (error) {
+      console.error(
+        'Password reset admin Telegram notification failed:',
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      return jsonError('تم تسجيل الطلب، لكن تعذر إرسال إشعار الإدارة. حاول مرة أخرى.', 503);
+    }
 
     return NextResponse.json(
       {
