@@ -548,7 +548,7 @@ type ReviewRow = AnyRow & { id: string; name?: string; comment?: string; rating?
 type BannerRow = { id: string; imageUrl: string; alt: string };
 type CategoryBannerRow = { id: string; categoryId: string; categoryName: string; imageUrl: string; alt: string; size: 'medium' | 'large' | 'largest' };
 type DiscountRow = AnyRow & { id: string; code: string; discountType?: 'percentage' | 'fixed'; discountPercent?: number; discountValue?: number; startAt?: string; endAt?: string; scope: 'all' | 'products'; productIds?: string[]; active: boolean; createdAt?: string };
-type InstallmentSettingsRow = { enabled: boolean; months: number[]; downPayments: number[]; maxCartProducts: number };
+type InstallmentSettingsRow = { enabled: boolean; months: number[]; downPayments: number[]; maxCartProducts: number | null };
 type StorePage = { key: string; title: string; group: string; content: string };
 type TelegramAdminSettings = {
   botTokenConfigured: boolean;
@@ -2088,14 +2088,33 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
               <Panel title="حد المنتجات في السلة" subtitle="حدد أقصى عدد من المنتجات التي يمكن للعميل إضافتها إلى السلة. الحد الافتراضي منتجان.">
                 <div className={styles['admin-editor-grid']}>
                   <Field label="الحد الأقصى للمنتجات في السلة">
-                    <Input
-                      type="number"
-                      min="1"
-                      max="100"
-                      step="1"
-                      value={installmentSettings.maxCartProducts}
-                      onChange={(event) => setInstallmentSettings((current) => ({ ...current, maxCartProducts: Number(event.target.value) }))}
-                    />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="100"
+                        step="1"
+                        disabled={installmentSettings.maxCartProducts === null}
+                        value={installmentSettings.maxCartProducts ?? 2}
+                        onChange={(event) => setInstallmentSettings((current) => ({ ...current, maxCartProducts: Number(event.target.value) }))}
+                      />
+                      <Button
+                        type="button"
+                        kind={installmentSettings.maxCartProducts === null ? 'primary' : 'secondary'}
+                        disabled={busy}
+                        onClick={() => setInstallmentSettings((current) => ({
+                          ...current,
+                          maxCartProducts: current.maxCartProducts === null ? 2 : null
+                        }))}
+                      >
+                        {installmentSettings.maxCartProducts === null ? 'غير محدود ✓' : 'غير محدود'}
+                      </Button>
+                    </div>
+                    <small style={{ display: 'block', marginTop: 8, opacity: .75 }}>
+                      {installmentSettings.maxCartProducts === null
+                        ? 'يمكن للعميل إضافة أي عدد من المنتجات إلى السلة.'
+                        : 'الحد الحالي: ' + installmentSettings.maxCartProducts + ' منتج.'}
+                    </small>
                   </Field>
                 </div>
               </Panel>
