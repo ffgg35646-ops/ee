@@ -79,8 +79,6 @@ export default function ProductDetails({ product }: { product: Product }) {
   const colorsSignature = availableColors.join('|');
   const storageSignature = availableStorage.join('|');
   const selectedPrice = getProductPrice(product, selectedStorage);
-  const hasStoragePrice = Boolean(selectedStorage && product.storagePrices?.[selectedStorage]);
-  const comparableOldPrice = hasStoragePrice ? undefined : product.oldPrice;
 
   useEffect(() => {
     setSelectedColor(initialColor);
