@@ -1426,7 +1426,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     return groups;
   }, [categories, filteredProducts, query]);
   return (
-    <div className={styles['admin-layout']} style={{ '--admin-sky-blue': adminColors.skyBlue, '--admin-blue': adminColors.blue } as unknown as CSSProperties}>
+    <div className={styles['admin-layout']} style={{ '--admin-sky-blue': themeColors.accentMiddle, '--admin-blue': themeColors.accentEnd } as unknown as CSSProperties}>
       <aside className={styles['admin-sidebar']}>
         <div className={styles['admin-sidebar-brand']}>
           <div className={styles['admin-brand-mark']}>أ</div>

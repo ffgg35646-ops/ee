@@ -8025,3 +8025,99 @@ body .checkout-page .checkout-submit:disabled {
   opacity: .65 !important;
   cursor: wait !important;
 }
+
+
+/* Final storefront color pass: remove legacy fixed cyan/blue accents and use saved theme values. */
+.product-detail-add,.product-detail-add:hover,.product-detail-add:focus-visible,
+.strip-go-cart-button,.strip-go-cart-button:hover,.strip-go-cart-button.is-added {
+  border-color: var(--store-cart-button-border, var(--store-accent-border, #a91f35)) !important;
+  background: linear-gradient(110deg,
+    var(--store-cart-button-start, var(--store-accent-start, #d96b72)) 0%,
+    var(--store-cart-button-middle, var(--store-accent-middle, #c94b55)) 52%,
+    var(--store-cart-button-end, var(--store-accent-end, #a91f35)) 100%) !important;
+  color: var(--store-cart-button-text, var(--store-accent-text, #fff)) !important;
+  box-shadow: inset 0 -3px 0 var(--store-cart-button-border, var(--store-accent-border, #a91f35)),
+    0 5px 14px color-mix(in srgb, var(--store-cart-button-middle, var(--store-accent-middle, #c94b55)) 22%, transparent) !important;
+}
+.product-detail-add:active,.strip-go-cart-button:active {
+  filter: brightness(.95);
+}
+.product-detail-benefit-icon {
+  background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 12%, #fff) !important;
+  color: var(--store-accent-text, #8f2030) !important;
+}
+.product-detail-color:hover,.product-detail-color.is-selected,
+.product-detail-storage-options button:hover,.product-detail-storage-options button.is-selected,
+.product-detail-thumbnails button:hover,.product-detail-thumbnails button.is-active,
+.product-detail-quantity button:hover {
+  border-color: var(--store-accent-border, #a91f35) !important;
+  background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 14%, #fff) !important;
+  color: var(--store-accent-text, #8f2030) !important;
+}
+.store-home-category-chip {
+  border-color: var(--store-category-border, #e6a0a5) !important;
+  background: linear-gradient(150deg,
+    var(--store-category-card-start, #fff) 0%,
+    var(--store-category-card-middle, #fff0f1) 52%,
+    var(--store-category-card-end, #f9dfe2) 100%) !important;
+  color: var(--store-category-text, #7f1d2d) !important;
+}
+.store-home-category-chip-name { color: var(--store-category-text, #7f1d2d) !important; }
+.store-home-category-chip:hover,.store-home-category-chip.is-active {
+  border-color: var(--store-category-border, #e6a0a5) !important;
+  background: linear-gradient(145deg,
+    var(--store-category-card-start, #fff) 0%,
+    var(--store-category-card-middle, #fff0f1) 52%,
+    var(--store-category-card-end, #f9dfe2) 100%) !important;
+}
+.site-header .store-menu-toggle {
+  border-color: var(--store-category-border, #e6a0a5) !important;
+  background: linear-gradient(145deg,
+    var(--store-category-card-start, #fff),
+    var(--store-category-card-middle, #fff0f1),
+    var(--store-category-card-end, #f9dfe2)) !important;
+  color: var(--store-category-text, #7f1d2d) !important;
+}
+.site-header .store-menu-toggle:hover {
+  border-color: var(--store-category-border, #e6a0a5) !important;
+  color: var(--store-category-text, #7f1d2d) !important;
+}
+.store-home-category-chip:hover,.store-home-category-chip.is-active,
+.site-header .store-menu-toggle:hover {
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--store-category-border, #e6a0a5) 24%, transparent),
+    0 12px 20px color-mix(in srgb, var(--store-category-border, #e6a0a5) 20%, transparent),
+    inset 0 1px 0 #fff !important;
+}
+.store-site-footer,.store-site-footer .store-footer-trust {
+  background: var(--store-footer-background, #a91f35) !important;
+  color: var(--store-footer-text, #fff) !important;
+}
+.store-site-footer .store-footer-brand strong,.store-site-footer .store-footer-brand p,
+.store-site-footer .store-footer-brand small,.store-site-footer .store-footer-vat,
+.store-site-footer .store-footer-vat span,.store-site-footer .store-footer-contact p,
+.store-site-footer .store-footer-column h2,.store-site-footer .store-footer-column a,
+.store-site-footer .store-footer-column button,.store-site-footer .store-footer-trust-item,
+.store-site-footer .store-footer-muted {
+  color: var(--store-footer-text, #fff) !important;
+}
+.store-site-footer .store-footer-column button,.store-site-footer .store-footer-column a {
+  border-color: color-mix(in srgb, var(--store-footer-text, #fff) 25%, transparent) !important;
+  background: color-mix(in srgb, var(--store-footer-text, #fff) 10%, transparent) !important;
+}
+.store-site-footer .store-footer-column button:hover,.store-site-footer .store-footer-column a:hover {
+  background: color-mix(in srgb, var(--store-footer-text, #fff) 20%, transparent) !important;
+}
+.store-site-footer .store-footer-logo {
+  color: var(--store-accent-text, #8f2030) !important;
+}
+@media (max-width: 760px) {
+  .mobile-bottom-nav-item.is-active {
+    background: linear-gradient(110deg, var(--store-accent-start, #d96b72), var(--store-accent-middle, #c94b55) 52%, var(--store-accent-end, #a91f35)) !important;
+    color: var(--store-accent-text, #fff) !important;
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--store-accent-middle, #c94b55) 24%, transparent) !important;
+  }
+  .mobile-bottom-nav-account { color: var(--store-accent-text, #8f2030) !important; }
+  .mobile-bottom-nav-account:active {
+    background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 14%, #fff) !important;
+  }
+}
