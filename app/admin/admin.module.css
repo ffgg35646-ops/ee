@@ -437,3 +437,57 @@
 .admin-pill.warning { background: #fff5df !important; color: #8a5a12 !important; }
 .admin-pill.danger { background: #fdebed !important; color: #a91f35 !important; }
 .admin-color-picker { border-color: var(--store-accent-border, #a91f35) !important; }
+
+
+/* Clear red gradient interaction states for admin cards, slider banners and sections. */
+.admin-banner-card,.admin-settings-card,.admin-section-row,.admin-product-group,
+.admin-product-group-toggle,.admin-nav-button,.admin-nav-settings-toggle,
+.admin-nav-sub-button,.admin-sidebar-bottom a,.admin-sidebar-bottom button {
+  transition: background .22s ease, border-color .22s ease, box-shadow .22s ease,
+    color .22s ease, transform .22s ease !important;
+}
+.admin-banner-card:hover,.admin-banner-card:focus-within,
+.admin-settings-card:hover,.admin-settings-card:focus-visible,
+.admin-section-row:hover,.admin-product-group:hover,
+.admin-product-group-toggle:hover,.admin-product-group-toggle:focus-visible {
+  border-color: var(--store-accent-border, #a91f35) !important;
+  background: linear-gradient(115deg,
+    color-mix(in srgb, var(--store-accent-start, #d96b72) 18%, #fff) 0%,
+    color-mix(in srgb, var(--store-accent-middle, #c94b55) 25%, #fff) 52%,
+    color-mix(in srgb, var(--store-accent-end, #a91f35) 34%, #fff) 100%) !important;
+  color: var(--store-accent-text, #7f1d2d) !important;
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--store-accent-middle, #c94b55) 16%, transparent) !important;
+}
+.admin-banner-card:hover > div,
+.admin-banner-card:focus-within > div {
+  background: transparent !important;
+}
+.admin-banner-card:hover > div > span,
+.admin-settings-card:hover strong,.admin-settings-card:focus-visible strong,
+.admin-section-row:hover strong,.admin-product-group-toggle:hover .admin-product-group-title,
+.admin-product-group-toggle:focus-visible .admin-product-group-title {
+  color: var(--store-accent-text, #7f1d2d) !important;
+}
+.admin-banner-card:hover .admin-danger-button {
+  border-color: var(--store-accent-border, #a91f35) !important;
+  background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 18%, #fff) !important;
+  color: var(--store-accent-text, #7f1d2d) !important;
+}
+.admin-nav-button:hover,.admin-nav-settings-toggle:hover,
+.admin-nav-sub-button:hover,.admin-sidebar-bottom a:hover,
+.admin-sidebar-bottom button:hover {
+  border-color: color-mix(in srgb, var(--store-accent-border, #a91f35) 55%, #fff) !important;
+  background: linear-gradient(110deg,
+    color-mix(in srgb, var(--store-accent-start, #d96b72) 16%, #fff),
+    color-mix(in srgb, var(--store-accent-middle, #c94b55) 25%, #fff) 55%,
+    color-mix(in srgb, var(--store-accent-end, #a91f35) 32%, #fff)) !important;
+  color: var(--store-accent-text, #7f1d2d) !important;
+}
+.admin-nav-button.is-active,.admin-nav-settings-toggle.is-active,
+.admin-nav-sub-button.is-active {
+  background: linear-gradient(110deg,
+    color-mix(in srgb, var(--store-accent-start, #d96b72) 20%, #fff),
+    color-mix(in srgb, var(--store-accent-middle, #c94b55) 30%, #fff) 55%,
+    color-mix(in srgb, var(--store-accent-end, #a91f35) 38%, #fff)) !important;
+  color: var(--store-accent-text, #7f1d2d) !important;
+}
