@@ -306,9 +306,9 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     if (typeof body.enabled !== 'boolean' || !Array.isArray(body.months) || !Array.isArray(body.downPayments)) {
       throw new Error('بيانات إعدادات التقسيط غير مكتملة.');
     }
-    const maxCartProducts = numberValue(body.maxCartProducts);
-    if (!Number.isInteger(maxCartProducts) || maxCartProducts < 1 || maxCartProducts > 100) {
-      throw new Error('أدخل حدًا صحيحًا للسلة من 1 إلى 100 منتج.');
+    const maxCartProducts = body.maxCartProducts === null ? null : numberValue(body.maxCartProducts);
+    if (maxCartProducts !== null && (!Number.isInteger(maxCartProducts) || maxCartProducts < 1 || maxCartProducts > 100)) {
+      throw new Error('أدخل حدًا صحيحًا للسلة من 1 إلى 100 منتج أو اختر غير محدود.');
     }
     const months = [...new Set(body.months.map(numberValue))]
       .filter((value) => Number.isInteger(value) && value >= 1 && value <= 120)
