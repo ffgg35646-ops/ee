@@ -200,11 +200,11 @@ export default function ProductDetails({ product }: { product: Product }) {
             {availableStorage.length ? (
               <section className="product-detail-option">
                 <div className="product-detail-option-heading"><h2>مساحة التخزين</h2></div>
-                <div className="product-detail-storage-options">
+                <div className="product-detail-storage-options product-storage-choice-grid" role="group" aria-label="اختيار مساحة التخزين">
                   {availableStorage.map((storage) => (
-                    <button type="button" key={storage} className={selectedStorage === storage ? 'is-selected' : ''} onClick={() => setSelectedStorage(storage)} aria-pressed={selectedStorage === storage}>
-                      <span className="product-detail-storage-capacity">{storage}</span>
-                      <span className="product-detail-storage-price">{formatPrice(getProductPrice(product, storage))}</span>
+                    <button type="button" key={storage} className={'product-storage-choice' + (selectedStorage === storage ? ' is-selected' : '')} onClick={() => setSelectedStorage(storage)} aria-pressed={selectedStorage === storage}>
+                      <span className="product-storage-choice-capacity">{storage}</span>
+                      <span className="product-storage-choice-price">{formatPrice(getProductPrice(product, storage))}</span>
                     </button>
                   ))}
                 </div>
@@ -212,7 +212,7 @@ export default function ProductDetails({ product }: { product: Product }) {
             ) : null}
 
             <section className="product-detail-purchase">
-              <div className="product-detail-price">
+              <div className="product-detail-price product-detail-current-price-card">
                 <span className="product-detail-price-label">السعر الحالي</span>
                 <div className="product-detail-price-line">
                   <strong>{formatPrice(selectedPrice)}</strong>

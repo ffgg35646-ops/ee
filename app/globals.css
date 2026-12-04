@@ -8176,3 +8176,122 @@ body .checkout-page .checkout-submit:disabled {
     padding: 8px 9px !important;
   }
 }
+
+
+/* Product page v2: isolate storage values and current price from legacy button/price rules. */
+body .product-detail-content .product-storage-choice-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 132px)) !important;
+  justify-content: start !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+body .product-detail-content .product-storage-choice-grid > button.product-storage-choice {
+  box-sizing: border-box !important;
+  display: flex !important;
+  position: relative !important;
+  width: 132px !important;
+  min-width: 112px !important;
+  max-width: 100% !important;
+  min-height: 76px !important;
+  height: auto !important;
+  flex: none !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  padding: 10px 8px !important;
+  overflow: visible !important;
+  border: 1px solid var(--store-accent-border, #a91f35) !important;
+  border-radius: 11px !important;
+  background: #fff !important;
+  color: #263341 !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+  text-align: center !important;
+}
+body .product-detail-content .product-storage-choice-grid > button.product-storage-choice.is-selected {
+  border-width: 2px !important;
+  padding: 9px 7px !important;
+  background: color-mix(in srgb, var(--store-accent-middle, #c94b55) 9%, #fff) !important;
+}
+body .product-detail-content .product-storage-choice-capacity,
+body .product-detail-content .product-storage-choice-price {
+  display: block !important;
+  position: static !important;
+  inset: auto !important;
+  float: none !important;
+  width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  text-align: center !important;
+  white-space: normal !important;
+  color: inherit !important;
+}
+body .product-detail-content .product-storage-choice-capacity {
+  font-size: 14px !important;
+  font-weight: 900 !important;
+}
+body .product-detail-content .product-storage-choice-price {
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  direction: rtl !important;
+}
+body .product-detail-content .product-detail-purchase .product-detail-current-price-card {
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  flex: 1 1 260px !important;
+  min-width: 0 !important;
+  min-height: 94px !important;
+  align-content: center !important;
+  justify-items: stretch !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  padding: 13px 15px !important;
+  border: 1.5px solid var(--store-accent-border, #a91f35) !important;
+  border-radius: 11px !important;
+  background: #fff !important;
+  text-align: right !important;
+}
+body .product-detail-content .product-detail-current-price-card .product-detail-price-label {
+  display: block !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+}
+body .product-detail-content .product-detail-current-price-card .product-detail-price-line {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+body .product-detail-content .product-detail-current-price-card .product-detail-price-line strong {
+  display: inline-block !important;
+  margin: 0 !important;
+  font-size: clamp(22px, 2.3vw, 29px) !important;
+  line-height: 1.25 !important;
+}
+body .product-detail-content .product-detail-current-price-card > small {
+  display: block !important;
+  margin: 0 !important;
+  text-align: right !important;
+}
+@media (max-width: 760px) {
+  body .product-detail-content .product-storage-choice-grid {
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)) !important;
+  }
+  body .product-detail-content .product-storage-choice-grid > button.product-storage-choice {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  body .product-detail-content .product-detail-purchase .product-detail-current-price-card {
+    width: 100% !important;
+  }
+}
