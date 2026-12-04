@@ -322,7 +322,7 @@ export async function POST(request: NextRequest) {
         name: fullName,
         phone,
         ...(idNumberField ? { idNumber } : {}),
-        ...(storedCustomContactFields.length ? { contactFields: storedContactFields } : {}),
+        ...(storedContactFields.length ? { contactFields: storedContactFields } : {}),
         address: [city, addressDetails].filter(Boolean).join('، ')
       },
       items: orderItems,
