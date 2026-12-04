@@ -33,7 +33,7 @@ async function notifyPasswordResetAdmins(
   resetRequest: Pick<PasswordResetRequest, 'customerName' | 'orderNumber'>
 ) {
   const settings = await getTelegramRuntimeSettings(db);
-  const adminIds = settings.adminIds.filter((id) => /^\\d{5,20}$/.test(id));
+  const adminIds = settings.adminIds.filter((id) => /^\d{5,20}$/.test(id));
 
   if (!settings.botToken) {
     throw new Error('Telegram bot token is not configured.');
@@ -48,7 +48,7 @@ async function notifyPasswordResetAdmins(
     'العميل: ' + (resetRequest.customerName || 'غير مسجل'),
     'رقم الطلب: ' + resetRequest.orderNumber,
     'الحالة: يحتاج إلى كلمة سر جديدة.'
-  ].join('\\n');
+  ].join('\n');
 
   await Promise.all(
     adminIds.map((adminId) =>
