@@ -344,7 +344,10 @@ function serializeStoredProductGroup(products: StoredProduct[], options: { inclu
   const images = new Set<string>();
 
   ordered.forEach((product, index) => {
-    const optionsForProduct = Array.isArray(product.storageOptions) ? product.storageOptions.filter(Boolean) : [];
+    const optionsForProduct = [...new Set([
+      ...(Array.isArray(product.storageOptions) ? product.storageOptions.filter(Boolean) : []),
+      ...Object.keys(product.storagePrices || {})
+    ])];
     for (const storage of optionsForProduct) {
       storageOptions.add(storage);
       const savedPrice = product.storagePrices?.[storage];
