@@ -18,7 +18,12 @@ export const STORE_THEME_FIELDS = [
   { key: 'categoryCardMiddle', label: 'بطاقات الأقسام — وسط التدرج', description: 'اللون الأوسط لخلفية بطاقات الأقسام وزر جميع الأقسام.' },
   { key: 'categoryCardEnd', label: 'بطاقات الأقسام — نهاية التدرج', description: 'اللون الأخير لخلفية بطاقات الأقسام وزر جميع الأقسام.' },
   { key: 'categoryText', label: 'لون نص الأقسام وزر جميع الأقسام', description: 'يتغير معه نص الأقسام وكلمة جميع الأقسام أعلى الصفحة.' },
-  { key: 'categoryBorder', label: 'لون إطار بطاقات الأقسام', description: 'لون حدود بطاقات الأقسام وزر جميع الأقسام.' }
+  { key: 'categoryBorder', label: 'لون إطار بطاقات الأقسام', description: 'لون حدود بطاقات الأقسام وزر جميع الأقسام.' },
+  { key: 'accentStart', label: 'باقي العناصر الزرقاء — بداية التدرج', description: 'اللون الأول للأزرار والعناصر الزرقاء في تفاصيل المنتج والتقسيط والتنقل.' },
+  { key: 'accentMiddle', label: 'باقي العناصر الزرقاء — وسط التدرج', description: 'اللون الأوسط لتدرجات العناصر الزرقاء وخلفيات التحديد.' },
+  { key: 'accentEnd', label: 'باقي العناصر الزرقاء — نهاية التدرج', description: 'اللون الأخير للتدرجات وحدود العناصر الزرقاء.' },
+  { key: 'accentText', label: 'لون نص وأيقونات العناصر الزرقاء', description: 'لون النصوص والأيقونات فوق خلفيات العناصر الزرقاء.' },
+  { key: 'accentBorder', label: 'لون إطار العناصر الزرقاء', description: 'لون حدود الأزرار والعناصر الزرقاء.' }
 ] as const;
 
 export type StoreThemeKey = typeof STORE_THEME_FIELDS[number]['key'];
@@ -44,7 +49,12 @@ export const DEFAULT_STORE_THEME: StoreThemeColors = {
   categoryCardMiddle: '#EFF6FD',
   categoryCardEnd: '#DCE9F6',
   categoryText: '#112F4A',
-  categoryBorder: '#84A4C2'
+  categoryBorder: '#84A4C2',
+  accentStart: '#8FD8FF',
+  accentMiddle: '#56C9F2',
+  accentEnd: '#35B9E8',
+  accentText: '#073B59',
+  accentBorder: '#0B638E'
 };
 
 export function isStoreThemeColor(value: unknown): value is string {

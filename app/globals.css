@@ -7922,3 +7922,60 @@ body {
 .category-more-button {
   border-color: var(--store-category-border, #84A4C2) !important;
 }
+
+
+/* Admin-configurable blue/cyan accent palette for the remaining storefront controls. */
+:root {
+  --store-accent-start: #8fd8ff;
+  --store-accent-middle: #56c9f2;
+  --store-accent-end: #35b9e8;
+  --store-accent-text: #073b59;
+  --store-accent-border: #0b638e;
+}
+.product-detail-add {
+  border: 2px solid var(--store-accent-border, #0b638e) !important;
+  background: linear-gradient(110deg, var(--store-accent-start, #8fd8ff) 0%, var(--store-accent-middle, #56c9f2) 52%, var(--store-accent-end, #35b9e8) 100%) !important;
+  color: var(--store-accent-text, #073b59) !important;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--store-accent-middle, #56c9f2) 22%, transparent) !important;
+}
+.product-detail-add:hover {
+  filter: brightness(.96);
+  box-shadow: 0 8px 19px color-mix(in srgb, var(--store-accent-end, #35b9e8) 28%, transparent) !important;
+}
+.product-detail-price strong,
+.product-detail-quantity button,
+.product-detail-benefit-icon {
+  color: var(--store-accent-text, #073b59) !important;
+}
+.product-detail-heading-badge {
+  background: color-mix(in srgb, var(--store-accent-middle, #56c9f2) 15%, #fff) !important;
+  color: var(--store-accent-text, #073b59) !important;
+}
+.product-detail-thumbnails button.is-active,
+.product-detail-color.is-selected,
+.product-detail-storage-options button.is-selected {
+  border-color: var(--store-accent-end, #35b9e8) !important;
+  background: color-mix(in srgb, var(--store-accent-middle, #56c9f2) 16%, #fff) !important;
+  color: var(--store-accent-text, #073b59) !important;
+}
+.product-detail-quantity button,
+.product-detail-benefit-icon {
+  background: color-mix(in srgb, var(--store-accent-middle, #56c9f2) 18%, #fff) !important;
+}
+.product-detail-color:hover,
+.product-detail-storage-options button:hover {
+  border-color: var(--store-accent-end, #35b9e8) !important;
+  background: color-mix(in srgb, var(--store-accent-middle, #56c9f2) 12%, #fff) !important;
+  color: var(--store-accent-text, #073b59) !important;
+}
+@media (max-width: 760px) {
+  .mobile-bottom-nav-item.is-active {
+    background: linear-gradient(110deg, var(--store-accent-start, #8fd8ff), var(--store-accent-middle, #56c9f2) 52%, var(--store-accent-end, #35b9e8)) !important;
+    color: var(--store-accent-text, #073b59) !important;
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--store-accent-middle, #56c9f2) 24%, transparent) !important;
+  }
+  .mobile-bottom-nav-account { color: var(--store-accent-text, #073b59) !important; }
+  .mobile-bottom-nav-account:active {
+    background: color-mix(in srgb, var(--store-accent-middle, #56c9f2) 16%, #fff) !important;
+  }
+}

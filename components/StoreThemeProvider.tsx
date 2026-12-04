@@ -38,6 +38,11 @@ export default function StoreThemeProvider() {
         root.style.setProperty('--store-category-card-end', theme.categoryCardEnd);
         root.style.setProperty('--store-category-text', theme.categoryText);
         root.style.setProperty('--store-category-border', theme.categoryBorder);
+        root.style.setProperty('--store-accent-start', theme.accentStart);
+        root.style.setProperty('--store-accent-middle', theme.accentMiddle);
+        root.style.setProperty('--store-accent-end', theme.accentEnd);
+        root.style.setProperty('--store-accent-text', theme.accentText);
+        root.style.setProperty('--store-accent-border', theme.accentBorder);
       } catch {
         // Keep the default storefront palette when settings are unavailable.
       }
