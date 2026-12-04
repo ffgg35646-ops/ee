@@ -920,6 +920,13 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
   if (action === 'create-telegram-admin-link') {
     const settings = await getTelegramRuntimeSettings(db);
     if (!settings.botToken) throw new Error('أدخل توكن البوت واحفظه أولًا.');
+    if (!settings.webhookSecret || !settings.webhookUrl) throw new Error('أكمل إعداد Webhook واحفظه أولًا.');
+    await telegramApi<boolean>('setWebhook', {
+      url: settings.webhookUrl,
+      secret_token: settings.webhookSecret,
+      allowed_updates: ['message', 'callback_query'],
+      drop_pending_updates: false
+    });
     const profile = await telegramApi<{ id: number; username?: string }>('getMe', {});
     if (!profile.username) throw new Error('البوت لا يملك اسم مستخدم عامًا؛ اضبط Username للبوت من BotFather أولًا.');
     const payload = 'eeadmin_' + randomBytes(24).toString('base64url');
