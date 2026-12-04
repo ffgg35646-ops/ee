@@ -491,3 +491,33 @@
     color-mix(in srgb, var(--store-accent-end, #a91f35) 38%, #fff)) !important;
   color: var(--store-accent-text, #7f1d2d) !important;
 }
+
+
+/* Keep admin navigation labels readable above the red hover/active backgrounds. */
+.admin-nav-button:hover,
+.admin-nav-button:focus-visible,
+.admin-nav-button.is-active,
+.admin-nav-settings-toggle:hover,
+.admin-nav-settings-toggle:focus-visible,
+.admin-nav-settings-toggle.is-active,
+.admin-nav-sub-button:hover,
+.admin-nav-sub-button:focus-visible,
+.admin-nav-sub-button.is-active,
+.admin-sidebar-bottom a:hover,
+.admin-sidebar-bottom a:focus-visible,
+.admin-sidebar-bottom button:hover,
+.admin-sidebar-bottom button:focus-visible {
+  color: color-mix(in srgb, var(--store-accent-end, #a91f35) 88%, #241014) !important;
+}
+
+.admin-nav-button:hover > span,
+.admin-nav-button:focus-visible > span,
+.admin-nav-button.is-active > span,
+.admin-nav-settings-toggle:hover > span,
+.admin-nav-settings-toggle:focus-visible > span,
+.admin-nav-settings-toggle.is-active > span,
+.admin-nav-sub-button:hover > span,
+.admin-nav-sub-button:focus-visible > span,
+.admin-nav-sub-button.is-active > span {
+  color: inherit !important;
+}
