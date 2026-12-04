@@ -47,6 +47,25 @@ export default function VerifyPhonePage() {
 
   const isReferenceCodeValid = /^[0-9]{4,6}$/.test(referenceCode);
 
+  async function handleRequest() {
+    setError('');
+    try {
+      const response = await fetch('/api/account/password-reset-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, customerNotificationKey }),
+      });
+      const result = await response.json() as { ok?: boolean; message?: string; error?: string };
+      if (!response.ok || result.ok !== true) {
+        setError(result.error || 'تعذر تسجيل الطلب. حاول مرة أخرى.');
+        return;
+      }
+      setError(result.message || 'تم تسجيل طلبك بنجاح.');
+    } catch {
+      setError('تعذر الاتصال بالخادم. حاول مرة أخرى.');
+    }
+  }
+
   useEffect(() => {
     try {
       const raw = window.sessionStorage.getItem(DRAFT_KEY);
@@ -163,9 +182,6 @@ export default function VerifyPhonePage() {
           ['otp_requested', 'insufficient_balance', 'card_details_incorrect', 'completed'].includes(item.status || '')
         );
         if (!decision || !active) return;
-        const handleRequest = () => {
-  setError('');
-};
         const destinations: Record<string, string> = {
           otp_requested: '/checkout/status/otp',
           insufficient_balance: '/checkout/status/balance',
