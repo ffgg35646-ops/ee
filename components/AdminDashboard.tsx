@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ButtonHTMLAttributes, t
 import { useRouter } from 'next/navigation';
 import styles from '@/app/admin/admin.module.css';
 import { DEFAULT_STORE_THEME, normalizeStoreTheme, STORE_THEME_FIELDS, type StoreThemeColors } from '@/lib/store-theme';
+import { DEFAULT_CUSTOMER_CONTACT_FIELDS, normalizeCustomerContactFields, type CustomerContactField } from '@/lib/customer-contact-fields';
 
 type AdminUser = { id: string; email: string; name: string; role: 'super_admin' | 'admin'; permissions?: string[]; active?: boolean };
 type AnyRow = Record<string, unknown>;
@@ -567,7 +568,7 @@ type StoreData = {
   categoryBanners: CategoryBannerRow[];
 };
 type ViewKey = 'dashboard' | 'products' | 'categories' | 'orders' | 'installments' | 'discounts'
-  | 'store-data' | 'store-colors' | 'store-pages' | 'store-page-editor' | 'store-banners' | 'store-category-banners'
+  | 'store-data' | 'store-contact' | 'store-colors' | 'store-pages' | 'store-page-editor' | 'store-banners' | 'store-category-banners'
   | 'reviews' | 'admins' | 'security' | 'store-telegram';
 
 const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
@@ -581,6 +582,7 @@ const NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
 
 const SETTINGS_NAV: Array<{ id: ViewKey; label: string; icon: string }> = [
   { id: 'store-data', label: 'بيانات المتجر والفوتر', icon: '▤' },
+  { id: 'store-contact', label: 'بيانات تواصل العميل', icon: '▤' },
   { id: 'store-colors', label: 'ألوان المتجر', icon: '◈' },
   { id: 'store-telegram', label: 'إعدادات بوت تيليجرام', icon: '✈' },
   { id: 'store-pages', label: 'السياسات وخدمة العملاء', icon: '▧' },
@@ -595,7 +597,7 @@ const ADMIN_PERMISSION_OPTIONS: Array<{ id: ViewKey; label: string }> = [
   { id: 'dashboard', label: 'الرئيسية' }, { id: 'products', label: 'المنتجات' },
   { id: 'categories', label: 'الأقسام' }, { id: 'orders', label: 'طلبات العملاء' },
   { id: 'installments', label: 'إعدادات التقسيط' }, { id: 'discounts', label: 'الخصومات' },
-  { id: 'store-data', label: 'بيانات المتجر والفوتر' }, { id: 'store-colors', label: 'ألوان المتجر' },
+  { id: 'store-data', label: 'بيانات المتجر والفوتر' }, { id: 'store-contact', label: 'بيانات تواصل العميل' }, { id: 'store-colors', label: 'ألوان المتجر' },
   { id: 'store-pages', label: 'السياسات وخدمة العملاء' }, { id: 'store-page-editor', label: 'تعديل صفحات المتجر' },
   { id: 'store-banners', label: 'السلايدر والعروض' }, { id: 'store-category-banners', label: 'سلايدر الأقسام' },
   { id: 'reviews', label: 'تقييمات العملاء' }, { id: 'admins', label: 'المديرون' },
@@ -739,6 +741,7 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
   const [discountScope, setDiscountScope] = useState<'all' | 'products'>('all');
   const [store, setStore] = useState<StoreData>({ settings: {}, pages: [], banners: [], categories: [], categoryBanners: [] });
   const [themeColors, setThemeColors] = useState<StoreThemeColors>(DEFAULT_STORE_THEME);
+  const [customerContactFields, setCustomerContactFields] = useState<CustomerContactField[]>(DEFAULT_CUSTOMER_CONTACT_FIELDS);
   const [telegramSettings, setTelegramSettings] = useState<TelegramAdminSettings>({
     botTokenConfigured: false, webhookSecretConfigured: false, adminIds: [], webhookUrl: '',
     botId: null, botUsername: '', webhookStatus: 'unknown', pendingUpdateCount: null,
@@ -823,10 +826,11 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
           webhookUrl: telegram.webhookUrl || '',
           webhookSecret: ''
         });
-      } else if (target === 'store-data' || target === 'store-pages' || target === 'store-page-editor' || target === 'store-banners' || target === 'store-category-banners' || target === 'store-colors') {
+      } else if (target === 'store-data' || target === 'store-contact' || target === 'store-pages' || target === 'store-page-editor' || target === 'store-banners' || target === 'store-category-banners' || target === 'store-colors') {
         const data = await apiGet<StoreData>('store', { section: target });
         setStore({ settings: data.settings || {}, pages: data.pages || [], banners: data.banners || [], categories: data.categories || [], categoryBanners: data.categoryBanners || [] });
         setThemeColors(normalizeStoreTheme(data.settings?.theme?.colors));
+        setCustomerContactFields(normalizeCustomerContactFields(data.settings?.['customer-contact']?.fields));
       } else if (target === 'reviews') {
         const data = await apiGet<{ reviews: ReviewRow[] }>('reviews');
         setReviews(data.reviews || []);
@@ -1071,6 +1075,40 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
     if (saved && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('store-theme:updated'));
     }
+  }
+
+  function editCustomerContactField(field: CustomerContactField) {
+    const entered = window.prompt('تعديل اسم الخانة:', field.label);
+    if (entered === null) return;
+    const label = entered.trim();
+    if (!label) { setError('اكتب اسمًا للخانة.'); return; }
+    setError('');
+    setCustomerContactFields((current) => current.map((item) => item.id === field.id ? { ...item, label: label.slice(0, 80) } : item));
+  }
+
+  function deleteCustomerContactField(field: CustomerContactField) {
+    if (field.id === 'fullName' || field.id === 'phone') {
+      setError('الاسم ورقم الجوال أساسيان لإتمام الطلب ولا يمكن حذفهما.');
+      return;
+    }
+    if (!window.confirm('حذف خانة «' + field.label + '»؟')) return;
+    setError('');
+    setCustomerContactFields((current) => current.filter((item) => item.id !== field.id));
+  }
+
+  function addCustomerContactField() {
+    const entered = window.prompt('اكتب اسم الخانة الجديدة:');
+    if (entered === null) return;
+    const label = entered.trim();
+    if (!label) { setError('اكتب اسمًا للخانة الجديدة.'); return; }
+    if (customerContactFields.length >= 20) { setError('يمكن إضافة 20 خانة كحد أقصى.'); return; }
+    const id = 'custom-' + window.crypto.randomUUID();
+    setError('');
+    setCustomerContactFields((current) => [...current, { id, label: label.slice(0, 80), required: false }]);
+  }
+
+  async function saveCustomerContactFields() {
+    await runAction({ action: 'save-customer-contact-fields', fields: customerContactFields }, 'store-contact');
   }
 
   async function saveTelegramSettings(event: FormEvent<HTMLFormElement>) {
@@ -1751,6 +1789,27 @@ export default function AdminDashboard({ initialAdmin }: { initialAdmin: AdminUs
                 <Field label="رابط الأيقونة الثانية"><Input name="iconTwoLinkUrl" type="url" placeholder="https://..." defaultValue={String(store.settings.footer?.iconTwoLinkUrl || '')}/></Field>
                 <div className={cn(styles['admin-actions'], styles.wide)}><Button type="submit" disabled={busy}>حفظ الإعدادات</Button></div>
               </form>
+            </Panel>
+          ) : null}
+
+          {!loading && view === 'store-contact' && canAccessView('store-contact') ? (
+            <Panel title="بيانات تواصل العميل">
+              <div style={{ width: 'min(100%, 520px)', margin: '0 auto', display: 'grid', gap: 15 }}>
+                <div className={styles['admin-section-list']}>
+                  {customerContactFields.map((field) => (
+                    <div className={styles['admin-section-row']} key={field.id}>
+                      <strong>{field.label}</strong>
+                      <div className={styles['admin-actions']}>
+                        <Button type="button" kind="secondary" disabled={busy} onClick={() => editCustomerContactField(field)}>تعديل</Button>
+                        <Button type="button" kind="danger" disabled={busy || field.id === 'fullName' || field.id === 'phone'} onClick={() => deleteCustomerContactField(field)}>حذف</Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <small className={styles['admin-muted']}>الاسم ورقم الجوال أساسيان لإتمام الطلب ولا يمكن حذفهما.</small>
+                <Button type="button" kind="secondary" disabled={busy || customerContactFields.length >= 20} onClick={addCustomerContactField}>إضافة خانة</Button>
+                <Button type="button" disabled={busy} onClick={() => void saveCustomerContactFields()}>{busy ? 'جارٍ الحفظ...' : 'حفظ'}</Button>
+              </div>
             </Panel>
           ) : null}
 
