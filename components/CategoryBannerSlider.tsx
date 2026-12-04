@@ -6,9 +6,13 @@ import type { CategoryBanner } from '@/lib/category-banners';
 export default function CategoryBannerSlider({ banners }: { banners: CategoryBanner[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
 
+  // Rotate banners automatically; no manual arrows or slide selectors.
   useEffect(() => {
     if (banners.length < 2) return;
-    const timer = window.setInterval(() => setActiveIndex((current) => (current + 1) % banners.length), 6000);
+    const timer = window.setInterval(
+      () => setActiveIndex((current) => (current + 1) % banners.length),
+      6000
+    );
     return () => window.clearInterval(timer);
   }, [banners.length]);
 
@@ -29,19 +33,10 @@ export default function CategoryBannerSlider({ banners }: { banners: CategoryBan
             src={banner.imageUrl}
             alt={banner.alt}
             className={index === activeIndex ? 'is-active' : ''}
-            loading="lazy"
+            loading={index === activeIndex ? 'eager' : 'lazy'}
             onError={(event) => { event.currentTarget.style.display = 'none'; }}
           />
         ))}
-        {banners.length > 1 ? (
-          <>
-            <button type="button" className="category-interstitial-arrow is-prev" aria-label="الصورة السابقة" onClick={() => setActiveIndex((current) => (current - 1 + banners.length) % banners.length)}>›</button>
-            <button type="button" className="category-interstitial-arrow is-next" aria-label="الصورة التالية" onClick={() => setActiveIndex((current) => (current + 1) % banners.length)}>‹</button>
-            <div className="category-interstitial-dots">
-              {banners.map((banner, index) => <button key={banner.id} type="button" className={index === activeIndex ? 'is-active' : ''} aria-label={'عرض الصورة ' + (index + 1)} onClick={() => setActiveIndex(index)} />)}
-            </div>
-          </>
-        ) : null}
       </div>
     </section>
   );
