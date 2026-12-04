@@ -93,6 +93,8 @@ export async function POST(request: NextRequest) {
         discountId: quote.id,
         discountCode: quote.code,
         discountPercent: quote.discountPercent,
+        discountType: quote.discountType,
+        discountValue: quote.discountValue,
         discountAmount: quote.discountAmount,
         updatedAt: new Date()
       }
@@ -105,6 +107,8 @@ export async function POST(request: NextRequest) {
       discountId: quote.id,
       discountCode: quote.code,
       discountPercent: quote.discountPercent,
+      discountType: quote.discountType,
+      discountValue: quote.discountValue,
       discountAmount: quote.discountAmount,
       currency: order.currency || 'SAR'
     }, { headers: NO_STORE });
