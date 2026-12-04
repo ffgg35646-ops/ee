@@ -25,6 +25,7 @@ export type StoreOrder = Document & {
     phone: string;
     email?: string;
     idNumber?: string;
+    contactFields?: Array<{ id: string; label: string; value: string }>;
     address: string;
   };
   items: OrderItem[];
