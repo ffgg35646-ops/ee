@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { normalizeStoreTheme } from '@/lib/store-theme';
+import { normalizeCustomerContactFields } from '@/lib/customer-contact-fields';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,11 +34,12 @@ export async function GET() {
 
   try {
     const db = await getDb();
-    const [contact, footer, brand, theme] = await Promise.all([
+    const [contact, footer, brand, theme, customerContact] = await Promise.all([
       db.collection<ContactSettings>('store_settings').findOne({ _id: 'contact' }),
       db.collection<FooterSettings>('store_settings').findOne({ _id: 'footer' }),
       db.collection<BrandSettings>('store_settings').findOne({ _id: 'brand' }),
-      db.collection<{ _id: string; colors?: unknown }>('store_settings').findOne({ _id: 'theme' })
+      db.collection<{ _id: string; colors?: unknown }>('store_settings').findOne({ _id: 'theme' }),
+      db.collection<{ _id: string; fields?: unknown }>('store_settings').findOne({ _id: 'customer-contact' })
     ]);
     const whatsappNumber = contact?.whatsappNumberRemoved
       ? ''
@@ -60,6 +62,7 @@ export async function GET() {
       projectName,
       logoText,
       theme: normalizeStoreTheme(theme?.colors),
+      customerContactFields: normalizeCustomerContactFields(customerContact?.fields),
       whatsappNumber,
       vatNumber,
       footerIcons: [
