@@ -642,9 +642,15 @@ function parseLines(value: string) {
 
 function parseStoragePrices(value: string) {
   const result: Record<string, number> = {};
-  for (const entry of value.split(/[\r\n,،;؛]+/)) {
-    const match = entry.trim().match(/^(.+?)\s*=\s*(\d+(?:\.\d+)?)$/);
-    if (match) result[match[1].trim()] = Number(match[2]);
+  // كل سطر مساحة وسعر؛ الفاصلة داخل السعر للفصل بين الآلاف وليست فاصلًا بين الخيارات.
+  for (const entry of value.split(/[\r\n;؛]+/)) {
+    const match = entry.trim().match(/^(.+?)\s*=\s*([\d٠-٩][\d٠-٩,٬\s]*(?:\.\d+)?)$/);
+    if (!match) continue;
+    const normalizedPrice = match[2]
+      .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+      .replace(/[٬,\s]/g, '');
+    const price = Number(normalizedPrice);
+    if (Number.isFinite(price) && price > 0) result[match[1].trim()] = price;
   }
   return result;
 }
