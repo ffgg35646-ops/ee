@@ -650,6 +650,16 @@ function parseStoragePrices(value: string) {
 }
 
 
+function productStoragePriceLines(product: ProductRow | null) {
+  if (!product) return '';
+  const prices = product.storagePrices || {};
+  const options = [...new Set([...(product.storageOptions || []), ...Object.keys(prices)])];
+  return options.length
+    ? options.map((storage) => storage + '=' + (prices[storage] ?? product.price)).join('\n')
+    : String(product.price);
+}
+
+
 async function uploadAdminMedia(files: File[]) {
   if (!files.length) return [] as Array<{ id: string; ref: string }>;
   const form = new FormData();
@@ -967,9 +977,11 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
     const form = new FormData(event.currentTarget);
     const editingProduct = productEditor && typeof productEditor === 'object' ? productEditor : null;
     const categoryId = String(form.get('categoryId') || '');
-    const storagePrices = parseStoragePrices(String(form.get('storagePrices') || ''));
+    const rawStoragePrices = String(form.get('storagePrices') || '').trim();
+    const storagePrices = parseStoragePrices(rawStoragePrices);
     const storageOptions = Object.keys(storagePrices);
-    const price = Number(Object.values(storagePrices)[0] ?? editingProduct?.price ?? 0);
+    const simplePrice = Number(rawStoragePrices);
+    const price = Number(Object.values(storagePrices)[0] ?? (Number.isFinite(simplePrice) && simplePrice > 0 ? simplePrice : editingProduct?.price ?? 0));
     const existingImages = editingProduct?.images || parseLines(String(form.get('images') || ''));
     try {
       let images = existingImages;
@@ -1630,7 +1642,8 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
                     <form onSubmit={submitProduct} className={styles['admin-product-editor-grid']}>
                       <Field label="اسم المنتج"><Input name="name" required minLength={2} maxLength={120} defaultValue={productEditor?.name || ''}/></Field>
                       <Field label="القسم"><select name="categoryId" required className={styles['admin-select']} defaultValue={productEditor?.categoryId || categories[0]?.id || ''}><option value="" disabled>اختر القسم</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></Field>
-                      <Field label="سعر"><Textarea name="storagePrices" rows={3} required defaultValue={Object.entries(productEditor?.storagePrices || {}).map(([key, value]) => key + '=' + value).join('\n')} placeholder={'512GB=999\n1TB=1199'}/></Field>
+                      <Field label="المساحات والأسعار"><Textarea name="storagePrices" rows={5} required defaultValue={productStoragePriceLines(productEditor)} placeholder={'256 جيجا=5499\n512 جيجا=6299\n1 تيرا=7299'}/></Field>
+                      <p style={{gridColumn:'1 / -1',margin:'-8px 0 4px',fontSize:13,lineHeight:1.8,color:'#475569'}}>كل سطر يمثل مساحة وسعرها بهذا الشكل: <strong>المساحة=السعر</strong>. البيانات الحالية تظهر تلقائيًا عند التعديل. غيّر الرقم لتعديل السعر، وغيّر اسم المساحة لتعديلها، وأضف سطرًا لإضافة مساحة جديدة، واحذف السطر لإزالة المساحة. مثال: 512 جيجا=6299</p>
                       <Field label="المواصفات (كل مواصفة في سطر)"><Textarea name="specifications" rows={4} defaultValue={lines(productEditor?.specifications)}/></Field>
                       <Field label="الوصف والتفاصيل"><Textarea name="details" rows={6} required minLength={2} maxLength={3000} defaultValue={productEditor?.details || ''}/></Field>
                       <Field label="رفع صور من جهازك (حتى 10 صور، 4 ميجابايت إجمالي الرفع)" wide>

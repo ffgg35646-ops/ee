@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
-import { findStoredProduct, serializeStoredProduct } from '@/lib/catalog';
+import { findStoredProductGroup } from '@/lib/catalog';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,9 +23,9 @@ export async function GET(_request: Request, { params }: ProductRouteContext) {
 
   try {
     const db = await getDb();
-    const stored = await findStoredProduct(db, id);
+    const product = await findStoredProductGroup(db, id, { includeColorMask: true });
 
-    if (!stored) {
+    if (!product) {
       return NextResponse.json(
         { error: 'Product not found' },
         { status: 404, headers: NO_STORE_HEADERS }
@@ -33,7 +33,7 @@ export async function GET(_request: Request, { params }: ProductRouteContext) {
     }
 
     return NextResponse.json(
-      { product: serializeStoredProduct(stored, { includeColorMask: true }) },
+      { product },
       { headers: NO_STORE_HEADERS }
     );
   } catch (error) {

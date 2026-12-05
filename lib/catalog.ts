@@ -266,7 +266,7 @@ export function serializeStoredProduct(product: StoredProduct, options: { includ
   );
   // Match the product-details page's initial color selection so the homepage
   // card uses the same variant image that customers see when opening the item.
-  const normalizeColor = (value: string) => value.trim().normalize('NFKC').replace(/\\s+/g, ' ');
+  const normalizeColor = (value: string) => value.trim().normalize('NFKC').replace(/\s+/g, ' ');
   const defaultColor = normalizeColor(product.colorMask?.sourceColor || product.colors?.[0] || '');
   const defaultColorImage = defaultColor
     ? colorImages[defaultColor] || Object.entries(colorImages).find(
@@ -296,6 +296,91 @@ export function serializeStoredProduct(product: StoredProduct, options: { includ
   };
 }
 
+function isStorageNameSegment(value: string) {
+  return /^(?:\d+(?:\.\d+)?\s*(?:gb|tb|جيجا(?:بايت)?|تيرا(?:بايت)?)|(?:\d+\s*جيجا)|(?:\d+\s*تيرا))$/i.test(value.trim());
+}
+
+function getProductBaseName(name: string) {
+  const parts = name.split(/[،,]/).map((part) => part.trim()).filter(Boolean);
+  const withoutStorage = parts.filter((part) => !isStorageNameSegment(part));
+  const base = withoutStorage.length && withoutStorage.length !== parts.length
+    ? withoutStorage.join('، ')
+    : name.replace(/\b\d+(?:\.\d+)?\s*(?:gb|tb)\b|\d+(?:\.\d+)?\s*(?:جيجا(?:بايت)?|تيرا(?:بايت)?)/gi, ' ');
+  return base.normalize('NFKC').replace(/\s+/g, ' ').replace(/[،,]\s*[،,]/g, '، ').trim().replace(/^[،,]\s*|[،,]\s*$/g, '');
+}
+
+function getProductGroupKey(product: StoredProduct) {
+  return String(product.categoryId || product.category || '') + '::' + getProductBaseName(product.name).toLocaleLowerCase('ar');
+}
+
+function storageSortValue(value: string) {
+  const match = value.match(/(\d+(?:\.\d+)?)\s*(tb|gb|تيرا(?:بايت)?|جيجا(?:بايت)?)/i);
+  if (!match) return Number.MAX_SAFE_INTEGER;
+  const amount = Number(match[1]);
+  return /tb|تيرا/i.test(match[2]) ? amount * 1024 : amount;
+}
+
+function serializeStoredProductGroup(products: StoredProduct[], options: { includeColorMask?: boolean } = {}): Product & {
+  categoryId: string;
+  colors: string[];
+  storageOptions: string[];
+  storagePrices: Record<string, number>;
+  storageProductIds: Record<string, string>;
+  images: string[];
+} {
+  const ordered = [...products].sort((left, right) =>
+    (left.createdAt instanceof Date ? left.createdAt.getTime() : 0)
+    - (right.createdAt instanceof Date ? right.createdAt.getTime() : 0)
+    || left._id.toHexString().localeCompare(right._id.toHexString())
+  );
+  const primary = ordered[0];
+  const serialized = ordered.map((product) => serializeStoredProduct(product, options));
+  const storagePrices: Record<string, number> = {};
+  const storageProductIds: Record<string, string> = {};
+  const colors = new Set<string>();
+  const storageOptions = new Set<string>();
+  const colorImages: Record<string, string> = {};
+  const images = new Set<string>();
+
+  ordered.forEach((product, index) => {
+    const optionsForProduct = [...new Set([
+      ...(Array.isArray(product.storageOptions) ? product.storageOptions.filter(Boolean) : []),
+      ...Object.keys(product.storagePrices || {})
+    ])];
+    for (const storage of optionsForProduct) {
+      storageOptions.add(storage);
+      const savedPrice = product.storagePrices?.[storage];
+      storagePrices[storage] = typeof savedPrice === 'number' && Number.isFinite(savedPrice) && savedPrice > 0
+        ? savedPrice
+        : product.price;
+      storageProductIds[storage] = product.seedId || product._id.toHexString();
+    }
+    (product.colors || []).filter(Boolean).forEach((color) => colors.add(color));
+    Object.assign(colorImages, serialized[index].colorImages || {});
+    (serialized[index].images || []).forEach((image) => images.add(image));
+  });
+
+  const sortedStorageOptions = [...storageOptions].sort((left, right) =>
+    storageSortValue(left) - storageSortValue(right) || left.localeCompare(right, 'ar')
+  );
+  const firstStorage = sortedStorageOptions[0];
+  const mergedColorImages = Object.keys(colorImages).length ? colorImages : undefined;
+  const mergedImages = [...images];
+
+  return {
+    ...serialized[0],
+    name: getProductBaseName(primary.name),
+    price: firstStorage ? storagePrices[firstStorage] : primary.price,
+    image: mergedColorImages?.[colors.values().next().value as string] || serialized[0].image,
+    images: mergedImages.length ? mergedImages : serialized[0].images,
+    colors: [...colors],
+    ...(mergedColorImages ? { colorImages: mergedColorImages } : {}),
+    storageOptions: sortedStorageOptions,
+    storagePrices,
+    storageProductIds
+  };
+}
+
 export async function listCatalogProducts(db: Db): Promise<Product[]> {
   await ensureDefaultProducts(db);
   await removeRequestedCatalogImageReferences(db);
@@ -305,10 +390,16 @@ export async function listCatalogProducts(db: Db): Promise<Product[]> {
     .sort({ createdAt: -1 })
     .toArray();
 
-  // Keep every imported source product as its own catalogue entry.
-  // Storage capacities from separate Qauraa product URLs must never be merged.
-  return saved.map((product) => serializeStoredProduct(product));
-
+  // Merge only records with the same category, model, and color. Each storage
+  // choice keeps its original MongoDB product ID for cart, discount, and order validation.
+  const groups = new Map<string, StoredProduct[]>();
+  for (const product of saved) {
+    const key = getProductGroupKey(product);
+    const group = groups.get(key) || [];
+    group.push(product);
+    groups.set(key, group);
+  }
+  return [...groups.values()].map((group) => serializeStoredProductGroup(group));
 }
 
 export async function findStoredProduct(db: Db, id: string) {
@@ -316,4 +407,15 @@ export async function findStoredProduct(db: Db, id: string) {
   return ObjectId.isValid(id)
     ? collection.findOne({ _id: new ObjectId(id), deleted: { $ne: true } })
     : collection.findOne({ seedId: id, deleted: { $ne: true } });
+}
+
+export async function findStoredProductGroup(db: Db, id: string, options: { includeColorMask?: boolean } = {}) {
+  const stored = await findStoredProduct(db, id);
+  if (!stored) return null;
+  const siblings = await db.collection<StoredProduct>('products')
+    .find({ categoryId: stored.categoryId, deleted: { $ne: true } }, { projection: options.includeColorMask ? {} : { colorMask: 0 } })
+    .toArray();
+  const key = getProductGroupKey(stored);
+  const group = siblings.filter((product) => getProductGroupKey(product) === key);
+  return serializeStoredProductGroup(group.length ? group : [stored], options);
 }
