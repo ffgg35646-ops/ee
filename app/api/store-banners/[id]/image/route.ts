@@ -19,7 +19,7 @@ const MAX_SLIDER_IMAGE_BYTES = 8 * 1024 * 1024;
 function imageHeaders(contentType: string) {
   return {
     'content-type': contentType,
-    'cache-control': 'public, max-age=3600, stale-while-revalidate=86400',
+    'cache-control': 'public, max-age=31536000, s-maxage=31536000, immutable',
     'x-content-type-options': 'nosniff'
   };
 }

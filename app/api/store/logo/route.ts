@@ -4,17 +4,10 @@ import sharp from 'sharp';
 import { getDb } from '@/lib/mongodb';
 import { telegramApi } from '@/lib/telegram';
 import { fetchRemoteImage } from '@/lib/remote-image';
+import { getCachedStorefrontAppearance } from '@/lib/storefront-cache';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-type StoreBrandingSettings = {
-  _id: string;
-  logoFileId?: string;
-  logoMediaId?: string;
-  logoImageUrl?: string;
-  logoBackgroundMode?: 'with' | 'without';
-};
 
 type TelegramFile = { file_path?: string };
 
@@ -102,26 +95,32 @@ async function removeFlatLogoBackground(source: Buffer): Promise<Buffer> {
   return sharp(data, { raw: { width, height, channels: 4 } }).png().toBuffer();
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const versioned = new URL(request.url).searchParams.has('v');
+  const logoCacheControl = versioned
+    ? 'public, max-age=31536000, s-maxage=31536000, immutable'
+    : 'no-store, max-age=0';
   if (!process.env.MONGODB_URI) {
     return new NextResponse('Store logo service not configured', { status: 503 });
   }
 
   try {
-    const db = await getDb();
-    const settings = await db.collection<StoreBrandingSettings>('store_settings')
-      .findOne({ _id: 'branding' });
-    if (!settings) return new NextResponse('Custom store logo not configured', { status: 404 });
+    const appearance = await getCachedStorefrontAppearance();
+    const settings = appearance.logo;
+    if (!settings.logoMediaId && !settings.logoFileId && !settings.logoImageUrl) {
+      return new NextResponse('Custom store logo not configured', { status: 404 });
+    }
 
     const withoutBackground = settings.logoBackgroundMode === 'without';
     if (typeof settings.logoImageUrl === 'string' && settings.logoImageUrl.trim()) {
-      const image = await fetchRemoteImage(settings.logoImageUrl);
+      const image = await fetchRemoteImage(settings.logoImageUrl, logoCacheControl);
       image.headers.set('x-store-logo-background', withoutBackground ? 'without' : 'with');
-      image.headers.set('cache-control', 'no-store, max-age=0');
+      image.headers.set('cache-control', logoCacheControl);
       return image;
     }
 
     if (typeof settings.logoMediaId === 'string' && ObjectId.isValid(settings.logoMediaId)) {
+      const db = await getDb();
       const media = await db.collection<{ _id: ObjectId; dataBase64: string; contentType?: string }>('admin_media')
         .findOne({ _id: new ObjectId(settings.logoMediaId) });
       if (!media?.dataBase64 || Buffer.byteLength(media.dataBase64, 'base64') > 8 * 1024 * 1024) {
@@ -134,7 +133,7 @@ export async function GET() {
         headers: {
           'content-type': withoutBackground ? 'image/png' : (media.contentType || 'image/jpeg'),
           'x-store-logo-background': withoutBackground ? 'without' : 'with',
-          'cache-control': 'no-store, max-age=0',
+          'cache-control': logoCacheControl,
           'x-content-type-options': 'nosniff'
         }
       });
@@ -160,7 +159,7 @@ export async function GET() {
       headers: {
         'content-type': withoutBackground ? 'image/png' : (telegramResponse.headers.get('content-type') || 'image/jpeg'),
         'x-store-logo-background': withoutBackground ? 'without' : settings.logoBackgroundMode === 'with' ? 'with' : 'legacy',
-        'cache-control': 'no-store, max-age=0',
+        'cache-control': logoCacheControl,
         'x-content-type-options': 'nosniff'
       }
     });

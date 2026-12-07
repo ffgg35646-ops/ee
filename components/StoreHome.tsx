@@ -108,22 +108,13 @@ export default function StoreHome({
   initialCategoryBanners?: CategoryBanner[] | null;
 }) {
   const { catalogProducts, catalogCategories, catalogStatus } = useCart();
-  // Prefer the fresh server-rendered MongoDB snapshot on the first paint.
-  // Once the background request finishes, the live provider data takes over.
-  // Use the server snapshot only while the live MongoDB request is pending.
-  // Once the request fails, clear the snapshot instead of showing stale catalog data.
-  const products = catalogStatus === 'ready'
-    ? catalogProducts
-    : catalogStatus === 'loading'
-      ? initialCatalog?.products ?? []
-      : [];
-  const categories = catalogStatus === 'ready'
-    ? catalogCategories
-    : catalogStatus === 'loading'
-      ? initialCatalog?.categories ?? []
-      : [];
-  const isCatalogLoading = catalogStatus === 'loading';
-  const hasCatalogError = catalogStatus === 'error';
+  // Keep the server-rendered catalogue visible while the background refresh runs.
+  // If that refresh fails temporarily, retain the rendered catalogue instead
+  // of replacing the storefront with a loading or error screen.
+  const products = catalogStatus === 'ready' ? catalogProducts : initialCatalog?.products ?? [];
+  const categories = catalogStatus === 'ready' ? catalogCategories : initialCatalog?.categories ?? [];
+  const isCatalogLoading = catalogStatus === 'loading' && !initialCatalog;
+  const hasCatalogError = catalogStatus === 'error' && !initialCatalog;
   const [search, setSearch] = useState('');
 
   useEffect(() => {

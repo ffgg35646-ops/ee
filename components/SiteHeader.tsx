@@ -7,7 +7,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useCart } from '@/components/CartProvider';
 import CustomerNotifications from '@/components/CustomerNotifications';
 
-export default function SiteHeader() {
+export default function SiteHeader({ logoVersion = '0' }: { logoVersion?: string }) {
   const pathname = usePathname();
   const { itemCount, catalogCategories, catalogProducts, redCategoryBarIds } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -33,7 +33,7 @@ export default function SiteHeader() {
     let active = true;
     let objectUrl: string | null = null;
 
-    fetch('/api/store/logo', { cache: 'no-store' })
+    fetch('/api/store/logo?v=' + encodeURIComponent(logoVersion), { cache: 'force-cache' })
       .then(async (response) => {
         if (!response.ok) return;
         const backgroundMode = response.headers.get('x-store-logo-background') || 'legacy';
@@ -50,7 +50,7 @@ export default function SiteHeader() {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, []);
+  }, [logoVersion]);
 
   useEffect(() => {
     const openCategories = () => setMenuOpen(true);

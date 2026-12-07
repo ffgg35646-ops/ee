@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
 import { DEFAULT_INSTALLMENT_SETTINGS, getInstallmentSettings } from '@/lib/installment-settings';
@@ -1267,6 +1268,28 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'ليس لديك صلاحية تنفيذ هذه العملية.' }, { status: 403, headers: NO_STORE });
     }
     const result = await performAction(session.db, session.admin, action, body);
+    if ([
+      'save-product', 'delete-product', 'save-category', 'delete-category',
+      'reorder-categories', 'process-catalog-batch', 'confirm-single-product'
+    ].includes(action)) {
+      revalidateTag('storefront-catalog', { expire: 0 });
+      revalidatePath('/');
+    }
+    if ([
+      'add-banner', 'add-banner-media', 'delete-banner', 'reset-store-banners',
+      'add-category-banner', 'add-category-banner-media', 'delete-category-banner',
+      'reset-category-banners'
+    ].includes(action)) {
+      revalidateTag('storefront-banners', { expire: 0 });
+      revalidatePath('/');
+    }
+    if (['save-store-settings', 'save-store-theme', 'reset-store-colors'].includes(action)) {
+      revalidateTag('storefront-appearance', { expire: 0 });
+      revalidateTag('storefront-settings', { expire: 0 });
+      revalidatePath('/');
+    }
+    if (action === 'save-customer-contact-fields') revalidateTag('storefront-settings', { expire: 0 });
+    if (action === 'save-store-page') revalidateTag('storefront-content', { expire: 0 });
     return NextResponse.json({ success: true, ...result }, { headers: NO_STORE });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'تعذر تنفيذ العملية.';

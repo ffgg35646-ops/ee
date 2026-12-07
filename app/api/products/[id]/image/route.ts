@@ -15,6 +15,9 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   const color = request.nextUrl.searchParams.get('color');
   const source = request.nextUrl.searchParams.get('source');
   const index = Number(request.nextUrl.searchParams.get('index') || '0');
+  const imageCacheControl = request.nextUrl.searchParams.has('v')
+    ? 'public, max-age=31536000, s-maxage=31536000, immutable'
+    : 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400';
   if (source !== null && source !== 'cover') return NextResponse.json({ error: 'Invalid image source' }, { status: 400 });
   if (source !== 'cover' && color === null && (!Number.isInteger(index) || index < 0 || index > 10)) {
     return NextResponse.json({ error: 'Invalid image index' }, { status: 400 });
@@ -58,7 +61,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
         headers: {
           'content-type': media.contentType || 'image/jpeg',
           'content-length': String(imageBytes.length),
-          'cache-control': 'public, max-age=3600, stale-while-revalidate=86400',
+          'cache-control': imageCacheControl,
           'x-content-type-options': 'nosniff'
         }
       });
@@ -69,7 +72,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     try {
       const imageUrl = new URL(imageValue);
       if ((imageUrl.protocol === 'https:' || imageUrl.protocol === 'http:') && !imageUrl.username && !imageUrl.password) {
-        return fetchRemoteImage(imageUrl.toString());
+        return fetchRemoteImage(imageUrl.toString(), imageCacheControl);
       }
     } catch {
       // A non-URL value is treated as a Telegram file ID below.
@@ -90,7 +93,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
 
     const headers = new Headers();
     headers.set('content-type', telegramResponse.headers.get('content-type') || 'image/jpeg');
-    headers.set('cache-control', 'public, max-age=3600, stale-while-revalidate=86400');
+    headers.set('cache-control', imageCacheControl);
     return new NextResponse(telegramResponse.body, { status: 200, headers });
   } catch (error) {
     console.error('Product image load failed:', error instanceof Error ? error.message : 'Unknown error');

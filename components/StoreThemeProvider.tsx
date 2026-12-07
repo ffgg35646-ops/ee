@@ -48,7 +48,8 @@ export default function StoreThemeProvider() {
       }
     }
 
-    void refreshTheme();
+    // The theme is already server-rendered on <html>; avoid a duplicate
+    // settings/database request during every initial page load.
     window.addEventListener('focus', refreshTheme);
     window.addEventListener('store-theme:updated', refreshTheme);
     return () => {
