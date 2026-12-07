@@ -28,7 +28,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) return new NextResponse('Invalid image size', { status: 413 });
       return new NextResponse(bytes, { headers: {
         'content-type': media.contentType || 'image/jpeg',
-        'cache-control': 'public, max-age=3600, stale-while-revalidate=86400',
+        'cache-control': 'public, max-age=31536000, s-maxage=31536000, immutable',
         'x-content-type-options': 'nosniff'
       }});
     }
@@ -38,7 +38,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) return new NextResponse('Invalid image size', { status: 413 });
       return new NextResponse(bytes, { headers: {
         'content-type': banner.contentType || 'image/jpeg',
-        'cache-control': 'public, max-age=3600, stale-while-revalidate=86400',
+        'cache-control': 'public, max-age=31536000, s-maxage=31536000, immutable',
         'x-content-type-options': 'nosniff'
       }});
     }

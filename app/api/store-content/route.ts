@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { unstable_cache } from 'next/cache';
 import { getDb } from '@/lib/mongodb';
 import { getStorePolicyVersion } from '@/lib/store-policy';
 
@@ -50,6 +51,16 @@ export const STORE_CONTENT_PAGES = {
 
 export type StoreContentKey = keyof typeof STORE_CONTENT_PAGES;
 
+const getCachedStorePageDocuments = unstable_cache(
+  async () => {
+    const db = await getDb();
+    return db.collection<{ _id: string; content?: string; updatedAt?: Date | string }>('store_pages')
+      .find({ _id: { $in: Object.keys(STORE_CONTENT_PAGES) } }).toArray();
+  },
+  ['storefront-content-v1', process.env.MONGODB_URI || 'mongodb-not-configured'],
+  { revalidate: 300, tags: ['storefront-content'] }
+);
+
 export async function GET() {
   const noStore = { 'cache-control': 'no-store, max-age=0' };
   const keys = Object.keys(STORE_CONTENT_PAGES) as StoreContentKey[];
@@ -67,10 +78,7 @@ export async function GET() {
   }
 
   try {
-    const db = await getDb();
-    const docs = await db.collection<{ _id: string; content?: string; updatedAt?: Date | string }>('store_pages')
-      .find({ _id: { $in: keys } })
-      .toArray();
+    const docs = await getCachedStorePageDocuments();
     const saved = new Map(docs.map((doc) => [String(doc._id), doc] as const));
     const pages = keys.map((key) => {
       const doc = saved.get(key);

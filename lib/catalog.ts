@@ -238,14 +238,15 @@ export function serializeStoredProduct(product: StoredProduct, options: { includ
   images: string[];
 } {
   const id = product._id.toHexString();
-  const colorImageVersion = product.updatedAt instanceof Date ? product.updatedAt.getTime() : 0;
+  const colorImageVersion = product.updatedAt instanceof Date ? product.updatedAt.getTime()
+    : product.createdAt instanceof Date ? product.createdAt.getTime() : 0;
   const images = Array.isArray(product.images) ? product.images : [];
   // Filter the known broken source images, but retain original indices for
   // Telegram file IDs because the image API reads from the stored array.
   const storedImageUrls = images.flatMap((image, index) => (
     isBlockedCatalogImage(image)
       ? []
-      : [`/api/products/${id}/image?index=${index}`]
+      : [`/api/products/${id}/image?index=${index}&v=${colorImageVersion}`]
   ));
   const fallbackImage = isBlockedCatalogImage(product.imageUrl)
     ? ''

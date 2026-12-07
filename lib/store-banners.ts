@@ -46,7 +46,9 @@ export async function listStoreBanners(db: Db): Promise<StoreBanner[]> {
     id: String(banner._id),
     imageUrl: isHttpsImageUrl(banner.imageUrl)
       ? banner.imageUrl
-      : '/api/store-banners/' + String(banner._id) + '/image',
+      : '/api/store-banners/' + String(banner._id) + '/image?v='
+        + String(banner.updatedAt instanceof Date ? banner.updatedAt.getTime()
+          : banner.createdAt instanceof Date ? banner.createdAt.getTime() : 0),
     alt: typeof banner.alt === 'string' && banner.alt.trim() ? banner.alt : 'عرض من ' + projectName
   }));
 }

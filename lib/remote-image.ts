@@ -31,7 +31,7 @@ function validateRemoteImageUrl(value: string) {
   return url;
 }
 
-export async function fetchRemoteImage(value: string) {
+export async function fetchRemoteImage(value: string, cacheControl = 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400') {
   try {
     let url = validateRemoteImageUrl(value);
     let response: Response | null = null;
@@ -39,8 +39,7 @@ export async function fetchRemoteImage(value: string) {
     for (let attempt = 0; attempt < 4; attempt += 1) {
       response = await fetch(url, {
         redirect: 'manual',
-        cache: 'force-cache',
-        next: { revalidate: 3600 },
+        cache: 'no-store',
         headers: { accept: 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8', 'user-agent': 'Mozilla/5.0 (compatible; ProductImageProxy/1.0)' },
         signal: AbortSignal.timeout(12000)
       });
@@ -90,7 +89,7 @@ export async function fetchRemoteImage(value: string) {
       headers: {
         'content-type': contentType,
         'content-length': String(total),
-        'cache-control': 'public, max-age=3600, stale-while-revalidate=86400',
+        'cache-control': cacheControl,
         'x-content-type-options': 'nosniff'
       }
     });
