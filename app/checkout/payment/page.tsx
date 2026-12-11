@@ -468,7 +468,7 @@ export default function CheckoutPaymentPage() {
       ? draft.total
       : null
   );
-  const displayPaymentAmount = displayTotal;
+  const displayPaymentAmount = draft?.installment === 'yes' && typeof draft.installmentDownPayment === 'number' ? draft.installmentDownPayment : displayTotal;
   
 if (!draft || !draft.fullName || !draft.acceptedPolicies) {
     return (
