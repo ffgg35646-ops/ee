@@ -206,7 +206,7 @@ if (!telegramSettings.botToken || adminIds.length === 0) {
       {
         reply_markup: {
           inline_keyboard: [
-            [{ text: 'فتح الطلب', callback_data: 'status:' + updatedOrder._id.toHexString() + ':completed' }]
+            [{ text: '📂 فتح الطلب والمستندات', url: orderUrl }]
           ]
         }
       },
