@@ -863,63 +863,93 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
   }
 
   if (action === 'test-telegram-connection') {
-    const settings = await getTelegramRuntimeSettings(db);
-    if (!settings.botToken) throw new Error('لم يتم إدخال توكن البوت بعد.');
-    const profile = await telegramApi<{ id: number; username?: string; first_name?: string }>('getMe', {});
+    let botToken = '';
+    try {
+      botToken = await getTelegramBotToken(db);
+    } catch {
+      throw new Error('تعذر قراءة توكن البوت المحفوظ. أعد إدخال التوكن واحفظه ثم أعد الاختبار.');
+    }
+    if (!botToken) throw new Error('لم يتم إدخال توكن البوت بعد.');
+    const profile = await telegramApi<{ id: number; username?: string; first_name?: string }>('getMe', {}, botToken);
     await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
       { _id: 'telegram' },
-      {
-        $set: {
-          botId: profile.id,
-          botUsername: profile.username || '',
-          lastConnectionAt: now,
-          lastConnectionError: '',
-          updatedAt: now,
-          updatedByAdminEmail: admin.email
-        }
-      },
+      { $set: {
+        botId: profile.id,
+        botUsername: profile.username || '',
+        lastConnectionAt: now,
+        lastConnectionError: '',
+        updatedAt: now,
+        updatedByAdminEmail: admin.email
+      } },
       { upsert: true }
     );
     return { message: 'تم الاتصال بنجاح بالبوت' + (profile.username ? ' @' + profile.username : '') + '.' };
   }
 
   if (action === 'update-telegram-webhook') {
-    const settings = await getTelegramRuntimeSettings(db);
-    if (!settings.botToken) throw new Error('أدخل توكن البوت واحفظه أولًا.');
-    if (!settings.webhookSecret) throw new Error('تعذر إنشاء سر Webhook. احفظ الإعدادات مرة أخرى.');
-    if (!settings.webhookUrl) throw new Error('أدخل رابط Webhook صالحًا من إعدادات المتجر.');
+    let botToken = '';
+    try {
+      botToken = await getTelegramBotToken(db);
+    } catch {
+      throw new Error('تعذر قراءة توكن البوت المحفوظ. أعد إدخال التوكن واحفظه ثم أعد المحاولة.');
+    }
+    if (!botToken) throw new Error('أدخل توكن البوت واحفظه أولًا.');
+
+    const telegramCollection = db.collection<{ _id: string; [key: string]: any }>('store_settings');
+    const savedSettings = await telegramCollection.findOne(
+      { _id: 'telegram' },
+      { projection: { webhookUrl: 1 } }
+    );
+    const webhookUrl = validateTelegramWebhookUrl(savedSettings?.webhookUrl || process.env.TELEGRAM_WEBHOOK_URL || '');
+    if (!webhookUrl) throw new Error('أدخل رابط Webhook صالحًا من إعدادات تيليجرام.');
+
+    let webhookSecret = '';
+    let webhookSecretReplaced = false;
+    try {
+      webhookSecret = await getTelegramWebhookSecret(db);
+    } catch {
+      webhookSecretReplaced = true;
+    }
+    if (!webhookSecret) webhookSecretReplaced = true;
+    if (webhookSecretReplaced) {
+      webhookSecret = randomBytes(32).toString('base64url');
+      await telegramCollection.updateOne(
+        { _id: 'telegram' },
+        { $set: { webhookSecretEncrypted: encryptTelegramSecret(webhookSecret), updatedAt: now, updatedByAdminEmail: admin.email } },
+        { upsert: true }
+      );
+    }
+
     await telegramApi<boolean>('setWebhook', {
-      url: settings.webhookUrl,
-      secret_token: settings.webhookSecret,
+      url: webhookUrl,
+      secret_token: webhookSecret,
       allowed_updates: ['message', 'callback_query'],
       drop_pending_updates: false
-    });
+    }, botToken);
     const info = await telegramApi<{
       url?: string;
       pending_update_count?: number;
       last_error_message?: string;
-    }>('getWebhookInfo', {});
-    const status = settings.webhookUrl && info.url === settings.webhookUrl
-      ? (info.last_error_message ? 'error' : 'active')
-      : info.url ? 'different-url' : 'not-set';
-    await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
+    }>('getWebhookInfo', {}, botToken);
+    if (info.url !== webhookUrl) throw new Error('لم يؤكد تيليجرام تسجيل Webhook على عنوان هذا المشروع.');
+
+    const status = info.last_error_message ? 'error' : 'active';
+    await telegramCollection.updateOne(
       { _id: 'telegram' },
-      {
-        $set: {
-          webhookStatus: status,
-          webhookRegisteredUrl: info.url || '',
-          pendingUpdateCount: Number(info.pending_update_count || 0),
-          lastWebhookError: info.last_error_message || '',
-          lastWebhookCheck: now,
-          updatedAt: now,
-          updatedByAdminEmail: admin.email
-        }
-      },
+      { $set: {
+        webhookStatus: status,
+        webhookRegisteredUrl: info.url || '',
+        pendingUpdateCount: Number(info.pending_update_count || 0),
+        lastWebhookError: info.last_error_message || '',
+        lastWebhookCheck: now,
+        updatedAt: now,
+        updatedByAdminEmail: admin.email
+      } },
       { upsert: true }
     );
     return { message: status === 'active'
       ? 'تم تحديث Webhook وربطه بالعنوان المحدد بنجاح.'
-      : 'تم إرسال طلب تحديث Webhook، لكن حالة تيليجرام تحتاج مراجعة من زر تحديث الحالة.' };
+      : 'تم تسجيل Webhook، لكن تيليجرام أبلغ عن خطأ في آخر محاولة.' };
   }
 
   if (action === 'create-telegram-admin-link') {
@@ -1013,38 +1043,46 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
   }
 
   if (action === 'refresh-telegram-status') {
-    const settings = await getTelegramRuntimeSettings(db);
-    if (!settings.botToken) throw new Error('لم يتم إعداد توكن البوت.');
+    let botToken = '';
+    try {
+      botToken = await getTelegramBotToken(db);
+    } catch {
+      throw new Error('تعذر قراءة توكن البوت المحفوظ.');
+    }
+    if (!botToken) throw new Error('لم يتم إعداد توكن البوت.');
+    const telegramCollection = db.collection<{ _id: string; [key: string]: any }>('store_settings');
+    const savedSettings = await telegramCollection.findOne(
+      { _id: 'telegram' },
+      { projection: { webhookUrl: 1 } }
+    );
+    const webhookUrl = validateTelegramWebhookUrl(savedSettings?.webhookUrl || process.env.TELEGRAM_WEBHOOK_URL || '');
+    if (!webhookUrl) throw new Error('أدخل رابط Webhook صالحًا من إعدادات تيليجرام.');
     const info = await telegramApi<{
       url?: string;
       pending_update_count?: number;
       last_error_message?: string;
-    }>('getWebhookInfo', {});
-    const status = info.url === settings.webhookUrl
+    }>('getWebhookInfo', {}, botToken);
+    const status = info.url === webhookUrl
       ? (info.last_error_message ? 'error' : 'active')
       : info.url ? 'different-url' : 'not-set';
-    await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
+    await telegramCollection.updateOne(
       { _id: 'telegram' },
-      {
-        $set: {
-          webhookStatus: status,
-          webhookRegisteredUrl: info.url || '',
-          pendingUpdateCount: Number(info.pending_update_count || 0),
-          lastWebhookError: info.last_error_message || '',
-          lastWebhookCheck: now,
-          updatedAt: now,
-          updatedByAdminEmail: admin.email
-        }
-      },
+      { $set: {
+        webhookStatus: status,
+        webhookRegisteredUrl: info.url || '',
+        pendingUpdateCount: Number(info.pending_update_count || 0),
+        lastWebhookError: info.last_error_message || '',
+        lastWebhookCheck: now,
+        updatedAt: now,
+        updatedByAdminEmail: admin.email
+      } },
       { upsert: true }
     );
-    return {
-      message: status === 'active'
-        ? 'Webhook يعمل على العنوان المحفوظ.'
-        : status === 'error'
-          ? 'Webhook مسجل لكن تيليجرام أبلغ عن خطأ في آخر محاولة.'
-          : 'تم تحديث الحالة؛ عنوان Webhook في تيليجرام لا يطابق العنوان المحفوظ أو لم يتم تسجيله.'
-    };
+    return { message: status === 'active'
+      ? 'Webhook يعمل على عنوان هذا المشروع.'
+      : status === 'error'
+        ? 'Webhook مسجل لكن تيليجرام أبلغ عن خطأ في آخر محاولة.'
+        : 'عنوان Webhook في تيليجرام لا يطابق عنوان هذا المشروع أو لم يتم تسجيله.' };
   }
 
   if (action === 'reset-store-colors') {
