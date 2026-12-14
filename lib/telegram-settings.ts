@@ -6,6 +6,7 @@ import { getDb } from '@/lib/mongodb';
 type TelegramSettingsDocument = {
   _id: 'telegram';
   botTokenEncrypted?: string;
+  botTokenFingerprint?: string;
   webhookSecretEncrypted?: string;
   adminIds?: string[];
   webhookUrl?: string;
@@ -32,9 +33,11 @@ export type TelegramRuntimeSettings = {
 };
 
 function encryptionKey() {
-  const masterSecret = process.env.ADMIN_SESSION_SECRET || process.env.MONGODB_URI || '';
+  // The MongoDB URI is shared by projects using the same database, so prefer it
+  // as the stable Telegram encryption key. Keep ADMIN_SESSION_SECRET as legacy fallback.
+  const masterSecret = process.env.MONGODB_URI || process.env.ADMIN_SESSION_SECRET || '';
   if (masterSecret.length < 32) {
-    throw new Error('يلزم إعداد ADMIN_SESSION_SECRET ثابت بطول 32 حرفًا على الأقل لتشفير أسرار البوت.');
+    throw new Error('يلزم إعداد MONGODB_URI أو ADMIN_SESSION_SECRET ثابت بطول 32 حرفًا على الأقل لتشفير أسرار البوت.');
   }
   return createHash('sha256').update('ee:telegram-settings:v1:').update(masterSecret).digest();
 }
@@ -47,17 +50,41 @@ export function encryptTelegramSecret(value: string) {
   return ['v1', iv.toString('base64url'), tag.toString('base64url'), encrypted.toString('base64url')].join('.');
 }
 
+function decryptionKeys() {
+  // Keep compatibility with records encrypted by either legacy key source.
+  // Both projects may share the same database while their session secrets differ.
+  return [...new Set([
+    process.env.ADMIN_SESSION_SECRET || '',
+    process.env.MONGODB_URI || ''
+  ].filter((secret) => secret.length >= 32))];
+}
+
 function decryptTelegramSecret(value: string) {
   const [version, ivText, tagText, encryptedText] = value.split('.');
   if (version !== 'v1' || !ivText || !tagText || !encryptedText) {
     throw new Error('صيغة بيانات تشفير إعدادات تيليجرام غير معروفة.');
   }
-  const decipher = createDecipheriv('aes-256-gcm', encryptionKey(), Buffer.from(ivText, 'base64url'));
-  decipher.setAuthTag(Buffer.from(tagText, 'base64url'));
-  return Buffer.concat([
-    decipher.update(Buffer.from(encryptedText, 'base64url')),
-    decipher.final()
-  ]).toString('utf8');
+
+  const keys = decryptionKeys();
+  if (!keys.length) {
+    throw new Error('مفتاح تشفير إعدادات تيليجرام غير مضبوط.');
+  }
+
+  for (const masterSecret of keys) {
+    try {
+      const key = createHash('sha256').update('ee:telegram-settings:v1:').update(masterSecret).digest();
+      const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(ivText, 'base64url'));
+      decipher.setAuthTag(Buffer.from(tagText, 'base64url'));
+      return Buffer.concat([
+        decipher.update(Buffer.from(encryptedText, 'base64url')),
+        decipher.final()
+      ]).toString('utf8');
+    } catch {
+      // Try the other legacy key source before reporting an authentication failure.
+    }
+  }
+
+  throw new Error('تعذر فك تشفير إعدادات تيليجرام باستخدام مفاتيح المشروع المتاحة.');
 }
 
 export function normalizeTelegramAdminIds(value: unknown): string[] {
@@ -89,6 +116,22 @@ export function validateTelegramWebhookUrl(value: string) {
   } catch {
     return '';
   }
+}
+
+export async function getTelegramBotToken(db?: Db): Promise<string> {
+  const database = db || await getDb();
+  const document = await database.collection<TelegramSettingsDocument>('store_settings').findOne({ _id: 'telegram' });
+  return document?.botTokenEncrypted
+    ? decryptTelegramSecret(document.botTokenEncrypted)
+    : process.env.TELEGRAM_BOT_TOKEN || '';
+}
+
+export async function getTelegramWebhookSecret(db?: Db): Promise<string> {
+  const database = db || await getDb();
+  const document = await database.collection<TelegramSettingsDocument>('store_settings').findOne({ _id: 'telegram' });
+  return document?.webhookSecretEncrypted
+    ? decryptTelegramSecret(document.webhookSecretEncrypted)
+    : process.env.TELEGRAM_WEBHOOK_SECRET || '';
 }
 
 export async function getTelegramRuntimeSettings(db?: Db): Promise<TelegramRuntimeSettings> {
@@ -123,14 +166,20 @@ export async function getTelegramRuntimeSettings(db?: Db): Promise<TelegramRunti
 
 export async function getTelegramSettingsForAdmin(db: Db) {
   const document = await db.collection<TelegramSettingsDocument>('store_settings').findOne({ _id: 'telegram' });
-  const runtime = await getTelegramRuntimeSettings(db);
+
+  // The admin screen only needs configuration status, not decrypted secrets.
+  // Avoid making the whole settings page unavailable when a legacy key changed.
+  const webhookUrl = validateTelegramWebhookUrl(document?.webhookUrl || '')
+    || validateTelegramWebhookUrl(process.env.TELEGRAM_WEBHOOK_URL || '')
+    || resolveDefaultWebhookUrl();
+
   return {
-    botTokenConfigured: Boolean(runtime.botToken),
-    webhookSecretConfigured: Boolean(runtime.webhookSecret),
-    adminIds: runtime.adminIds,
-    webhookUrl: runtime.webhookUrl,
-    botId: runtime.botId || null,
-    botUsername: runtime.botUsername || '',
+    botTokenConfigured: Boolean(document?.botTokenEncrypted || process.env.TELEGRAM_BOT_TOKEN),
+    webhookSecretConfigured: Boolean(document?.webhookSecretEncrypted || process.env.TELEGRAM_WEBHOOK_SECRET),
+    adminIds: normalizeTelegramAdminIds(document?.adminIds),
+    webhookUrl,
+    botId: document?.botId || null,
+    botUsername: document?.botUsername || '',
     webhookStatus: document?.webhookStatus || 'unknown',
     pendingUpdateCount: Number.isFinite(document?.pendingUpdateCount) ? document?.pendingUpdateCount : null,
     lastWebhookError: document?.lastWebhookError || '',
