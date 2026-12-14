@@ -3681,6 +3681,53 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Invalid Telegram update' }, { status: 400 });
   }
 
+  // Complete the one-time admin-link flow inside the webhook request itself.
+  // It must not depend on catalog initialization or deferred background work.
+  const startLinkMatch = update.message?.text?.trim().match(/^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{1,64})$/);
+  const startMessage = update.message;
+  const startUser = startMessage?.from;
+  if (
+    startLinkMatch &&
+    startMessage &&
+    startUser &&
+    startMessage.chat.type === 'private' &&
+    startMessage.chat.id === startUser.id
+  ) {
+    const payloadHash = createHash('sha256').update(startLinkMatch[1]).digest('hex');
+    const now = new Date();
+    const settingsCollection = db.collection<{
+      _id: string;
+      adminIds?: string[];
+      adminLinkTokenHash?: string;
+      adminLinkExpiresAt?: Date;
+      adminLinkedAt?: Date;
+    }>('store_settings');
+    const linked = await settingsCollection.updateOne(
+      { _id: 'telegram', adminLinkTokenHash: payloadHash, adminLinkExpiresAt: { $gt: now } },
+      {
+        $set: { adminIds: [String(startUser.id)], adminLinkedAt: now },
+        $unset: { adminLinkTokenHash: '', adminLinkExpiresAt: '' }
+      }
+    );
+
+    const alreadyLinked = linked.modifiedCount !== 1
+      && (await settingsCollection.findOne(
+        { _id: 'telegram', adminIds: String(startUser.id) },
+        { projection: { _id: 1 } }
+      )) !== null;
+
+    await telegramApi('sendMessage', {
+      chat_id: startMessage.chat.id,
+      text: linked.modifiedCount === 1
+        ? 'تم ربط حسابك كمشرف بنجاح بهذا البوت. ستصلك إشعارات الطلبات هنا.'
+        : alreadyLinked
+          ? 'حسابك مرتبط بالفعل كمشرف بهذا البوت.'
+          : 'رابط الربط غير صالح أو انتهت صلاحيته. أنشئ رابطًا جديدًا من لوحة الإدارة.'
+    }, telegramSettings.botToken);
+
+    return NextResponse.json({ ok: true, adminLinkProcessed: true });
+  }
+
   // Acknowledge inline-button clicks immediately so Telegram does not keep
   // the button spinner open while database work is running.
   if (update.callback_query) {
