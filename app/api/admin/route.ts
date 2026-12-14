@@ -11,7 +11,7 @@ import { isPhoneCaseProduct } from '@/lib/phone-case';
 import { DEFAULT_STORE_THEME, STORE_THEME_FIELDS, isStoreThemeColor, normalizeStoreTheme } from '@/lib/store-theme';
 import { normalizeCustomerContactFields } from '@/lib/customer-contact-fields';
 import { telegramApi } from '@/lib/telegram';
-import { encryptTelegramSecret, getTelegramBotToken, getTelegramRuntimeSettings, getTelegramSettingsForAdmin, getTelegramWebhookSecret, validateTelegramWebhookUrl } from '@/lib/telegram-settings';
+import { encryptTelegramSecret, getTelegramBotToken, getTelegramRuntimeSettings, getTelegramSettingsForAdmin, getTelegramWebhookSecret, normalizeTelegramAdminIds, validateTelegramWebhookUrl } from '@/lib/telegram-settings';
 import {
   getCatalogImportJob,
   startCatalogImportJob,
@@ -806,60 +806,80 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
   }
 
   if (action === 'save-telegram-settings') {
-    const current = await getTelegramRuntimeSettings(db);
+    const collection = db.collection<{ _id: string; [key: string]: any }>('store_settings');
+    const current = await collection.findOne({ _id: 'telegram' });
     const submittedToken = textValue(body.botToken, 256);
-    const botToken = submittedToken || current.botToken;
-    if (!botToken) throw new Error('أدخل توكن البوت أولًا.');
+
+    if (!submittedToken && !current?.botTokenEncrypted && !process.env.TELEGRAM_BOT_TOKEN) {
+      throw new Error('أدخل توكن البوت أولًا.');
+    }
     if (submittedToken && !/^\d{5,20}:[A-Za-z0-9_-]{20,}$/.test(submittedToken)) {
       throw new Error('صيغة توكن البوت غير صحيحة. انسخه كاملًا من BotFather.');
     }
 
-
-    const requestedWebhookUrl = textValue(body.webhookUrl, 1200) || current.webhookUrl;
-    const webhookUrl = validateTelegramWebhookUrl(requestedWebhookUrl);
+    // Keep the existing webhook endpoint and secret unchanged when the bot token changes.
+    const savedWebhookUrl = validateTelegramWebhookUrl(current?.webhookUrl || '');
+    const requestedWebhookUrl = textValue(body.webhookUrl, 1200)
+      || process.env.TELEGRAM_WEBHOOK_URL
+      || '';
+    const webhookUrl = savedWebhookUrl || validateTelegramWebhookUrl(requestedWebhookUrl);
     if (!webhookUrl) throw new Error('أدخل رابط HTTPS صحيحًا ينتهي بـ /api/telegram/webhook.');
 
-    const suppliedSecret = textValue(body.webhookSecret, 256);
-    if (suppliedSecret && !/^[A-Za-z0-9_-]{1,256}$/.test(suppliedSecret)) {
-      throw new Error('سر Webhook يجب أن يحتوي على حروف إنجليزية وأرقام وشرطة أو شرطة سفلية فقط.');
-    }
-    const botTokenChanged = Boolean(submittedToken && submittedToken !== current.botToken);
-    // Rotate the webhook secret with the bot token so the previous bot can no longer
-    // submit updates to this webhook after the bot is replaced.
-    const webhookSecret = suppliedSecret || (botTokenChanged
-      ? randomBytes(32).toString('base64url')
-      : current.webhookSecret || randomBytes(32).toString('base64url'));
-    const adminIds = botTokenChanged ? [] : current.adminIds;
-    const webhookConfigurationChanged = botTokenChanged
-      || webhookUrl !== current.webhookUrl
-      || webhookSecret !== current.webhookSecret;
+    const newTokenFingerprint = submittedToken
+      ? createHash('sha256').update(submittedToken).digest('hex')
+      : '';
+    let oldTokenFingerprint = typeof current?.botTokenFingerprint === 'string'
+      ? current.botTokenFingerprint
+      : '';
 
-    await db.collection<{ _id: string; [key: string]: any }>('store_settings').updateOne(
+    // Older records predate the fingerprint. Compare by decrypting only when possible;
+    // a legacy key mismatch must never prevent replacing the bot token.
+    if (submittedToken && !oldTokenFingerprint && current?.botTokenEncrypted) {
+      try {
+        const previous = await getTelegramRuntimeSettings(db);
+        if (previous.botToken) {
+          oldTokenFingerprint = createHash('sha256').update(previous.botToken).digest('hex');
+        }
+      } catch {
+        // Treat an unreadable legacy token as replaced; the supplied token will be saved.
+      }
+    }
+
+    const botTokenChanged = Boolean(submittedToken && newTokenFingerprint !== oldTokenFingerprint);
+    const webhookSecretEncrypted = current?.webhookSecretEncrypted
+      || encryptTelegramSecret(process.env.TELEGRAM_WEBHOOK_SECRET || randomBytes(32).toString('base64url'));
+    const adminIds = botTokenChanged ? [] : normalizeTelegramAdminIds(current?.adminIds);
+
+    await collection.updateOne(
       { _id: 'telegram' },
       {
         $set: {
-          botTokenEncrypted: encryptTelegramSecret(botToken),
-          webhookSecretEncrypted: encryptTelegramSecret(webhookSecret),
+          ...(submittedToken ? {
+            botTokenEncrypted: encryptTelegramSecret(submittedToken),
+            botTokenFingerprint: newTokenFingerprint
+          } : {}),
+          ...(!current?.webhookSecretEncrypted ? { webhookSecretEncrypted } : {}),
           adminIds,
-          webhookUrl,
+          // Once a webhook URL exists, changing a bot must not change that URL.
+          webhookUrl: savedWebhookUrl || webhookUrl,
           updatedAt: now,
           updatedByAdminEmail: admin.email
         },
-        ...(botTokenChanged || webhookConfigurationChanged ? {
+        ...(botTokenChanged ? {
           $unset: {
-            ...(botTokenChanged ? { botId: '', botUsername: '', adminLinkTokenHash: '', adminLinkExpiresAt: '', lastConnectionAt: '', lastConnectionError: '' } : {}),
-            ...(webhookConfigurationChanged ? {
-              webhookStatus: '', webhookRegisteredUrl: '', pendingUpdateCount: '',
-              lastWebhookError: '', lastWebhookCheck: ''
-            } : {})
+            botId: '', botUsername: '', adminLinkTokenHash: '', adminLinkExpiresAt: '',
+            lastConnectionAt: '', lastConnectionError: '',
+            webhookStatus: '', webhookRegisteredUrl: '', pendingUpdateCount: '',
+            lastWebhookError: '', lastWebhookCheck: ''
           }
         } : {})
       },
       { upsert: true }
     );
+
     return { message: botTokenChanged
-      ? 'تم حفظ البوت الجديد. تم إلغاء ربط المشرف السابق؛ اختبر الاتصال ثم حدّث Webhook وأنشئ رابط ربط جديد.'
-      : 'تم حفظ إعدادات تيليجرام بشكل مشفّر. اختبر الاتصال ثم حدّث Webhook.' };
+      ? 'تم حفظ التوكن الجديد مع الاحتفاظ بنفس Webhook وسرّه. اختبر الاتصال وحدّث Webhook ثم أنشئ رابط ربط المشرف.'
+      : 'تم حفظ إعدادات تيليجرام دون تغيير عنوان Webhook أو سرّه.' };
   }
 
   if (action === 'test-telegram-connection') {
@@ -953,7 +973,9 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
   }
 
   if (action === 'create-telegram-admin-link') {
-    // Use this project's saved bot token explicitly; never fall back to a shared or legacy token.
+    // Read the bot token independently so an unreadable legacy webhook secret
+    // cannot prevent creating a link. An unreadable webhook secret is rotated
+    // and re-registered below using the currently available project key.
     let botToken = '';
     try {
       botToken = await getTelegramBotToken(db);
@@ -975,6 +997,8 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
     try {
       webhookSecret = await getTelegramWebhookSecret(db);
     } catch {
+      // The encrypted value cannot be recovered with this deployment's keys.
+      // Replace only the webhook secret; never change the bot token or admin IDs.
       webhookSecretReplaced = true;
     }
     if (!webhookSecret) webhookSecretReplaced = true;
@@ -982,7 +1006,13 @@ async function performAction(db: Awaited<ReturnType<typeof getDb>>, admin: { id:
       webhookSecret = randomBytes(32).toString('base64url');
       await telegramCollection.updateOne(
         { _id: 'telegram' },
-        { $set: { webhookSecretEncrypted: encryptTelegramSecret(webhookSecret), updatedAt: now, updatedByAdminEmail: admin.email } },
+        {
+          $set: {
+            webhookSecretEncrypted: encryptTelegramSecret(webhookSecret),
+            updatedAt: now,
+            updatedByAdminEmail: admin.email
+          }
+        },
         { upsert: true }
       );
     }
