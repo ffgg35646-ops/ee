@@ -3683,7 +3683,7 @@ export async function POST(request: NextRequest) {
 
   // Complete the one-time admin-link flow inside the webhook request itself.
   // It must not depend on catalog initialization or deferred background work.
-  const startLinkMatch = update.message?.text?.trim().match(/^\\/start(?:@\\w+)?\\s+([A-Za-z0-9_-]{1,64})$/);
+  const startLinkMatch = update.message?.text?.trim().match(/^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{1,64})$/);
   const startMessage = update.message;
   const startUser = startMessage?.from;
   if (
