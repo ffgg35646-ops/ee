@@ -11,7 +11,7 @@ import { isPhoneCaseProduct } from '@/lib/phone-case';
 import { DEFAULT_STORE_THEME, STORE_THEME_FIELDS, isStoreThemeColor, normalizeStoreTheme } from '@/lib/store-theme';
 import { normalizeCustomerContactFields } from '@/lib/customer-contact-fields';
 import { telegramApi } from '@/lib/telegram';
-import { encryptTelegramSecret, getTelegramBotToken, getTelegramRuntimeSettings, getTelegramSettingsForAdmin, getTelegramWebhookSecret, validateTelegramWebhookUrl } from '@/lib/telegram-settings';
+import { encryptTelegramSecret, getTelegramBotToken, getTelegramRuntimeSettings, getTelegramSettingsForAdmin, getTelegramWebhookSecret, normalizeTelegramAdminIds, validateTelegramWebhookUrl } from '@/lib/telegram-settings';
 import {
   getCatalogImportJob,
   startCatalogImportJob,
