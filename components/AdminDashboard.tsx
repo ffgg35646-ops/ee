@@ -1214,9 +1214,9 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
     setNotice('');
     setTelegramAdminLink('');
     try {
-      const result = await apiPost<{ message?: string; link?: string }>({ action: 'create-telegram-admin-link' });
-      if (!result.link) throw new Error('لم يتم إنشاء رابط الربط.');
-      setTelegramAdminLink(result.link);
+      const result = await apiPost<{ message?: string; url?: string }>({ action: 'create-telegram-admin-link' });
+      if (!result.url) throw new Error('لم يتم إنشاء رابط الربط.');
+      setTelegramAdminLink(result.url);
       setNotice(result.message || 'تم إنشاء رابط ربط المشرف.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذر إنشاء رابط ربط المشرف.');
@@ -2021,6 +2021,18 @@ export default function AdminDashboard({ initialAdmin, initialAdminColors = DEFA
                   <div style={{ display: 'grid', gap: 8, padding: 12, border: '1px solid #7DD3FC', borderRadius: 12 }}>
                     <strong>افتح الرابط من حساب المشرف خلال 10 دقائق:</strong>
                     <a href={telegramAdminLink} target="_blank" rel="noreferrer" dir="ltr" style={{ overflowWrap: 'anywhere', color: '#0369A1' }}>{telegramAdminLink}</a>
+                    <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+                      <Button type="button" onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(telegramAdminLink);
+                          setNotice('تم نسخ رابط ربط المشرف.');
+                          setError('');
+                        } catch {
+                          setError('تعذر النسخ تلقائيًا. اضغط مطولًا على الرابط أو حدده وانسخه يدويًا.');
+                        }
+                      }}>نسخ الرابط</Button>
+                      <Button type="button" onClick={() => window.open(telegramAdminLink, '_blank', 'noopener,noreferrer')}>فتح تيليجرام</Button>
+                    </div>
                   </div>
                 ) : null}
                 <Field label="Webhook">
